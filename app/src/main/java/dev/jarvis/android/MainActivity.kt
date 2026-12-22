@@ -75,6 +75,7 @@ class MainActivity : Activity() {
         ))
         root.addView(buildNavigation())
         setContentView(root)
+        applyTheme()
         showHome()
     }
 
@@ -258,7 +259,7 @@ class MainActivity : Activity() {
         content.addView(label(SettingsStore.text("唤醒词、离线语音识别、AI 接口和模型管理将在后续版本接入。","Wake word, offline speech, AI providers and model management are planned."),10f,muted))
         content.addView(actionButton(SettingsStore.text("恢复默认设置","RESTORE DEFAULTS")) {
             SettingsStore.language="system"; SettingsStore.theme="dark"; SettingsStore.accent="cyan"; SettingsStore.fontScale=100
-            SettingsStore.confirmRootActions=true; SettingsStore.memoryMode="local_first"; SettingsStore.logLevel="ALL"
+            SettingsStore.confirmRootActions=true; SettingsStore.memoryMode="local_first"; SettingsStore.logLevel="ALL"; currentLogFilter="ALL"
             applyTheme(); showSettings(); AppLogger.info("settings_reset","Settings restored to defaults")
         })
     }
