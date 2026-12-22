@@ -71,7 +71,7 @@ class MainActivity : Activity() {
                     echo '=== BATTERY ==='
                     for f in capacity voltage_now current_now temp charge_counter charge_full charge_full_design cycle_count status; do
                       p="/sys/class/power_supply/battery/${'f"}f"
-                      [ -r "${'p" ] && echo "${'
+                      [ -r "${'p" ] && echo "${'$' }f=${'$' }(cat "${'$' }p")"}p" ] && echo "${'f=${'$' }(cat "${'$' }p")"}f=${'(cat "${'$' }p")"}(cat "${'p")"}p")"
                     done
                     echo '=== MEMORY ==='
                     head -n 8 /proc/meminfo
