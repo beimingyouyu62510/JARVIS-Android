@@ -276,7 +276,7 @@ class MainActivity : Activity() {
 
     private fun scriptFor(kind: String): String = when (kind) {
         "root" -> "id; if command -v ksud >/dev/null 2>&1; then ksud -V 2>&1; else echo 'ksud not found in PATH'; fi"
-        "logcat" -> "logcat -d -t 500 -v threadtime"
+        "logcat" -> "logcat -b all -d -t 500 -v threadtime"
         "module" -> """
             echo '=== KERNELSU MODULES ==='
             if [ -d /data/adb/modules ]; then
