@@ -1,75 +1,79 @@
-# Architecture
+# JARVIS Android Architecture
 
-## Design goals
+## Product contract
 
-1. Keep the core app independent of optional Root modules.
-2. Make read-only behavior the default.
-3. Separate intent/planning from privileged execution.
-4. Preserve offline baseline functionality.
-5. Make every privileged operation explicit, typed, logged and testable.
-6. Verify requested state changes instead of trusting process exit codes.
-7. Keep memory, conversation, diagnostics and audit events as separate data classes.
+The user expresses an outcome in natural language. JARVIS interprets the goal, selects an appropriate app or device capability, plans and executes steps, verifies the result, and asks the user to take over when confidence or permission is insufficient.
 
-## Layers
+The user should not have to configure automation graphs, understand Root commands, or manage skill internals. Complexity belongs inside the system.
 
-- **UI:** Android Activity and future voice UI. Displays state and requests actions; it never constructs arbitrary shell commands.
-- **Conversation / orchestrator:** later local or cloud model interface. Converts requests into proposed typed skill calls. Model output is untrusted input, not executable authority.
-- **Task planner:** builds a previewable graph of typed operations, dependencies, conditions, retry policy and expected outcomes.
-- **Capability registry:** versioned skill definitions with strict input/output schemas, declared permissions, data access, network needs, timeout and mutation classification.
-- **Permission broker:** validates each operation at execution time, checks consent and current grants, and selects the least powerful execution path.
-- **Platform adapters:** Android framework APIs first; Accessibility only for user-interface tasks; KernelSU `su` bridge for narrowly scoped operations that genuinely require Root.
-- **Root executor:** fixed command registry, argument validation, timeout, bounded output, cancellation and audit record. No free-form shell entry point.
-- **Verifier / recovery:** reads back state after an operation, classifies verified/unverified, and invokes a declared rollback only when safe and supported.
-- **Skills:** small independently versioned capabilities. A skill cannot grant itself permissions.
-- **Voice pipeline:** wake-word, VAD, ASR, dialogue, TTS and interruption components. Must work with supported Android foreground-service and microphone rules.
-- **Memory service:** local-first structured memories with provenance, confidence, timestamps, expiry and user controls. Never used as an authorization source.
-- **Audit and diagnostics:** append-only operation history separated from sensitive conversation content and bounded system logs.
+## Core layers
 
-## Execution lifecycle
+- **Conversation and orchestrator:** local/cloud model abstraction; converts user intent into a proposed typed task. Model output is untrusted data.
+- **Task planner:** creates a resumable sequence of typed steps with preconditions, expected outcomes, deadlines and retry limits.
+- **Capability and app registry:** discovers installed apps and declared capabilities; stores package/version compatibility and supported invocation routes.
+- **Execution broker:** checks capability availability, current permissions, risk and confidence immediately before every action.
+- **Platform adapters:** official APIs and app links first; Android Intents next; Accessibility for appropriate UI interaction; narrowly scoped Root only when needed.
+- **Verifier:** checks resulting app/device state. A click or process exit code is not proof of task completion.
+- **Human handoff:** pauses the current task with a clear explanation, lets the user operate the app, observes only the minimum necessary state change, then resumes the same task.
+- **Experience service:** stores compact, privacy-safe and version-aware reusable skill metadata. It never grants permissions.
+- **Resource manager:** loads models and skills on demand, releases idle resources and adapts to battery, thermal and memory pressure.
+- **Audit and diagnostics:** bounded operational events, separate from conversation and reusable memory.
 
-`proposed → validated → awaiting_approval → running → verifying → succeeded | failed | cancelled | needs_attention`
+## Task lifecycle
 
-- Read-only operations may use a low-friction policy, but are still logged.
-- State-changing operations require a human-readable preview and explicit approval.
-- Destructive/security-sensitive operations remain disabled by default.
-- Duplicate requests require idempotency protection.
-- Cancellation is best-effort and must report when the underlying operation cannot be interrupted safely.
-- Every operation defines a timeout and bounded output.
-- A process exit code is not sufficient proof of success; verify the resulting state.
+PROPOSED → VALIDATING → AWAITING_APPROVAL → RUNNING → VERIFYING → SUCCEEDED
 
-## Current V0.1.2
+Alternative states include AWAITING_USER, FAILED, CANCELLED, NEEDS_ATTENTION and BLOCKED.
 
-Only the UI, local settings/logging and a small fixed diagnostic Root executor exist. The module is optional and does not form an IPC bridge. No AI, voice, Accessibility service, task planner, skill runtime, permission broker, verifier or memory engine is implemented yet.
+A task paused for user takeover must preserve its step, inputs, app identity and safe continuation context. It may resume only after the handoff is resolved and the current state is revalidated. Terminal states cannot silently restart.
 
-## Root operation contract
+## Execution policy
 
-Every future Root operation must declare:
-- stable operation ID and version;
-- exact input schema and validation;
-- required privilege level;
-- whether it changes state;
-- expected output schema and verification method;
-- timeout, output limit and cancellation behavior;
-- rollback or recovery plan for mutations;
-- user-confirmation policy;
-- audit-log fields and sensitive-data classification;
-- idempotency behavior.
+- Unsupported capability: block and explain.
+- Missing permission: block and explain how the user can grant it.
+- Low confidence: pause and request user takeover; do not guess.
+- Read-only action with sufficient confidence: may execute automatically.
+- Reversible or sensitive state change: require explicit approval according to risk.
+- Destructive/security-critical action: disabled by default.
+- Every operation has a typed schema, timeout, bounded output, idempotency behavior and verification rule.
+- Never pass model-generated text, OCR, notifications, webpages or file contents directly to a shell.
 
-## Privilege levels
+The initial platform-independent implementation is in TaskExecutionCore.kt. It currently defines lifecycle transition rules, execution decisions and experience confidence metadata. It is a policy foundation, not a complete runtime or persistent database.
 
-- **P0:** public/read-only Android APIs.
-- **P1:** user-approved Accessibility actions.
-- **P2:** narrowly scoped read-only Root diagnostics.
-- **P3:** reversible system changes, requiring explicit confirmation.
-- **P4:** destructive or security-sensitive actions; disabled by default and require a separate high-friction confirmation.
+## Experience lifecycle and storage policy
 
-AI planning and memory do not grant privileges. A request must pass the broker independently of model output.
+Experience is not a transcript archive.
 
-## Reliability and privacy boundaries
+1. Keep bounded raw diagnostic/operation events only as long as needed for debugging.
+2. Distill successful, repeatable behavior into compact skill metadata and reusable steps.
+3. Track app package, app version, validation time, success/failure evidence and confidence.
+4. Revalidate after app version changes or unexpected UI changes.
+5. Lower confidence after failures; do not reuse stale or weak experience automatically.
+6. Merge duplicates and retire obsolete entries without deleting rare but useful skills solely due to inactivity.
+7. Keep secrets, passwords, one-time codes, payment data and unnecessary screenshots out of long-term experience.
+8. Provide user inspection, correction, export and deletion controls when persistent memory is implemented.
 
-- Prefer Android APIs, then Accessibility, then Root only when needed.
-- Do not concatenate model output, notification text, OCR, web content or file contents into shell commands.
-- Keep raw conversation, memory, audit events and system logs separate.
-- Cloud providers receive only explicitly selected data required for a task; never Root credentials or unrestricted device telemetry.
-- Local/offline tasks continue without an AI provider or network connection.
-- Module markers are health hints only, not proof that the app can communicate with a module or that Root is authorized.
+SQLite is the planned local store; semantic/vector retrieval is optional and should be added only if ordinary indexed retrieval is insufficient.
+
+## App automation strategy
+
+Prefer stable supported integrations over screen automation. UI automation must use semantic selectors and observed state, not fixed coordinates as the primary strategy. Vision may be a fallback when accessibility structure is unavailable. After every meaningful action, re-observe and verify. App updates invalidate or trigger revalidation of affected skill routes.
+
+Android background execution, package visibility, protected windows, authentication, anti-bot controls and payment security can prevent full automation. Root does not remove every platform or app-level restriction.
+
+## Resource policy
+
+- Keep only the small interaction/runtime core resident.
+- Load task-specific skills and models on demand.
+- Prefer cloud inference for complex reasoning when configured and permitted; preserve useful offline deterministic capabilities.
+- Stop temporary audio capture and release model/runtime resources after a task.
+- Reduce nonessential work under low battery, thermal pressure or memory pressure.
+- Never run periodic model reasoning merely to appear active.
+
+## Current implementation status
+
+The app currently has a diagnostic UI, local settings/logging, battery formatting, and the platform-independent task execution policy contracts. It does **not** yet include an AI provider, speech pipeline, app discovery, Accessibility service, cross-app executor, user handoff UI, persistent experience database or automatic skill learning.
+
+## Root privilege boundary
+
+Root operations must use a fixed typed allowlist, validated arguments, least privilege, timeout, cancellation, audit and read-back verification. The optional KernelSU module marker is not an app-to-module IPC bridge and is not proof of Root authorization.
