@@ -42,7 +42,7 @@ class MainActivity : Activity() {
         SettingsStore.initialize(applicationContext)
         currentLogFilter = SettingsStore.logLevel
         AppLogger.initialize(applicationContext)
-        AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to "0.1.2"))
+        AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to "0.2.0"))
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             AppLogger.error("uncaught_exception", "Uncaught app exception", mapOf(
@@ -88,7 +88,7 @@ class MainActivity : Activity() {
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brand.addView(label("J A R V I S", 20f, cyan, true))
-        brand.addView(label(SettingsStore.text("个人系统助手  •  V0.1.2","PERSONAL SYSTEM ASSISTANT  •  V0.1.2"), 9f, muted))
+        brand.addView(label(SettingsStore.text("个人系统助手  •  V0.2.0","PERSONAL SYSTEM ASSISTANT  •  V0.2.0"), 9f, muted))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val status = TextView(this).apply {
             text = SettingsStore.text("●  系统就绪","●  SYSTEM READY")
