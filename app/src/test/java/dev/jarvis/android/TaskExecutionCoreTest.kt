@@ -86,7 +86,7 @@ class TaskExecutionCoreTest {
             confidence = 80, successCount = 4
         )
         val failed = original.recordFailure(300L)
-        assertEquals(70, failed.confidence)
+        assertEquals(60, failed.confidence)
         assertEquals(1, failed.failureCount)
         assertFalse(failed.isUsableFor("com.example.video", 3))
     }
