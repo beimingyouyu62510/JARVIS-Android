@@ -58,7 +58,7 @@ Install through KernelSU Next > Modules > Install from storage. Actual installat
 
 ## Validation status
 
-CI validates compilation, Android Lint, available unit tests, shell syntax and ZIP layout. CI success does not establish successful Root authorization, module installation, battery-node compatibility, background microphone behavior, or long-running operation on the target phone. Those require on-device tests.
+CI validates compilation, Android Lint, the unit-test task (no test cases are defined yet), shell syntax and ZIP layout. CI success does not establish successful Root authorization, module installation, battery-node compatibility, background microphone behavior, or long-running operation on the target phone. Those require on-device tests.
 
 ## Roadmap
 
