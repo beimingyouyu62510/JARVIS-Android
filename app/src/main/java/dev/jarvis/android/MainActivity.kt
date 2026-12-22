@@ -70,8 +70,152 @@ class MainActivity : Activity() {
                     uname -a
                     echo '=== BATTERY ==='
                     for f in capacity voltage_now current_now temp charge_counter charge_full charge_full_design cycle_count status; do
-                      p="/sys/class/power_supply/battery/$f"
-                      [ -r "$p" ] && echo "$f=$(cat "$p")"
+                      p="/sys/class/power_supply/battery/${'f"}f"
+                      [ -r "${'p" ] && echo "${'
+                    done
+                    echo '=== MEMORY ==='
+                    head -n 8 /proc/meminfo
+                    echo '=== STORAGE ==='
+                    df -h /data
+                """.trimIndent()
+            }
+            val result = executeRoot(script)
+            runOnUiThread { output.text = result }
+        }.start()
+    }
+
+    private fun executeRoot(script: String): String {
+        return try {
+            val process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
+            val text = BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
+            val code = process.waitFor()
+            "exit=$code\n\n$text".take(16000)
+        } catch (e: Exception) {
+            "Root command failed: ${e.javaClass.simpleName}: ${e.message}\n\nCheck KernelSU Next authorization."
+        }
+    }
+}
+ }f=${'
+                    done
+                    echo '=== MEMORY ==='
+                    head -n 8 /proc/meminfo
+                    echo '=== STORAGE ==='
+                    df -h /data
+                """.trimIndent()
+            }
+            val result = executeRoot(script)
+            runOnUiThread { output.text = result }
+        }.start()
+    }
+
+    private fun executeRoot(script: String): String {
+        return try {
+            val process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
+            val text = BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
+            val code = process.waitFor()
+            "exit=$code\n\n$text".take(16000)
+        } catch (e: Exception) {
+            "Root command failed: ${e.javaClass.simpleName}: ${e.message}\n\nCheck KernelSU Next authorization."
+        }
+    }
+}
+ }(cat "${'
+                    done
+                    echo '=== MEMORY ==='
+                    head -n 8 /proc/meminfo
+                    echo '=== STORAGE ==='
+                    df -h /data
+                """.trimIndent()
+            }
+            val result = executeRoot(script)
+            runOnUiThread { output.text = result }
+        }.start()
+    }
+
+    private fun executeRoot(script: String): String {
+        return try {
+            val process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
+            val text = BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
+            val code = process.waitFor()
+            "exit=$code\n\n$text".take(16000)
+        } catch (e: Exception) {
+            "Root command failed: ${e.javaClass.simpleName}: ${e.message}\n\nCheck KernelSU Next authorization."
+        }
+    }
+}
+ }p")"}p" ] && echo "${'f=${'
+                    done
+                    echo '=== MEMORY ==='
+                    head -n 8 /proc/meminfo
+                    echo '=== STORAGE ==='
+                    df -h /data
+                """.trimIndent()
+            }
+            val result = executeRoot(script)
+            runOnUiThread { output.text = result }
+        }.start()
+    }
+
+    private fun executeRoot(script: String): String {
+        return try {
+            val process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
+            val text = BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
+            val code = process.waitFor()
+            "exit=$code\n\n$text".take(16000)
+        } catch (e: Exception) {
+            "Root command failed: ${e.javaClass.simpleName}: ${e.message}\n\nCheck KernelSU Next authorization."
+        }
+    }
+}
+ }(cat "${'
+                    done
+                    echo '=== MEMORY ==='
+                    head -n 8 /proc/meminfo
+                    echo '=== STORAGE ==='
+                    df -h /data
+                """.trimIndent()
+            }
+            val result = executeRoot(script)
+            runOnUiThread { output.text = result }
+        }.start()
+    }
+
+    private fun executeRoot(script: String): String {
+        return try {
+            val process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
+            val text = BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
+            val code = process.waitFor()
+            "exit=$code\n\n$text".take(16000)
+        } catch (e: Exception) {
+            "Root command failed: ${e.javaClass.simpleName}: ${e.message}\n\nCheck KernelSU Next authorization."
+        }
+    }
+}
+ }p")"}f=${'(cat "${'
+                    done
+                    echo '=== MEMORY ==='
+                    head -n 8 /proc/meminfo
+                    echo '=== STORAGE ==='
+                    df -h /data
+                """.trimIndent()
+            }
+            val result = executeRoot(script)
+            runOnUiThread { output.text = result }
+        }.start()
+    }
+
+    private fun executeRoot(script: String): String {
+        return try {
+            val process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
+            val text = BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
+            val code = process.waitFor()
+            "exit=$code\n\n$text".take(16000)
+        } catch (e: Exception) {
+            "Root command failed: ${e.javaClass.simpleName}: ${e.message}\n\nCheck KernelSU Next authorization."
+        }
+    }
+}
+ }p")"}(cat "${'p")"}p")"
                     done
                     echo '=== MEMORY ==='
                     head -n 8 /proc/meminfo
