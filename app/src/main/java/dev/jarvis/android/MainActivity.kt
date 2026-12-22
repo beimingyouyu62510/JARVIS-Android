@@ -299,8 +299,8 @@ class MainActivity : Activity() {
                 ))
                 "Diagnostic failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}"
             }
-            val result = if (kind == "report" && rawResult.startsWith("exit=0")) {
-                "exit=0\\n\\n" + BatteryMetricFormatter.format(rawResult.substringAfter("\\n\\n", ""))
+            val result = if (kind == "report") {
+                DiagnosticOutputFormatter.formatDeviceReport(rawResult)
             } else rawResult
             if (kind == "logcat" && result.startsWith("exit=0")) {
                 AppLogger.saveSystemSnapshot(result.substringAfter("\n\n", ""))
