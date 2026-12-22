@@ -102,8 +102,16 @@ object AppLogger {
         val lines = files.flatMap { file ->
             try { file.readLines(Charsets.UTF_8) } catch (_: Exception) { emptyList() }
         }.takeLast(limit)
-        if (lines.isEmpty()) return@synchronized "No events recorded yet."
-        lines.joinToString("\n") { line ->
+        val filteredLines = if (levelFilter.isNullOrBlank() || levelFilter == "ALL") {
+            lines
+        } else {
+            lines.filter { line ->
+                try { JSONObject(line).optString("level") == levelFilter }
+                catch (_: Exception) { false }
+            }
+        }
+        if (filteredLines.isEmpty()) return@synchronized "No matching events."
+        filteredLines.joinToString("\n") { line ->
             try {
                 val obj = JSONObject(line)
                 val time = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US)
