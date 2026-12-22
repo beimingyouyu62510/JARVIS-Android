@@ -48,8 +48,8 @@ jobs:
           grep -q '^versionCode=2$' ksu-module/module.prop
           mkdir -p dist/ksu
           cd ksu-module
-          zip -q -r ../../dist/ksu/JARVIS-KSU-V0.1.1.zip module.prop service.sh action.sh uninstall.sh
-          cd ../..
+          zip -q -r ../dist/ksu/JARVIS-KSU-V0.1.1.zip module.prop service.sh action.sh uninstall.sh
+          cd ..
           python3 - <<'PY'
           import zipfile
           p = "dist/ksu/JARVIS-KSU-V0.1.1.zip"
