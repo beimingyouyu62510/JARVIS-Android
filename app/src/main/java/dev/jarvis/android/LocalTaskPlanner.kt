@@ -30,7 +30,7 @@ object LocalTaskPlanner {
                 LocalTaskAction.OPEN_SETTINGS
             containsAny(text, "检查root", "检查 root", "root状态", "root status", "check root", "root权限") ->
                 LocalTaskAction.ROOT_CHECK
-            containsAny(text, "查看模块", "检查模块", "kernelsu模块", "kernel su modules", "list modules") ->
+            containsAny(text, "查看模块", "检查模块", "kernelsu模块", "kernelsu 模块", "kernel su modules", "kernelsu modules", "list modules") ->
                 LocalTaskAction.MODULE_CHECK
             containsAny(text, "电池信息", "电池健康", "电池情况", "设备报告", "设备信息", "battery information", "battery health", "device report") ->
                 LocalTaskAction.DEVICE_REPORT
