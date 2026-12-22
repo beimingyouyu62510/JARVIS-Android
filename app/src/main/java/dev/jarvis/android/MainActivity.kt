@@ -1,8 +1,13 @@
 package dev.jarvis.android
 
 import android.app.Activity
-import android.os.Bundle
+import android.app.AlertDialog
+import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
@@ -15,74 +20,227 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity() {
-    private lateinit var output: TextView
+    private lateinit var root: LinearLayout
+    private lateinit var content: LinearLayout
     private val busy = AtomicBoolean(false)
     private val worker = Executors.newSingleThreadExecutor()
-    private val buttons = mutableListOf<Button>()
+    private val diagnosticButtons = mutableListOf<Button>()
+    private var currentTab = "home"
+    private var latestDiagnostic = "No diagnostic has been run yet."
+
+    private val bg = Color.rgb(7, 15, 29)
+    private val panel = Color.rgb(15, 29, 49)
+    private val panel2 = Color.rgb(20, 39, 62)
+    private val cyan = Color.rgb(77, 205, 238)
+    private val white = Color.rgb(230, 241, 250)
+    private val muted = Color.rgb(139, 163, 186)
+    private val green = Color.rgb(89, 220, 166)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(8, 18, 34)
-        window.navigationBarColor = Color.rgb(8, 18, 34)
+        AppLogger.initialize(applicationContext)
+        AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to "0.1.2"))
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        window.decorView.systemUiVisibility = 0
 
-        val page = LinearLayout(this).apply {
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 28, 24, 24)
-            setBackgroundColor(Color.rgb(8, 18, 34))
+            setBackgroundColor(bg)
         }
-        page.addView(TextView(this).apply {
-            text = "JARVIS / ANDROID"
-            textSize = 24f
-            setTextColor(Color.rgb(110, 190, 255))
-        })
-        page.addView(TextView(this).apply {
-            text = "V0.1.1 • bounded, read-only diagnostics"
-            textSize = 12f
-            setTextColor(Color.LTGRAY)
-            setPadding(0, 8, 0, 22)
-        })
-        output = TextView(this).apply {
-            text = "Ready. V0.1.1 diagnostics are read-only."
-            textSize = 13f
-            setTextColor(Color.rgb(220, 235, 250))
-            setPadding(14, 14, 14, 14)
-            setBackgroundColor(Color.rgb(17, 34, 54))
-            setTextIsSelectable(true)
-        }
-        page.addView(makeButton("CHECK ROOT") { runDiagnostic("root") })
-        page.addView(makeButton("DEVICE + BATTERY REPORT") { runDiagnostic("report") })
-        page.addView(makeButton("KERNELSU MODULE STATUS") { runDiagnostic("module") })
-        page.addView(output, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = 18 })
-        setContentView(ScrollView(this).apply {
+        root.addView(buildHeader())
+        val scroll = ScrollView(this).apply {
             isFillViewport = true
-            addView(page)
-        })
+            clipToPadding = false
+        }
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(16), dp(18), dp(24))
+        }
+        scroll.addView(content)
+        root.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        root.addView(buildNavigation())
+        setContentView(root)
+        showHome()
     }
 
-    private fun makeButton(label: String, action: () -> Unit): Button =
-        Button(this).apply {
-            text = label
-            isAllCaps = false
-            setOnClickListener { action() }
-            buttons.add(this)
+    private fun buildHeader(): View {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(16), dp(20), dp(14))
+            setBackgroundColor(bg)
         }
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(label("J A R V I S", 20f, cyan, true))
+        brand.addView(label("PERSONAL SYSTEM ASSISTANT  •  V0.1.2", 9f, muted))
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val status = TextView(this).apply {
+            text = "●  SYSTEM READY"
+            textSize = 10f
+            setTextColor(green)
+            typeface = Typeface.MONOSPACE
+        }
+        header.addView(status)
+        return header
+    }
+
+    private fun buildNavigation(): View {
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setBackgroundColor(panel)
+        }
+        nav.addView(navButton("⌂  HOME", "home"), LinearLayout.LayoutParams(0, dp(48), 1f))
+        nav.addView(navButton("≋  LOGS", "logs"), LinearLayout.LayoutParams(0, dp(48), 1f))
+        return nav
+    }
+
+    private fun navButton(text: String, tab: String) = Button(this).apply {
+        this.text = text
+        textSize = 11f
+        isAllCaps = false
+        setTextColor(if (currentTab == tab) cyan else muted)
+        setBackgroundColor(Color.TRANSPARENT)
+        setOnClickListener {
+            currentTab = tab
+            if (tab == "home") showHome() else showLogs()
+            AppLogger.info("navigation", "Opened $tab screen")
+        }
+    }
+
+    private fun showHome() {
+        currentTab = "home"
+        content.removeAllViews()
+        content.addView(label("GOOD DAY.", 11f, muted, true))
+        content.addView(label("How can I help?", 27f, white, true))
+        content.addView(label("Your device. Your assistant. Your control.", 12f, muted))
+        content.addView(space(18))
+
+        val core = card()
+        core.addView(label("CORE STATUS", 10f, muted, true))
+        core.addView(space(8))
+        core.addView(statusLine("ROOT ACCESS", "AVAILABLE • ON DEMAND", green))
+        core.addView(statusLine("KERNELSU NEXT", "DETECTED BY USER PROFILE", cyan))
+        core.addView(statusLine("LOCAL LOGGING", "ACTIVE • DEVICE ONLY", green))
+        core.addView(statusLine("AI CONNECTION", "NOT CONFIGURED", muted))
+        content.addView(core)
+        content.addView(space(16))
+
+        val voice = card().apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(22), dp(18), dp(22))
+        }
+        voice.addView(label("VOICE INTERFACE", 10f, muted, true))
+        voice.addView(space(10))
+        val orb = TextView(this).apply {
+            text = "◉"
+            textSize = 54f
+            gravity = Gravity.CENTER
+            setTextColor(cyan)
+        }
+        voice.addView(orb)
+        voice.addView(label("VOICE CORE NOT INSTALLED", 12f, white, true))
+        voice.addView(label("Wake word and speech engine are planned for a later release.", 10f, muted))
+        content.addView(voice)
+        content.addView(space(16))
+
+        content.addView(label("QUICK DIAGNOSTICS", 11f, muted, true))
+        content.addView(space(8))
+        addDiagnosticButton("CHECK ROOT AUTHORIZATION", "root")
+        addDiagnosticButton("DEVICE + BATTERY REPORT", "report")
+        addDiagnosticButton("KERNELSU MODULE STATUS", "module")
+        content.addView(space(12))
+        content.addView(label("LATEST RESULT", 10f, muted, true))
+        val result = TextView(this).apply {
+            text = latestDiagnostic
+            textSize = 11f
+            setTextColor(white)
+            typeface = Typeface.MONOSPACE
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setBackgroundColor(panel)
+            setTextIsSelectable(true)
+        }
+        content.addView(result)
+        content.addView(space(10))
+        val openLogs = actionButton("OPEN SYSTEM LOGS") { showLogs() }
+        content.addView(openLogs)
+    }
+
+    private fun showLogs() {
+        currentTab = "logs"
+        content.removeAllViews()
+        content.addView(label("SYSTEM TELEMETRY", 10f, muted, true))
+        content.addView(label("Event log", 27f, white, true))
+        content.addView(label("Local-only diagnostic history. Nothing is uploaded automatically.", 11f, muted))
+        content.addView(space(14))
+
+        val summary = card()
+        summary.addView(label("LOGGING STATUS", 10f, muted, true))
+        summary.addView(space(6))
+        summary.addView(statusLine("STORAGE", "PRIVATE APP STORAGE", green))
+        summary.addView(statusLine("ROTATION", "512 KB × 4 FILES", cyan))
+        summary.addView(statusLine("RETENTION", "UP TO 7 DAYS", cyan))
+        summary.addView(statusLine("EXPORT", "MANUAL ONLY", green))
+        content.addView(summary)
+        content.addView(space(12))
+
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(smallButton("REFRESH") { showLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        actions.addView(smallButton("EXPORT") { exportLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        actions.addView(smallButton("CLEAR") { confirmClearLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        content.addView(actions)
+        content.addView(space(12))
+
+        val logText = TextView(this).apply {
+            text = AppLogger.readRecent(200)
+            textSize = 10f
+            setTextColor(Color.rgb(180, 211, 230))
+            typeface = Typeface.MONOSPACE
+            setPadding(dp(12), dp(14), dp(12), dp(14))
+            setBackgroundColor(Color.rgb(4, 10, 20))
+            setTextIsSelectable(true)
+        }
+        content.addView(logText, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+    }
+
+    private fun addDiagnosticButton(title: String, kind: String) {
+        val button = actionButton(title) { runDiagnostic(kind) }
+        diagnosticButtons.add(button)
+        content.addView(button)
+        content.addView(space(6))
+    }
 
     private fun runDiagnostic(kind: String) {
         if (!busy.compareAndSet(false, true)) return
-        buttons.forEach { it.isEnabled = false }
-        output.text = "Running $kind diagnostic (20-second limit)…"
+        diagnosticButtons.forEach { it.isEnabled = false }
+        latestDiagnostic = "Running $kind diagnostic…"
+        AppLogger.info("diagnostic_started", "Read-only diagnostic started", mapOf("type" to kind))
+        if (currentTab == "home") showHome()
         worker.execute {
+            val started = System.currentTimeMillis()
             val result = try {
                 executeRoot(scriptFor(kind))
             } catch (e: Exception) {
+                AppLogger.error("diagnostic_exception", "Diagnostic threw an exception", mapOf(
+                    "type" to kind, "exception" to e.javaClass.simpleName
+                ))
                 "Diagnostic failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}"
             }
+            val elapsed = System.currentTimeMillis() - started
+            AppLogger.info("diagnostic_finished", "Diagnostic finished", mapOf(
+                "type" to kind, "elapsed_ms" to elapsed.toString(),
+                "result_chars" to result.length.toString()
+            ))
             runOnUiThread {
+                latestDiagnostic = result
                 if (!isFinishing && !isDestroyed) {
-                    output.text = result
-                    buttons.forEach { it.isEnabled = true }
+                    diagnosticButtons.forEach { it.isEnabled = true }
+                    if (currentTab == "home") showHome() else showLogs()
                 }
                 busy.set(false)
             }
@@ -115,7 +273,6 @@ class MainActivity : Activity() {
             echo '=== DEVICE ==='
             getprop ro.product.model
             getprop ro.build.version.release
-            getprop ro.build.fingerprint
             echo '=== KERNEL ==='
             uname -a
             echo '=== BATTERY SUPPLIES ==='
@@ -161,20 +318,98 @@ class MainActivity : Activity() {
                 runningProcess.destroy()
                 if (!runningProcess.waitFor(1, TimeUnit.SECONDS)) runningProcess.destroyForcibly()
                 reader.join(1000)
+                AppLogger.warn("root_command_timeout", "Root command exceeded time limit")
                 "Root command timed out after 20 seconds. Check KernelSU authorization or command availability."
             } else {
                 reader.join(1000)
-                "exit=${runningProcess.exitValue()}\n\n${captured.toString().take(14000)}"
+                val output = captured.toString().take(14000)
+                AppLogger.info("root_command_completed", "Root command completed", mapOf(
+                    "exit_code" to runningProcess.exitValue().toString(),
+                    "output_chars" to output.length.toString()
+                ))
+                "exit=${runningProcess.exitValue()}\n\n$output"
             }
         } catch (e: InterruptedException) {
             process?.destroyForcibly()
             Thread.currentThread().interrupt()
+            AppLogger.warn("root_command_interrupted", "Root command was interrupted")
             "Diagnostic cancelled."
         } catch (e: Exception) {
             process?.destroyForcibly()
+            AppLogger.error("root_command_failed", "Root command failed", mapOf(
+                "exception" to e.javaClass.simpleName, "message" to (e.message ?: "no details")
+            ))
             "Root command failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}\n\nCheck KernelSU Next authorization."
         }
     }
+
+    private fun confirmClearLogs() {
+        AlertDialog.Builder(this)
+            .setTitle("Clear local logs?")
+            .setMessage("This deletes the diagnostic history stored by JARVIS on this device.")
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("CLEAR") { _, _ ->
+                AppLogger.clear()
+                AppLogger.info("logs_cleared_confirmed", "User cleared local event history")
+                showLogs()
+            }.show()
+    }
+
+    private fun exportLogs() {
+        val text = AppLogger.exportText()
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "JARVIS Android diagnostic logs")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        AppLogger.info("logs_exported", "User initiated manual log export")
+        startActivity(Intent.createChooser(intent, "Share JARVIS logs"))
+    }
+
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(14), dp(14), dp(14), dp(14))
+        setBackgroundColor(panel)
+    }
+
+    private fun statusLine(name: String, value: String, valueColor: Int): View {
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        row.addView(label(name, 10f, muted, true), LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(label(value, 10f, valueColor, true))
+        return row
+    }
+
+    private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
+        this.text = text
+        textSize = 11f
+        isAllCaps = false
+        setTextColor(cyan)
+        setBackgroundColor(panel2)
+        setOnClickListener { action() }
+    }
+
+    private fun smallButton(text: String, action: () -> Unit) = Button(this).apply {
+        this.text = text
+        textSize = 10f
+        isAllCaps = false
+        setTextColor(cyan)
+        setBackgroundColor(panel2)
+        setOnClickListener { action() }
+    }
+
+    private fun label(text: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(this).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            if (bold) typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+
+    private fun space(height: Int) = View(this).apply {
+        layoutParams = LinearLayout.LayoutParams(1, dp(height))
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
         worker.shutdownNow()
