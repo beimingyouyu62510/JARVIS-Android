@@ -132,15 +132,20 @@ object AppLogger {
         }
     }
 
-    fun hasSystemSnapshot(): Boolean {\n        val dir = appContext?.let { File(it.filesDir, DIRECTORY) } ?: return false\n        return File(dir, "system-logcat-latest.txt").isFile\n    }\n\n    fun exportText(): String {
+    fun hasSystemSnapshot(): Boolean {
+        val dir = appContext?.let { File(it.filesDir, DIRECTORY) } ?: return false
+        return File(dir, "system-logcat-latest.txt").isFile
+    }
+
+    fun exportText(): String {
         val dir = appContext?.let { File(it.filesDir, DIRECTORY) }
         val snapshot = dir?.let { File(it, "system-logcat-latest.txt") }
         val systemText = try {
             if (snapshot?.isFile == true) snapshot.readText(Charsets.UTF_8).takeLast(80_000)
             else "No system logcat snapshot collected."
         } catch (_: Exception) { "Unable to read system logcat snapshot." }
-        return "=== JARVIS EVENTS ===\\n" + readRecent(2000) +
-            "\\n\\n=== LATEST SYSTEM LOGCAT SNAPSHOT (up to 80 KB) ===\\n" + systemText
+        return "=== JARVIS EVENTS ===\n" + readRecent(2000).takeLast(80_000) +
+            "\n\n=== LATEST SYSTEM LOGCAT SNAPSHOT (up to 80 KB) ===\n" + systemText
     }
 
     fun clear() = synchronized(lock) {
