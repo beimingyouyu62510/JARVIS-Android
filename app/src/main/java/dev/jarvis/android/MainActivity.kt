@@ -25,7 +25,7 @@ class MainActivity : Activity() {
     private val busy = AtomicBoolean(false)
     private val worker = Executors.newSingleThreadExecutor()
     private val diagnosticButtons = mutableListOf<Button>()
-    private var currentTab = "home"
+    private var currentTab = "home"\n    private var currentLogFilter = "ALL"
     private var latestDiagnostic = "No diagnostic has been run yet."
 
     private val bg = Color.rgb(7, 15, 29)
@@ -202,6 +202,15 @@ class MainActivity : Activity() {
         actions.addView(smallButton("EXPORT") { exportLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
         actions.addView(smallButton("CLEAR") { confirmClearLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
         content.addView(actions)
+        content.addView(space(8))
+        val filters = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("ALL", "INFO", "WARN", "ERROR").forEach { filter ->
+            filters.addView(smallButton(if (currentLogFilter == filter) "• $filter" else filter) {
+                currentLogFilter = filter
+                showLogs()
+            }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        }
+        content.addView(filters)
         content.addView(space(6))
         content.addView(actionButton("CAPTURE ANDROID SYSTEM LOG (500 LINES)") {
             confirmSystemLogCapture()
@@ -209,7 +218,7 @@ class MainActivity : Activity() {
         content.addView(space(12))
 
         val logText = TextView(this).apply {
-            text = AppLogger.readRecent(200) + "\n\nLatest system logcat: " + if (AppLogger.hasSystemSnapshot()) "captured and ready to export" else "not captured"
+            text = AppLogger.readRecent(200, currentLogFilter) + "\n\nLatest system logcat: " + if (AppLogger.hasSystemSnapshot()) "captured and ready to export" else "not captured"
             textSize = 10f
             setTextColor(Color.rgb(180, 211, 230))
             typeface = Typeface.MONOSPACE
