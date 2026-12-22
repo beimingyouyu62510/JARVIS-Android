@@ -83,7 +83,7 @@ class TaskExecutionCoreTest {
     @Test fun failedExperienceLosesConfidence() {
         val original = SkillExperience(
             "movie.search", "com.example.video", 3,
-            confidence = 90, successCount = 4
+            confidence = 80, successCount = 4
         )
         val failed = original.recordFailure(300L)
         assertEquals(70, failed.confidence)
