@@ -291,7 +291,7 @@ class MainActivity : Activity() {
         if (currentTab == "home") showHome()
         worker.execute {
             val started = System.currentTimeMillis()
-            val result = try {
+            val rawResult = try {
                 executeRoot(scriptFor(kind), if (kind == "logcat") 120_000 else 14_000)
             } catch (e: Exception) {
                 AppLogger.error("diagnostic_exception", "Diagnostic threw an exception", mapOf(
@@ -299,6 +299,9 @@ class MainActivity : Activity() {
                 ))
                 "Diagnostic failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}"
             }
+            val result = if (kind == "report" && rawResult.startsWith("exit=0")) {
+                "exit=0\\n\\n" + BatteryMetricFormatter.format(rawResult.substringAfter("\\n\\n", ""))
+            } else rawResult
             if (kind == "logcat" && result.startsWith("exit=0")) {
                 AppLogger.saveSystemSnapshot(result.substringAfter("\n\n", ""))
             }
