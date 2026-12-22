@@ -189,13 +189,13 @@ class MainActivity : Activity() {
         content.addView(space(7))
         val quickRowOne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         quickRowOne.addView(quickAction(SettingsStore.text("打开系统设置", "Open Settings")) { handleChatMessage(SettingsStore.text("打开系统设置", "Open Settings")) }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        quickRowOne.addView(space(6))
+        quickRowOne.addView(View(this), LinearLayout.LayoutParams(dp(6), 1))
         quickRowOne.addView(quickAction(SettingsStore.text("查看电池信息", "Battery report")) { handleChatMessage(SettingsStore.text("查看电池信息", "Show battery information")) }, LinearLayout.LayoutParams(0, dp(42), 1f))
         content.addView(quickRowOne)
         content.addView(space(6))
         val quickRowTwo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         quickRowTwo.addView(quickAction(SettingsStore.text("检查 Root", "Check Root")) { handleChatMessage(SettingsStore.text("检查 Root", "Check Root")) }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        quickRowTwo.addView(space(6))
+        quickRowTwo.addView(View(this), LinearLayout.LayoutParams(dp(6), 1))
         quickRowTwo.addView(quickAction(SettingsStore.text("查看模块", "List modules")) { handleChatMessage(SettingsStore.text("查看模块", "List KernelSU modules")) }, LinearLayout.LayoutParams(0, dp(42), 1f))
         content.addView(quickRowTwo)
         content.addView(space(10))
@@ -309,12 +309,10 @@ class MainActivity : Activity() {
         ))
         when (plan.action) {
             LocalTaskAction.OPEN_SETTINGS -> launchSystemIntent(
-                Intent(Settings.ACTION_SETTINGS),
-                SettingsStore.text("正在打开系统设置。", "Opening Android Settings.")
+                Intent(Settings.ACTION_SETTINGS)
             )
             LocalTaskAction.OPEN_BATTERY_SETTINGS -> launchSystemIntent(
-                Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS),
-                SettingsStore.text("正在打开电池设置。", "Opening battery settings.")
+                Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
             )
             LocalTaskAction.DEVICE_REPORT -> {
                 chatDiagnosticPending = true
@@ -339,7 +337,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun launchSystemIntent(intent: Intent, progressMessage: String) {
+    private fun launchSystemIntent(intent: Intent) {
         try {
             startActivity(intent)
             chatMessages.add(false to SettingsStore.text(
