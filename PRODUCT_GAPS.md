@@ -68,12 +68,13 @@ JARVIS is a device-resident assistant for a rooted Android phone. Its differenti
 
 ## Recommended implementation order
 
-1. **V0.2 — Diagnostics correctness:** typed diagnostic result model, battery value normalization with units/source nodes, report export and real unit tests.
-2. **V0.3 — Execution safety core:** operation registry, permission broker interfaces, audit event schema, timeout/cancellation tests and a dry-run preview. Keep actual mutations disabled.
-3. **V0.4 — Local memory:** encrypted/private local store, provenance, expiry, search, edit/delete/export tests.
-4. **V0.5 — Voice foundation:** foreground-service UX, push-to-talk first, local VAD/ASR/TTS evaluation, then custom wake-word with battery measurements.
-5. **V0.6 — Workflow engine:** triggers, conditions, typed skill calls, run history, retries and cancellation. Start with harmless P0/P2 read-only skills.
-6. **V1.0 — Hybrid orchestrator:** local/cloud provider selection, tool planning, untrusted-input isolation, approval gates and end-to-end tests.
+1. **V0.2 — Diagnostic foundation:** read-only device reports, bounded local logs, normalized metrics and meaningful unit tests.
+2. **V0.3 — Agent execution foundation:** typed capability registry, resumable task state machine, confidence/risk policy, user handoff contract, audit events and cancellation/idempotency tests. Keep real cross-App mutations disabled until verified.
+3. **V0.4 — App discovery and safe invocation:** installed-app/capability discovery, Intent/deep-link adapters, package/version tracking and a minimal read-only or harmless end-to-end task.
+4. **V0.5 — Human-in-the-loop UI and Accessibility adapter:** pause/resume, explicit user takeover, semantic UI inspection, verification and recovery; no fixed-coordinate-only automation.
+5. **V0.6 — Local experience store:** compact version-aware skill experience, provenance, confidence, expiry/revalidation, deduplication and user inspect/edit/delete/export controls.
+6. **V0.7 — Voice foundation:** push-to-talk, foreground-service UX, local VAD/ASR/TTS evaluation, then custom wake-word with measured battery impact.
+7. **V1.0 — Hybrid orchestrator:** local/cloud provider selection, natural-language planning, safe tool routing, task continuity and cross-App end-to-end tests.
 
 ## Release gates
 
@@ -85,4 +86,4 @@ JARVIS is a device-resident assistant for a rooted Android phone. Its differenti
 
 ## Current implementation status
 
-The current repository is still a read-only diagnostic prototype with local logs and settings. The roadmap above describes future work. The KernelSU module marker is not an IPC bridge, the memory preference is not a memory engine, and CI's unit-test task currently has no meaningful test cases.
+The current repository is a read-only diagnostic prototype with local settings/logging, battery formatting, and a platform-independent task policy foundation. Unit tests now cover battery formatting, task lifecycle transitions, uncertainty handoff decisions, safety gates and skill-experience confidence metadata. There is still no AI provider, voice pipeline, app discovery, Accessibility service, cross-app executor, user handoff UI or persistent experience database. The KernelSU module marker is not an IPC bridge, and the memory preference is not a memory engine.
