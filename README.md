@@ -2,66 +2,67 @@
 
 A personal Android assistant foundation with KernelSU / KernelSU Next integration.
 
-## V0.1 scope
+## Current release: V0.1.1 foundation
 
-- Native Android dashboard (Kotlin).
-- Root availability check through `su`.
-- Read-only device, kernel, battery, memory and storage diagnostics.
-- KernelSU module status listing.
-- Minimal KernelSU module with no boot-time tuning or system changes.
-- AI, voice wake-word and autonomous task interfaces are deferred.
+V0.1.1 remains a **read-only diagnostic prototype**. It is not yet an AI assistant and does not provide voice wake-word, speech recognition, autonomous actions, or a general-purpose shell.
 
-## Safety
+### App features
+- Root availability check through the Android `su` interface.
+- Read-only device, build, kernel, battery, memory and storage diagnostics.
+- KernelSU module listing with disabled and pending-removal markers.
+- A single background diagnostic worker, duplicate-tap protection and a 20-second command timeout.
+- No arbitrary shell input exposed in the UI.
 
-V0.1 is diagnostic-only. The app runs fixed, locally authored read-only commands; it does not expose an arbitrary shell UI. The module does not change CPU/GPU settings, SELinux, boot properties, partitions, user data or installed modules.
+### KernelSU module
+The optional module writes a small status marker under `/data/adb/jarvis`. It does not tune CPU/GPU, change SELinux, alter boot properties, replace partitions, or modify user data.
 
-Grant Root to the JARVIS app only after reviewing the source and trusting the build. Do not grant Root to an unverified APK.
+## Target device profile
 
-## Build the Android app
+The first intended device is OnePlus 9 Pro (`lemonadep`) running crDroid 13 / Android 17, kernel `5.4.302-qgki`, and KernelSU Next v3.4.2-legacy in BUILT-IN (GKI1) mode with Kprobes. The reported environment also includes SUSFS v2.3.0, Zygisk Next 1.5.3, LSPosed 2.2.3, HMA-OSS Zygisk oss-179, and Box for APatch 1.2.9.
 
-Requirements:
-- JDK 17
-- Android SDK platform 35
-- Android Gradle Plugin 8.7.3 (downloaded by Gradle)
+This profile is a development reference, not proof of runtime compatibility. See [DEVICE_PROFILE.md](DEVICE_PROFILE.md).
 
-From the repository root:
+## Safety model
+
+- V0.1.1 executes only fixed diagnostic scripts authored in the app.
+- No user-supplied command string is passed to `su`.
+- Root is requested only after the user taps a diagnostic action.
+- Commands have a 20-second timeout.
+- The app does not attempt to hide Root, bypass app integrity checks, or depend on Zygisk/LSPosed/SUSFS.
+- Review [SECURITY.md](SECURITY.md) before installing or granting Root.
+
+## Build
+
+Requirements: JDK 17, Android SDK platform 35, Android Gradle Plugin 8.7.3 and Gradle 8.9.
 
 ```bash
-gradle assembleDebug
+gradle lintDebug testDebugUnitTest assembleDebug
 ```
 
-APK output:
+APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-```
-app/build/outputs/apk/debug/app-debug.apk
-```
-
-Install with ADB:
+Install:
 
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The app invokes `su -c` only after a user taps a diagnostic button. Approve the request in KernelSU Next.
-
 ## Build the KernelSU module ZIP
-
-From the repository root:
 
 ```bash
 cd ksu-module
-zip -r ../JARVIS-KSU-v0.1.0.zip module.prop service.sh action.sh uninstall.sh
+zip -r ../JARVIS-KSU-V0.1.1.zip module.prop service.sh action.sh uninstall.sh
 ```
 
-Install the ZIP through KernelSU Next > Modules > Install from storage. Reboot if requested. The module has no boot-time tuning behavior.
+Install through KernelSU Next > Modules > Install from storage. Actual installation and lifecycle behavior still require device validation.
 
-## Compatibility
+## Validation status
 
-Initial target: ARM64 Android devices with KernelSU-compatible `su`. This project has not yet been tested on every ROM or Android 17 build. The initial app uses compileSdk 35; newer platform-specific features will be added after device validation.
+CI validates compilation, Android Lint, available unit tests, shell syntax and ZIP layout. CI success does not establish successful Root authorization, module installation, battery-node compatibility, background microphone behavior, or long-running operation on the target phone. Those require on-device tests.
 
 ## Roadmap
 
-- V0.2: structured diagnostics, report export, command allowlist.
-- V0.3: voice interaction and custom wake-word engine.
-- V0.4: task planner and permission broker.
-- V1.0: hybrid AI integration and verified autonomous workflows.
+- V0.2: typed diagnostic results, battery unit normalization, exportable reports and tests.
+- V0.3: foreground voice service, speech pipeline and custom wake-word evaluation.
+- V0.4: permission broker, accessibility integration and task planner.
+- V1.0: hybrid AI integration and audited autonomous workflows.
