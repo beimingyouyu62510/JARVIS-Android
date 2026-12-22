@@ -71,9 +71,9 @@ object AppLogger {
 
     private fun safe(input: String, max: Int): String {
         var value = input
-            .replace(Regex("(?i)(token|password|passwd|authorization|api[_-]?key)\\s*[:=]\\s*[^\\s,;]+"), "$1=[REDACTED]")
+            .replace(Regex("(?i)(token|password|passwd|authorization|api[_-]?key)\\s*[:=]\\s*[^\\s,;]+"), "\\$1=[REDACTED]")
             .replace(Regex("(?i)bearer\\s+[a-z0-9._-]+"), "Bearer [REDACTED]")
-            .replace(Regex("(?i)(serial|imei)\\s*[:=]\\s*[^\\s,;]+"), "$1=[REDACTED]")
+            .replace(Regex("(?i)(serial|imei)\\s*[:=]\\s*[^\\s,;]+"), "\\$1=[REDACTED]")
         if (value.length > max) value = value.take(max) + "…"
         return value
     }
@@ -117,7 +117,31 @@ object AppLogger {
         }
     }
 
-    fun exportText(): String = readRecent(2000)
+    fun saveSystemSnapshot(raw: String) = synchronized(lock) {
+        val context = appContext ?: return@synchronized
+        try {
+            val dir = File(context.filesDir, DIRECTORY)
+            if (!dir.exists()) dir.mkdirs()
+            val sanitized = raw
+                .replace(Regex("(?i)(token|password|passwd|authorization|api[_-]?key)\\s*[:=]\\s*[^\\s,;]+"), "\\$1=[REDACTED]")
+                .replace(Regex("(?i)bearer\\s+[a-z0-9._-]+"), "Bearer [REDACTED]")
+                .take(256 * 1024)
+            File(dir, "system-logcat-latest.txt").writeText(sanitized, Charsets.UTF_8)
+        } catch (_: Exception) {
+            // Snapshot collection is best-effort.
+        }
+    }
+
+    fun exportText(): String {
+        val dir = appContext?.let { File(it.filesDir, DIRECTORY) }
+        val snapshot = dir?.let { File(it, "system-logcat-latest.txt") }
+        val systemText = try {
+            if (snapshot?.isFile == true) snapshot.readText(Charsets.UTF_8).takeLast(80_000)
+            else "No system logcat snapshot collected."
+        } catch (_: Exception) { "Unable to read system logcat snapshot." }
+        return "=== JARVIS EVENTS ===\\n" + readRecent(2000) +
+            "\\n\\n=== LATEST SYSTEM LOGCAT SNAPSHOT (up to 80 KB) ===\\n" + systemText
+    }
 
     fun clear() = synchronized(lock) {
         val dir = appContext?.let { File(it.filesDir, DIRECTORY) } ?: return@synchronized
