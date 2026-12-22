@@ -6,12 +6,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TaskExecutionCoreTest {
-    @Test fun taskCanPauseForUserAndResume() {
+    @Test fun userHandoffMustRevalidateBeforeResuming() {
         assertTrue(TaskStateMachine.canTransition(TaskState.RUNNING, TaskState.AWAITING_USER))
-        assertTrue(TaskStateMachine.canTransition(TaskState.AWAITING_USER, TaskState.RUNNING))
+        assertTrue(TaskStateMachine.canTransition(TaskState.AWAITING_USER, TaskState.VALIDATING))
+        assertFalse(TaskStateMachine.canTransition(TaskState.AWAITING_USER, TaskState.RUNNING))
+        assertTrue(TaskStateMachine.canTransition(TaskState.NEEDS_ATTENTION, TaskState.VALIDATING))
+        assertFalse(TaskStateMachine.canTransition(TaskState.NEEDS_ATTENTION, TaskState.RUNNING))
         assertEquals(
-            TaskState.RUNNING,
-            TaskStateMachine.transition(TaskState.AWAITING_USER, TaskState.RUNNING)
+            TaskState.VALIDATING,
+            TaskStateMachine.transition(TaskState.AWAITING_USER, TaskState.VALIDATING)
         )
     }
 
