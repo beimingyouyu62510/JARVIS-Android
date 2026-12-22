@@ -52,26 +52,39 @@ jobs:
           cd ..
           python3 - <<'PY'
           import zipfile
-          p = "dist/ksu/JARVIS-KSU-V0.1.1.zip"
+          from pathlib import PurePosixPath
+
+          archive = "dist/ksu/JARVIS-KSU-V0.1.1.zip"
           required = {"module.prop", "service.sh", "action.sh", "uninstall.sh"}
-          with zipfile.ZipFile(p) as z:
+          with zipfile.ZipFile(archive) as z:
               names = set(z.namelist())
               missing = required - names
               assert not missing, f"Missing module files: {sorted(missing)}"
-              assert all("/" not in name for name in required), "Module files must be at ZIP root"
+              assert names == required, f"Unexpected ZIP entries: {sorted(names - required)}"
+              assert all(PurePosixPath(name).name == name for name in names), "Files must be at ZIP root"
               assert z.testzip() is None, "ZIP CRC validation failed"
+              metadata = z.read("module.prop").decode("utf-8")
+              assert "id=jarvis_android" in metadata
           print("KernelSU module ZIP structure OK")
           PY
 
       - name: Run Android Lint, unit tests and debug build
         run: gradle --no-daemon lintDebug testDebugUnitTest assembleDebug
 
-      - name: Upload build artifacts
+      # Keep installable outputs separate. The module artifact must contain
+      # module.prop at the ZIP root so KernelSU can install it directly.
+      - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: jarvis-android-v0.2.0
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            dist/ksu/*.zip
+          name: jarvis-android-apk-v0.2.0
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload KernelSU installable module
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-ksu-module-v0.1.1
+          path: dist/ksu/JARVIS-KSU-V0.1.1.zip
           if-no-files-found: error
           retention-days: 14
