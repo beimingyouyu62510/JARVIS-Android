@@ -132,7 +132,7 @@ class MainActivity : Activity() {
         val core = card()
         core.addView(label("CORE STATUS", 10f, muted, true))
         core.addView(space(8))
-        core.addView(statusLine("ROOT ACCESS", "AVAILABLE • ON DEMAND", green))
+        core.addView(statusLine("ROOT ACCESS", "CHECKED WHEN REQUESTED", cyan))
         core.addView(statusLine("KERNELSU NEXT", "DETECTED BY USER PROFILE", cyan))
         core.addView(statusLine("LOCAL LOGGING", "ACTIVE • DEVICE ONLY", green))
         core.addView(statusLine("AI CONNECTION", "NOT CONFIGURED", muted))
