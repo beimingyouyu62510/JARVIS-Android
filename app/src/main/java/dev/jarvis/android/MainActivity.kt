@@ -255,12 +255,12 @@ class MainActivity : Activity() {
                 "result_chars" to result.length.toString()
             ))
             runOnUiThread {
+                busy.set(false)
                 latestDiagnostic = result
                 if (!isFinishing && !isDestroyed) {
                     diagnosticButtons.forEach { it.isEnabled = true }
                     if (currentTab == "home") showHome() else showLogs()
                 }
-                busy.set(false)
             }
         }
     }
