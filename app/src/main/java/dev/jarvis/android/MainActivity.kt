@@ -29,16 +29,17 @@ class MainActivity : Activity() {
     private var currentLogFilter = "ALL"
     private var latestDiagnostic = "No diagnostic has been run yet."
 
-    private val bg = Color.rgb(7, 15, 29)
-    private val panel = Color.rgb(15, 29, 49)
-    private val panel2 = Color.rgb(20, 39, 62)
-    private val cyan = Color.rgb(77, 205, 238)
-    private val white = Color.rgb(230, 241, 250)
-    private val muted = Color.rgb(139, 163, 186)
-    private val green = Color.rgb(89, 220, 166)
+    private val bg: Int get() = if (SettingsStore.theme == "light") Color.rgb(242,247,250) else Color.rgb(7,15,29)
+    private val panel: Int get() = if (SettingsStore.theme == "light") Color.WHITE else Color.rgb(15,29,49)
+    private val panel2: Int get() = if (SettingsStore.theme == "light") Color.rgb(225,237,244) else Color.rgb(20,39,62)
+    private val cyan: Int get() = when(SettingsStore.accent) { "blue" -> Color.rgb(75,145,255); "purple" -> Color.rgb(174,120,255); "green" -> Color.rgb(70,205,145); else -> Color.rgb(77,205,238) }
+    private val white: Int get() = if (SettingsStore.theme == "light") Color.rgb(24,39,51) else Color.rgb(230,241,250)
+    private val muted: Int get() = if (SettingsStore.theme == "light") Color.rgb(91,112,127) else Color.rgb(139,163,186)
+    private val green = Color.rgb(40,190,130)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SettingsStore.initialize(applicationContext)
         AppLogger.initialize(applicationContext)
         AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to "0.1.2"))
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
@@ -105,6 +106,7 @@ class MainActivity : Activity() {
         }
         nav.addView(navButton("⌂  HOME", "home"), LinearLayout.LayoutParams(0, dp(48), 1f))
         nav.addView(navButton("≋  LOGS", "logs"), LinearLayout.LayoutParams(0, dp(48), 1f))
+        nav.addView(navButton("⚙  SETTINGS", "settings"), LinearLayout.LayoutParams(0, dp(48), 1f))
         return nav
     }
 
@@ -116,7 +118,7 @@ class MainActivity : Activity() {
         setBackgroundColor(Color.TRANSPARENT)
         setOnClickListener {
             currentTab = tab
-            if (tab == "home") showHome() else showLogs()
+            when(tab) { "home" -> showHome(); "logs" -> showLogs(); else -> showSettings() }
             AppLogger.info("navigation", "Opened $tab screen")
         }
     }
@@ -231,6 +233,45 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
     }
+
+    private fun showSettings() {
+        currentTab = "settings"; content.removeAllViews()
+        content.addView(label(SettingsStore.text("个性化与控制","PERSONALIZATION & CONTROL"),10f,muted,true))
+        content.addView(label(SettingsStore.text("设置中心","Settings"),27f,white,true))
+        content.addView(label(SettingsStore.text("更改保存在本机，重启后仍然有效。","Changes are saved locally and persist after restart."),11f,muted))
+        settingsSection(SettingsStore.text("外观","APPEARANCE"))
+        settingsRow(SettingsStore.text("界面语言","Language"), if(SettingsStore.language=="zh") "简体中文" else if(SettingsStore.language=="en") "English" else SettingsStore.text("跟随系统","Follow system")) { chooseSetting("language",arrayOf("system","zh","en"),arrayOf("跟随系统","简体中文","English")) }
+        settingsRow(SettingsStore.text("主题","Theme"),SettingsStore.theme) { chooseSetting("theme",arrayOf("dark","light","system"),arrayOf("深色","浅色","跟随系统")) }
+        settingsRow(SettingsStore.text("强调色","Accent color"),SettingsStore.accent) { chooseSetting("accent",arrayOf("cyan","blue","purple","green"),arrayOf("科技青色","科技蓝","紫色","绿色")) }
+        settingsRow(SettingsStore.text("字体大小","Font size"),SettingsStore.fontScale.toString()+"%") { chooseSetting("font_scale",arrayOf("85","90","95","100","110","120","125"),arrayOf("85%","90%","95%","100%","110%","120%","125%")) }
+        settingsSection(SettingsStore.text("安全与权限","SECURITY & PERMISSIONS"))
+        settingsRow(SettingsStore.text("Root 操作二次确认","Confirm Root actions"),if(SettingsStore.confirmRootActions) "ON" else "OFF") { SettingsStore.confirmRootActions=!SettingsStore.confirmRootActions; showSettings() }
+        content.addView(label(SettingsStore.text("当前 Root 诊断均为只读；此项为未来写入操作预留。","Root diagnostics are read-only; this preference is reserved for future write actions."),10f,muted))
+        settingsSection(SettingsStore.text("长期记忆","LONG-TERM MEMORY"))
+        settingsRow(SettingsStore.text("存储策略","Storage policy"),SettingsStore.memoryMode) { chooseSetting("memory_mode",arrayOf("local_first","local_only","disabled"),arrayOf("本地优先","仅本地","关闭")) }
+        content.addView(label(SettingsStore.text("记忆引擎尚未接入；当前只保存策略，不创建或上传记忆。","Memory engine is not connected; this only stores the policy and does not create or upload memories."),10f,muted))
+        settingsSection(SettingsStore.text("日志与诊断","LOGGING & DIAGNOSTICS"))
+        settingsRow(SettingsStore.text("默认日志筛选","Default log filter"),SettingsStore.logLevel) { chooseSetting("log_level",arrayOf("ALL","INFO","WARN","ERROR"),arrayOf("ALL","INFO","WARN","ERROR")) }
+        settingsRow(SettingsStore.text("清除本地日志","Clear local logs"),SettingsStore.text("需要确认","Confirmation required")) { confirmClearLogs() }
+        settingsSection(SettingsStore.text("语音与 AI","VOICE & AI"))
+        content.addView(label(SettingsStore.text("唤醒词、离线语音识别、AI 接口和模型管理将在后续版本接入。","Wake word, offline speech, AI providers and model management are planned."),10f,muted))
+        content.addView(actionButton(SettingsStore.text("恢复默认设置","RESTORE DEFAULTS")) {
+            SettingsStore.language="system"; SettingsStore.theme="dark"; SettingsStore.accent="cyan"; SettingsStore.fontScale=100
+            SettingsStore.confirmRootActions=true; SettingsStore.memoryMode="local_first"; SettingsStore.logLevel="ALL"
+            applyTheme(); showSettings(); AppLogger.info("settings_reset","Settings restored to defaults")
+        })
+    }
+
+    private fun settingsSection(title:String) { val v=label(title,10f,cyan,true); v.setPadding(0,dp(10),0,dp(6)); content.addView(v) }
+    private fun settingsRow(title:String,value:String,action:()->Unit) { val b=actionButton(title+"    ›    "+value,action); b.gravity=Gravity.CENTER_VERTICAL; content.addView(b); content.addView(space(5)) }
+    private fun chooseSetting(key:String,values:Array<String>,labels:Array<String>) {
+        val current=when(key) { "language"->SettingsStore.language; "theme"->SettingsStore.theme; "accent"->SettingsStore.accent; "font_scale"->SettingsStore.fontScale.toString(); "memory_mode"->SettingsStore.memoryMode; else->SettingsStore.logLevel }
+        AlertDialog.Builder(this).setTitle(SettingsStore.text("选择选项","Choose an option")).setSingleChoiceItems(labels,values.indexOf(current).coerceAtLeast(0)) { dialog,which ->
+            when(key) { "language"->SettingsStore.language=values[which]; "theme"->SettingsStore.theme=values[which]; "accent"->SettingsStore.accent=values[which]; "font_scale"->SettingsStore.fontScale=values[which].toInt(); "memory_mode"->SettingsStore.memoryMode=values[which]; else->SettingsStore.logLevel=values[which] }
+            AppLogger.info("setting_changed","Preference updated",mapOf("key" to key,"value" to values[which])); dialog.dismiss(); applyTheme(); showSettings()
+        }.setNegativeButton(SettingsStore.text("取消","Cancel"),null).show()
+    }
+    private fun applyTheme() { window.statusBarColor=bg; window.navigationBarColor=bg; root.setBackgroundColor(bg); content.setBackgroundColor(bg) }
 
     private fun addDiagnosticButton(title: String, kind: String) {
         val button = actionButton(title) { runDiagnostic(kind) }
@@ -419,7 +460,7 @@ class MainActivity : Activity() {
 
     private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
-        textSize = 11f
+        textSize = 11f * SettingsStore.fontScale / 100f
         isAllCaps = false
         setTextColor(cyan)
         setBackgroundColor(panel2)
@@ -428,7 +469,7 @@ class MainActivity : Activity() {
 
     private fun smallButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
-        textSize = 10f
+        textSize = 10f * SettingsStore.fontScale / 100f
         isAllCaps = false
         setTextColor(cyan)
         setBackgroundColor(panel2)
@@ -438,7 +479,7 @@ class MainActivity : Activity() {
     private fun label(text: String, size: Float, color: Int, bold: Boolean = false) =
         TextView(this).apply {
             this.text = text
-            textSize = size
+            textSize = size * SettingsStore.fontScale / 100f
             setTextColor(color)
             if (bold) typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
