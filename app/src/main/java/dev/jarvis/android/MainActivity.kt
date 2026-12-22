@@ -92,15 +92,15 @@ class MainActivity : Activity() {
             echo '=== KERNELSU MODULES ==='
             if [ -d /data/adb/modules ]; then
               for d in /data/adb/modules/*; do
-                [ -d "$d" ] || continue
-                name=$(basename "$d")
+                [ -d "${'$'}d" ] || continue
+                name=$(basename "${'$'}d")
                 state=enabled
-                [ -e "$d/disable" ] && state=disabled
-                [ -e "$d/remove" ] && state=pending-remove
-                prop="$d/module.prop"
-                title=$(sed -n 's/^name=//p' "$prop" 2>/dev/null | head -n 1)
-                [ -n "$title" ] || title="$name"
-                echo "$title [$name]: $state"
+                [ -e "${'$'}d/disable" ] && state=disabled
+                [ -e "${'$'}d/remove" ] && state=pending-remove
+                prop="${'$'}d/module.prop"
+                title=$(sed -n 's/^name=//p' "${'$'}prop" 2>/dev/null | head -n 1)
+                [ -n "${'$'}title" ] || title="${'$'}name"
+                echo "${'$'}title [${'$'}name]: ${'$'}state"
               done
             else
               echo 'KernelSU module directory unavailable'
@@ -118,17 +118,17 @@ class MainActivity : Activity() {
             echo '=== BATTERY SUPPLIES ==='
             found=0
             for d in /sys/class/power_supply/*; do
-              [ -r "$d/type" ] || continue
-              type=$(cat "$d/type" 2>/dev/null)
+              [ -r "${'$'}d/type" ] || continue
+              type=$(cat "${'$'}d/type" 2>/dev/null)
               [ "$type" = Battery ] || continue
               found=1
-              echo "[$(basename "$d")]"
+              echo "[$(basename "${'$'}d")]"
               for f in capacity voltage_now current_now temp charge_counter charge_full charge_full_design cycle_count status health; do
-                p="$d/$f"
-                if [ -r "$p" ]; then echo "$f=$(cat "$p" 2>/dev/null)"; fi
+                p="${'$'}d/${'$'}f"
+                if [ -r "${'$'}p" ]; then echo "${'$'}f=$(cat "${'$'}p" 2>/dev/null)"; fi
               done
             done
-            [ "$found" = 1 ] || echo 'No readable battery supply node found'
+            [ "${'$'}found" = 1 ] || echo 'No readable battery supply node found'
             echo '=== MEMORY ==='
             head -n 8 /proc/meminfo
             echo '=== STORAGE ==='
