@@ -35,14 +35,14 @@ object TaskStateMachine {
             TaskState.CANCELLED, TaskState.NEEDS_ATTENTION
         ),
         TaskState.AWAITING_USER to setOf(
-            TaskState.RUNNING, TaskState.CANCELLED, TaskState.NEEDS_ATTENTION
+            TaskState.VALIDATING, TaskState.CANCELLED, TaskState.NEEDS_ATTENTION
         ),
         TaskState.VERIFYING to setOf(
             TaskState.SUCCEEDED, TaskState.FAILED, TaskState.AWAITING_USER,
             TaskState.NEEDS_ATTENTION
         ),
         TaskState.NEEDS_ATTENTION to setOf(
-            TaskState.VALIDATING, TaskState.RUNNING, TaskState.CANCELLED, TaskState.FAILED
+            TaskState.VALIDATING, TaskState.CANCELLED, TaskState.FAILED
         )
     )
 
