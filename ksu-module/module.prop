@@ -1,0 +1,6 @@
+id=jarvis_android
+name=JARVIS Android Root Bridge
+version=v0.1.0
+versionCode=1
+author=JARVIS Android contributors
+description=Read-only diagnostic bridge for JARVIS Android. No boot-time tuning or system modification.
