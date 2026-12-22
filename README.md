@@ -2,9 +2,9 @@
 
 A personal Android assistant foundation with KernelSU / KernelSU Next integration.
 
-## Current release: V0.1.1 foundation
+## Current release: V0.1.2 logging and UI foundation
 
-V0.1.1 remains a **read-only diagnostic prototype**. It is not yet an AI assistant and does not provide voice wake-word, speech recognition, autonomous actions, or a general-purpose shell.
+V0.1.2 remains a **read-only diagnostic prototype**. It is not yet an AI assistant and does not provide voice wake-word, speech recognition, autonomous actions, or a general-purpose shell.
 
 ### App features
 - Root availability check through the Android `su` interface.
@@ -12,6 +12,9 @@ V0.1.1 remains a **read-only diagnostic prototype**. It is not yet an AI assista
 - KernelSU module listing with disabled and pending-removal markers.
 - A single background diagnostic worker, duplicate-tap protection and a 20-second command timeout.
 - No arbitrary shell input exposed in the UI.
+- Local JSONL event logs for app lifecycle, diagnostic runs, Root command outcomes and uncaught exceptions.
+- User-confirmed Android logcat snapshot collection (latest 500 lines), stored locally and included in manual export.
+- Log rotation, seven-day pruning, basic secret-pattern redaction, manual sharing and clear controls.
 
 ### KernelSU module
 The optional module writes a small status marker under `/data/adb/jarvis`. It does not tune CPU/GPU, change SELinux, alter boot properties, replace partitions, or modify user data.
@@ -22,9 +25,13 @@ The first intended device is OnePlus 9 Pro (`lemonadep`) running crDroid 13 / An
 
 This profile is a development reference, not proof of runtime compatibility. See [DEVICE_PROFILE.md](DEVICE_PROFILE.md).
 
+## Logging and privacy
+
+Logs are stored in the app-private `filesDir/jarvis-logs` directory. Event logs rotate at 512 KiB per file with one active file and up to three archives; files older than seven days are pruned when the logger initializes. Android logcat collection is opt-in, requires the user to confirm, and reads a bounded snapshot through Root. Export is manual. Logcat may still contain personal information that automated redaction cannot reliably detect; inspect the export before sharing. Clearing logs removes both event history and the saved system snapshot.
+
 ## Safety model
 
-- V0.1.1 executes only fixed diagnostic scripts authored in the app.
+- V0.1.2 executes only fixed diagnostic scripts authored in the app.
 - No user-supplied command string is passed to `su`.
 - Root is requested only after the user taps a diagnostic action.
 - Commands have a 20-second timeout.
@@ -51,7 +58,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ```bash
 cd ksu-module
-zip -r ../JARVIS-KSU-V0.1.1.zip module.prop service.sh action.sh uninstall.sh
+zip -r ../JARVIS-KSU-V0.1.2.zip module.prop service.sh action.sh uninstall.sh
 ```
 
 Install through KernelSU Next > Modules > Install from storage. Actual installation and lifecycle behavior still require device validation.
