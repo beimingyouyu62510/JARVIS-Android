@@ -87,10 +87,10 @@ class MainActivity : Activity() {
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brand.addView(label("J A R V I S", 20f, cyan, true))
-        brand.addView(label("PERSONAL SYSTEM ASSISTANT  •  V0.1.2", 9f, muted))
+        brand.addView(label(SettingsStore.text("个人系统助手  •  V0.1.2","PERSONAL SYSTEM ASSISTANT  •  V0.1.2"), 9f, muted))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val status = TextView(this).apply {
-            text = "●  SYSTEM READY"
+            text = SettingsStore.text("●  系统就绪","●  SYSTEM READY")
             textSize = 10f
             setTextColor(green)
             typeface = Typeface.MONOSPACE
@@ -105,9 +105,9 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(8), dp(8), dp(8))
             setBackgroundColor(panel)
         }
-        nav.addView(navButton("⌂  HOME", "home"), LinearLayout.LayoutParams(0, dp(48), 1f))
-        nav.addView(navButton("≋  LOGS", "logs"), LinearLayout.LayoutParams(0, dp(48), 1f))
-        nav.addView(navButton("⚙  SETTINGS", "settings"), LinearLayout.LayoutParams(0, dp(48), 1f))
+        nav.addView(navButton(SettingsStore.text("⌂  首页","⌂  HOME"), "home"), LinearLayout.LayoutParams(0, dp(48), 1f))
+        nav.addView(navButton(SettingsStore.text("≋  日志","≋  LOGS"), "logs"), LinearLayout.LayoutParams(0, dp(48), 1f))
+        nav.addView(navButton(SettingsStore.text("⚙  设置","⚙  SETTINGS"), "settings"), LinearLayout.LayoutParams(0, dp(48), 1f))
         return nav
     }
 
@@ -128,18 +128,18 @@ class MainActivity : Activity() {
         currentTab = "home"
         content.removeAllViews()
         diagnosticButtons.clear()
-        content.addView(label("GOOD DAY.", 11f, muted, true))
-        content.addView(label("How can I help?", 27f, white, true))
-        content.addView(label("Your device. Your assistant. Your control.", 12f, muted))
+        content.addView(label(SettingsStore.text("状态良好。","GOOD DAY."), 11f, muted, true))
+        content.addView(label(SettingsStore.text("需要我做什么？","How can I help?"), 27f, white, true))
+        content.addView(label(SettingsStore.text("你的设备，你的助手，由你掌控。","Your device. Your assistant. Your control."), 12f, muted))
         content.addView(space(18))
 
         val core = card()
-        core.addView(label("CORE STATUS", 10f, muted, true))
+        core.addView(label(SettingsStore.text("核心状态","CORE STATUS"), 10f, muted, true))
         core.addView(space(8))
-        core.addView(statusLine("ROOT ACCESS", "CHECKED WHEN REQUESTED", cyan))
-        core.addView(statusLine("KERNELSU NEXT", "DETECTED BY USER PROFILE", cyan))
-        core.addView(statusLine("LOCAL LOGGING", "ACTIVE • DEVICE ONLY", green))
-        core.addView(statusLine("AI CONNECTION", "NOT CONFIGURED", muted))
+        core.addView(statusLine(SettingsStore.text("ROOT 权限","ROOT ACCESS"), SettingsStore.text("按需检查","CHECKED WHEN REQUESTED"), cyan))
+        core.addView(statusLine("KERNELSU NEXT", SettingsStore.text("设备配置记录","PROFILE RECORDED"), cyan))
+        core.addView(statusLine(SettingsStore.text("本地日志","LOCAL LOGGING"), SettingsStore.text("运行中 • 仅设备本地","ACTIVE • DEVICE ONLY"), green))
+        core.addView(statusLine(SettingsStore.text("AI 连接","AI CONNECTION"), SettingsStore.text("尚未配置","NOT CONFIGURED"), muted))
         content.addView(core)
         content.addView(space(16))
 
@@ -147,7 +147,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(18), dp(22), dp(18), dp(22))
         }
-        voice.addView(label("VOICE INTERFACE", 10f, muted, true))
+        voice.addView(label(SettingsStore.text("语音交互","VOICE INTERFACE"), 10f, muted, true))
         voice.addView(space(10))
         val orb = TextView(this).apply {
             text = "◉"
@@ -156,18 +156,18 @@ class MainActivity : Activity() {
             setTextColor(cyan)
         }
         voice.addView(orb)
-        voice.addView(label("VOICE CORE NOT INSTALLED", 12f, white, true))
-        voice.addView(label("Wake word and speech engine are planned for a later release.", 10f, muted))
+        voice.addView(label(SettingsStore.text("语音核心尚未安装","VOICE CORE NOT INSTALLED"), 12f, white, true))
+        voice.addView(label(SettingsStore.text("唤醒词和语音引擎将在后续版本实现。","Wake word and speech engine are planned for a later release."), 10f, muted))
         content.addView(voice)
         content.addView(space(16))
 
-        content.addView(label("QUICK DIAGNOSTICS", 11f, muted, true))
+        content.addView(label(SettingsStore.text("快速诊断","QUICK DIAGNOSTICS"), 11f, muted, true))
         content.addView(space(8))
-        addDiagnosticButton("CHECK ROOT AUTHORIZATION", "root")
-        addDiagnosticButton("DEVICE + BATTERY REPORT", "report")
-        addDiagnosticButton("KERNELSU MODULE STATUS", "module")
+        addDiagnosticButton(SettingsStore.text("检查 Root 授权","CHECK ROOT AUTHORIZATION"), "root")
+        addDiagnosticButton(SettingsStore.text("设备与电池报告","DEVICE + BATTERY REPORT"), "report")
+        addDiagnosticButton(SettingsStore.text("KernelSU 模块状态","KERNELSU MODULE STATUS"), "module")
         content.addView(space(12))
-        content.addView(label("LATEST RESULT", 10f, muted, true))
+        content.addView(label(SettingsStore.text("最近一次结果","LATEST RESULT"), 10f, muted, true))
         val result = TextView(this).apply {
             text = latestDiagnostic
             textSize = 11f
@@ -179,32 +179,32 @@ class MainActivity : Activity() {
         }
         content.addView(result)
         content.addView(space(10))
-        val openLogs = actionButton("OPEN SYSTEM LOGS") { showLogs() }
+        val openLogs = actionButton(SettingsStore.text("打开系统日志","OPEN SYSTEM LOGS")) { showLogs() }
         content.addView(openLogs)
     }
 
     private fun showLogs() {
         currentTab = "logs"
         content.removeAllViews()
-        content.addView(label("SYSTEM TELEMETRY", 10f, muted, true))
-        content.addView(label("Event log", 27f, white, true))
-        content.addView(label("Local-only diagnostic history. Nothing is uploaded automatically.", 11f, muted))
+        content.addView(label(SettingsStore.text("系统遥测","SYSTEM TELEMETRY"), 10f, muted, true))
+        content.addView(label(SettingsStore.text("事件日志","Event log"), 27f, white, true))
+        content.addView(label(SettingsStore.text("仅保存在本机的诊断记录，不会自动上传。","Local-only diagnostic history. Nothing is uploaded automatically."), 11f, muted))
         content.addView(space(14))
 
         val summary = card()
-        summary.addView(label("LOGGING STATUS", 10f, muted, true))
+        summary.addView(label(SettingsStore.text("日志状态","LOGGING STATUS"), 10f, muted, true))
         summary.addView(space(6))
-        summary.addView(statusLine("STORAGE", "PRIVATE APP STORAGE", green))
-        summary.addView(statusLine("ROTATION", "512 KB × 4 FILES", cyan))
-        summary.addView(statusLine("RETENTION", "UP TO 7 DAYS", cyan))
-        summary.addView(statusLine("EXPORT", "MANUAL ONLY", green))
+        summary.addView(statusLine(SettingsStore.text("存储位置","STORAGE"), SettingsStore.text("应用私有目录","PRIVATE APP STORAGE"), green))
+        summary.addView(statusLine(SettingsStore.text("日志轮转","ROTATION"), "512 KB × 4 FILES", cyan))
+        summary.addView(statusLine(SettingsStore.text("保留期限","RETENTION"), SettingsStore.text("最多 7 天","UP TO 7 DAYS"), cyan))
+        summary.addView(statusLine(SettingsStore.text("导出方式","EXPORT"), SettingsStore.text("仅手动导出","MANUAL ONLY"), green))
         content.addView(summary)
         content.addView(space(12))
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(smallButton("REFRESH") { showLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
-        actions.addView(smallButton("EXPORT") { exportLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
-        actions.addView(smallButton("CLEAR") { confirmClearLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        actions.addView(smallButton(SettingsStore.text("刷新","REFRESH")) { showLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        actions.addView(smallButton(SettingsStore.text("导出","EXPORT")) { exportLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        actions.addView(smallButton(SettingsStore.text("清除","CLEAR")) { confirmClearLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
         content.addView(actions)
         content.addView(space(8))
         val filters = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -216,7 +216,7 @@ class MainActivity : Activity() {
         }
         content.addView(filters)
         content.addView(space(6))
-        content.addView(actionButton("CAPTURE ANDROID SYSTEM LOG (500 LINES)") {
+        content.addView(actionButton(SettingsStore.text("采集 Android 系统日志（500 行）","CAPTURE ANDROID SYSTEM LOG (500 LINES)")) {
             confirmSystemLogCapture()
         })
         content.addView(space(12))
