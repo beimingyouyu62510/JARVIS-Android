@@ -1,6 +1,7 @@
 package dev.jarvis.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,6 +22,36 @@ class TaskExecutionCoreTest {
     @Test fun terminalTaskCannotSilentlyRestart() {
         assertFalse(TaskStateMachine.canTransition(TaskState.SUCCEEDED, TaskState.RUNNING))
         assertFalse(TaskStateMachine.canTransition(TaskState.CANCELLED, TaskState.VALIDATING))
+    }
+
+    @Test fun runningRequiresAnExplicitExecutePolicyDecision() {
+        assertFalse(TaskStateMachine.canTransition(TaskState.AWAITING_APPROVAL, TaskState.RUNNING))
+        assertTrue(TaskStateMachine.canTransition(TaskState.AWAITING_APPROVAL, TaskState.VALIDATING))
+        assertThrows(IllegalArgumentException::class.java) {
+            TaskStateMachine.transition(TaskState.VALIDATING, TaskState.RUNNING)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            TaskStateMachine.transition(
+                TaskState.VALIDATING, TaskState.RUNNING, ExecutionDecision.HANDOFF_TO_USER
+            )
+        }
+        assertEquals(
+            TaskState.RUNNING,
+            TaskStateMachine.transition(
+                TaskState.VALIDATING, TaskState.RUNNING, ExecutionDecision.EXECUTE
+            )
+        )
+    }
+
+    @Test fun invalidConfidenceIsRejectedInsteadOfClamped() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ExecutionContext(
+                risk = CapabilityRisk.READ_ONLY,
+                confidence = 101,
+                capabilityAvailable = true,
+                permissionGranted = true
+            )
+        }
     }
 
     @Test fun uncertainOperationRequestsUserHandoff() {
