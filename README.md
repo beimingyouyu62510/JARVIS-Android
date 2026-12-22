@@ -14,7 +14,7 @@ V0.1.2 remains a **read-only diagnostic prototype**. It is not yet an AI assista
 - No arbitrary shell input exposed in the UI.
 - Local JSONL event logs for app lifecycle, diagnostic runs, Root command outcomes and uncaught exceptions.
 - User-confirmed Android logcat snapshot collection (latest 500 lines), stored locally and included in manual export.
-- Log rotation, seven-day pruning, basic secret-pattern redaction, manual sharing and clear controls.
+- INFO / WARN / ERROR filters, log rotation, seven-day pruning, basic secret-pattern redaction, manual sharing and clear controls.
 
 ### KernelSU module
 The optional module writes a small status marker under `/data/adb/jarvis`. It does not tune CPU/GPU, change SELinux, alter boot properties, replace partitions, or modify user data.
@@ -58,7 +58,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ```bash
 cd ksu-module
-zip -r ../JARVIS-KSU-V0.1.2.zip module.prop service.sh action.sh uninstall.sh
+zip -r ../JARVIS-KSU-V0.1.1.zip module.prop service.sh action.sh uninstall.sh
 ```
 
 Install through KernelSU Next > Modules > Install from storage. Actual installation and lifecycle behavior still require device validation.
