@@ -28,7 +28,7 @@ object TaskStateMachine {
             TaskState.FAILED, TaskState.BLOCKED, TaskState.CANCELLED
         ),
         TaskState.AWAITING_APPROVAL to setOf(
-            TaskState.RUNNING, TaskState.CANCELLED, TaskState.NEEDS_ATTENTION
+            TaskState.VALIDATING, TaskState.CANCELLED, TaskState.NEEDS_ATTENTION
         ),
         TaskState.RUNNING to setOf(
             TaskState.VERIFYING, TaskState.AWAITING_USER, TaskState.FAILED,
@@ -49,8 +49,17 @@ object TaskStateMachine {
     fun canTransition(from: TaskState, to: TaskState): Boolean =
         transitions[from]?.contains(to) == true
 
-    fun transition(from: TaskState, to: TaskState): TaskState {
+    fun transition(
+        from: TaskState,
+        to: TaskState,
+        decision: ExecutionDecision? = null
+    ): TaskState {
         require(canTransition(from, to)) { "Invalid task transition: $from -> $to" }
+        if (to == TaskState.RUNNING) {
+            require(decision == ExecutionDecision.EXECUTE) {
+                "A task can enter RUNNING only after an EXECUTE policy decision"
+            }
+        }
         return to
     }
 }
@@ -83,7 +92,11 @@ data class ExecutionContext(
     val permissionGranted: Boolean,
     val userApproved: Boolean = false,
     val destructiveActionsEnabled: Boolean = false
-)
+) {
+    init {
+        require(confidence in 0..100) { "Confidence must be between 0 and 100" }
+    }
+}
 
 object ExecutionPolicy {
     const val AUTONOMOUS_CONFIDENCE_THRESHOLD = 85
@@ -95,7 +108,7 @@ object ExecutionPolicy {
             !context.destructiveActionsEnabled
         ) return ExecutionDecision.BLOCK_DESTRUCTIVE
 
-        if (context.confidence.coerceIn(0, 100) < AUTONOMOUS_CONFIDENCE_THRESHOLD) {
+        if (context.confidence < AUTONOMOUS_CONFIDENCE_THRESHOLD) {
             return ExecutionDecision.HANDOFF_TO_USER
         }
 
