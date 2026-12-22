@@ -132,7 +132,7 @@ object AppLogger {
         }
     }
 
-    fun exportText(): String {
+    fun hasSystemSnapshot(): Boolean {\n        val dir = appContext?.let { File(it.filesDir, DIRECTORY) } ?: return false\n        return File(dir, "system-logcat-latest.txt").isFile\n    }\n\n    fun exportText(): String {
         val dir = appContext?.let { File(it.filesDir, DIRECTORY) }
         val snapshot = dir?.let { File(it, "system-logcat-latest.txt") }
         val systemText = try {
