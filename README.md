@@ -17,7 +17,7 @@ V0.1.2 remains a **read-only diagnostic prototype**. It is not yet an AI assista
 - INFO / WARN / ERROR filters, log rotation, seven-day pruning, basic secret-pattern redaction, manual sharing and clear controls.
 
 ### KernelSU module
-The optional module writes a small status marker under `/data/adb/jarvis`. It does not tune CPU/GPU, change SELinux, alter boot properties, replace partitions, or modify user data.
+The optional module writes a small status marker under `/data/adb/jarvis`. It does not tune CPU/GPU, change SELinux, alter boot properties, replace partitions, or modify user data. The marker is not an app-to-module IPC bridge.
 
 ## Target device profile
 
@@ -65,11 +65,19 @@ Install through KernelSU Next > Modules > Install from storage. Actual installat
 
 ## Validation status
 
-CI validates compilation, Android Lint, the unit-test task (no test cases are defined yet), shell syntax and ZIP layout. CI success does not establish successful Root authorization, module installation, battery-node compatibility, background microphone behavior, or long-running operation on the target phone. Those require on-device tests.
+CI validates compilation, Android Lint, the unit-test task, shell syntax and ZIP layout. **There are currently no meaningful unit-test cases**, so a green test task is not evidence of behavioral coverage. CI success does not establish successful Root authorization, module installation, battery-node compatibility, background microphone behavior, or long-running operation on the target phone. Those require on-device tests.
+
+## Product direction
+
+JARVIS aims to combine the composable automation model of Tasker, the approachable trigger-condition-action model of MacroDroid, the inspectable flow model of Automate, and offline-first voice interaction — with a typed capability broker, explicit Root safety boundaries, verification, recovery and user-controlled memory.
+
+See [PRODUCT_GAPS.md](PRODUCT_GAPS.md) for the competitor lessons, missing capabilities, priorities and release gates.
 
 ## Roadmap
 
-- V0.2: typed diagnostic results, battery unit normalization, exportable reports and tests.
-- V0.3: foreground voice service, speech pipeline and custom wake-word evaluation.
-- V0.4: permission broker, accessibility integration and task planner.
-- V1.0: hybrid AI integration and audited autonomous workflows.
+- **V0.2:** typed diagnostic results, battery unit normalization, exportable reports and meaningful tests.
+- **V0.3:** capability registry, permission broker interfaces, audit schema, dry-run preview, timeout and cancellation tests. Mutations remain disabled.
+- **V0.4:** local memory with provenance, expiry, search, edit, delete and export.
+- **V0.5:** foreground voice service, push-to-talk, local speech pipeline and custom wake-word evaluation.
+- **V0.6:** reusable workflow engine with triggers, conditions, typed skills and run history.
+- **V1.0:** hybrid AI orchestration with strict tool permissions, user approval and end-to-end validation.
