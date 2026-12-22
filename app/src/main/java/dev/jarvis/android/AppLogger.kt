@@ -133,6 +133,7 @@ object AppLogger {
             val sanitized = raw
                 .replace(Regex("(?i)(token|password|passwd|authorization|api[_-]?key)\\s*[:=]\\s*[^\\s,;]+"), "\\$1=[REDACTED]")
                 .replace(Regex("(?i)bearer\\s+[a-z0-9._-]+"), "Bearer [REDACTED]")
+                .replace(Regex("(?i)(serial|imei)\\s*[:=]\\s*[^\\s,;]+"), "\$1=[REDACTED]")
                 .take(256 * 1024)
             File(dir, "system-logcat-latest.txt").writeText(sanitized, Charsets.UTF_8)
         } catch (_: Exception) {
