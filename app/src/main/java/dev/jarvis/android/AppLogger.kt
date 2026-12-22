@@ -95,7 +95,7 @@ object AppLogger {
         }
     }
 
-    fun readRecent(limit: Int = 200): String = synchronized(lock) {
+    fun readRecent(limit: Int = 200, levelFilter: String? = null): String = synchronized(lock) {
         val dir = appContext?.let { File(it.filesDir, DIRECTORY) } ?: return@synchronized "Logger is not initialized."
         val files = (dir.listFiles()?.filter { it.isFile && it.extension == "jsonl" } ?: emptyList())
             .sortedBy { it.lastModified() }
