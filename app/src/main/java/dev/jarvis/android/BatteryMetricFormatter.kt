@@ -41,9 +41,9 @@ object BatteryMetricFormatter {
             normalized.add("$label: $display")
         }
         if (normalized.isNotEmpty()) {
-            output.append("\\n\\n=== NORMALIZED BATTERY SUMMARY ===\\n")
-            normalized.forEach { output.append(it).append('\\n') }
-            output.append("Note: units are inferred from common Linux power-supply conventions; unknown values are left unconverted.\\n")
+            output.append("\n\n=== NORMALIZED BATTERY SUMMARY ===\n")
+            normalized.forEach { output.append(it).append('\n') }
+            output.append("Note: units are inferred from common Linux power-supply conventions; unknown values are left unconverted.\n")
         }
         return output.toString()
     }
