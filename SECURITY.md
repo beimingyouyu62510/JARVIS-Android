@@ -1,31 +1,28 @@
-# Security model
+# Security and Privacy Model
 
-## Current release
+## Current implementation
 
-V0.1.1 is diagnostic-only. The app contains three fixed diagnostic actions and does not expose a command text box. Root is invoked only after a user tap.
+The app is an early diagnostic prototype with a platform-independent task policy foundation. It does not yet perform autonomous App actions, expose a general shell, run Accessibility automation, or store persistent learned skills.
 
-## Required controls before autonomous actions
+## Required controls for the future agent
 
-- **No model-generated shell:** AI output is untrusted data and must never be concatenated into a shell command.
-- **Typed allowlist:** privileged operations are registered by stable ID and strict schemas.
-- **Least privilege:** use Android APIs before Accessibility, and Accessibility before Root when appropriate.
-- **Explicit consent:** state-changing operations require a human-readable preview and confirmation.
-- **Destructive actions:** wipe, format, boot, account, credential, security and module-management operations remain disabled by default.
-- **Timeouts and cancellation:** every privileged process has a deadline and a cancellation path.
-- **Auditability:** record operation ID, timestamp, caller, consent decision, result and error; do not log secrets or raw conversation content by default.
-- **Data protection:** local memory and logs should be private to the app, encrypted when sensitive, exportable and deletable by the user.
-- **Network boundary:** cloud AI must not receive Root credentials, tokens, private files or unrestricted device telemetry.
-- **Module independence:** Zygisk, LSPosed, SUSFS and proxy modules are optional; no security decision may depend on their presence.
+- **Untrusted plans:** model output, OCR, webpages, notifications and app content are data, never authority.
+- **Typed capability allowlist:** each action declares schema, risk, required permission, timeout, data access and verification.
+- **Least privilege:** use supported app integrations/Android APIs first, Accessibility only for appropriate UI actions, and narrowly scoped Root only when needed.
+- **Uncertainty handoff:** pause and ask the user rather than guessing when confidence is insufficient.
+- **Explicit approval:** state-changing and sensitive actions require a human-readable confirmation; destructive actions stay disabled by default.
+- **Task continuity:** user takeover must resume only after revalidating the current screen and task state.
+- **No credential learning:** passwords, OTPs, payment credentials, session tokens and sensitive form contents must never become reusable experience.
+- **Experience provenance:** learned steps record app identity/version, validation evidence and confidence; memory never grants permissions.
+- **Verification:** confirm the resulting state rather than trusting a click or exit code.
+- **Cancellation and idempotency:** prevent duplicate orders/actions and stop supported work safely.
+- **Local-first data:** raw traces are bounded; persistent experience is distilled, inspectable, editable, exportable and deletable.
+- **Cloud boundary:** send only the minimum user-authorized task context; never Root credentials or unrestricted device telemetry.
 
 ## Threats to test
 
-- Prompt injection through webpages, notifications, files or OCR.
-- Malformed model output and argument injection.
-- Stale permissions, revoked Root authorization and partial command execution.
-- Process hangs, app backgrounding, reboot and low-memory termination.
-- Module conflicts, ROM updates and KernelSU updates.
-- Sensitive data exposure in logs, crash reports, backups or cloud requests.
+Prompt injection through app content, webpages, notifications, files and OCR; malformed plans; stale app selectors; revoked permissions; duplicate purchases; partial execution; user handoff races; app updates; process death; reboot; low-memory termination; Root/module conflicts; accidental secret retention; and cloud data leakage.
 
 ## Release rule
 
-A green CI build proves only that automated checks passed. It does not prove the APK is safe for unrestricted Root or that target-device behavior is correct. State-changing Root features must not ship until they have tests, rollback behavior and explicit consent UX.
+A green CI build proves automated checks passed, not safe autonomous behavior or target-device compatibility. No autonomous state-changing feature should ship before permission checks, explicit consent, bounded execution, cancellation, idempotency, verification, recovery and privacy tests exist.
