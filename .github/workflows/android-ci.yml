@@ -69,7 +69,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: jarvis-android-v0.1.2
+          name: jarvis-android-v0.2.0
           path: |
             app/build/outputs/apk/debug/*.apk
             dist/ksu/*.zip
