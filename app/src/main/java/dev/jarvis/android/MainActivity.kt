@@ -223,11 +223,11 @@ class MainActivity : Activity() {
 
         val logText = TextView(this).apply {
             text = AppLogger.readRecent(200, currentLogFilter) + "\n\nLatest system logcat: " + if (AppLogger.hasSystemSnapshot()) "captured and ready to export" else "not captured"
-            textSize = 10f
-            setTextColor(Color.rgb(180, 211, 230))
+            textSize = 10f * SettingsStore.fontScale / 100f
+            setTextColor(white)
             typeface = Typeface.MONOSPACE
             setPadding(dp(12), dp(14), dp(12), dp(14))
-            setBackgroundColor(Color.rgb(4, 10, 20))
+            setBackgroundColor(panel2)
             setTextIsSelectable(true)
         }
         content.addView(logText, LinearLayout.LayoutParams(
@@ -246,10 +246,10 @@ class MainActivity : Activity() {
         settingsRow(SettingsStore.text("强调色","Accent color"),when(SettingsStore.accent) { "blue"->SettingsStore.text("科技蓝","Tech blue"); "purple"->SettingsStore.text("紫色","Purple"); "green"->SettingsStore.text("绿色","Green"); else->SettingsStore.text("科技青色","Tech cyan") }) { chooseSetting("accent",arrayOf("cyan","blue","purple","green"),arrayOf("科技青色","科技蓝","紫色","绿色")) }
         settingsRow(SettingsStore.text("字体大小","Font size"),SettingsStore.fontScale.toString()+"%") { chooseSetting("font_scale",arrayOf("85","90","95","100","110","120","125"),arrayOf("85%","90%","95%","100%","110%","120%","125%")) }
         settingsSection(SettingsStore.text("安全与权限","SECURITY & PERMISSIONS"))
-        settingsRow(SettingsStore.text("Root 操作二次确认","Confirm Root actions"),if(SettingsStore.confirmRootActions) "ON" else "OFF") { SettingsStore.confirmRootActions=!SettingsStore.confirmRootActions; showSettings() }
+        settingsRow(SettingsStore.text("Root 操作确认","Root action confirmation"),SettingsStore.text("强制开启","Always on")) { AlertDialog.Builder(this).setMessage(SettingsStore.text("安全确认目前固定开启。当前 Root 诊断为只读，未来任何写入或修改操作都必须单独确认。","Safety confirmation is enforced. Current Root diagnostics are read-only; all future write or modification actions must require explicit confirmation.")).setPositiveButton(SettingsStore.text("知道了","OK"),null).show() }
         content.addView(label(SettingsStore.text("当前 Root 诊断均为只读；此项为未来写入操作预留。","Root diagnostics are read-only; this preference is reserved for future write actions."),10f,muted))
         settingsSection(SettingsStore.text("长期记忆","LONG-TERM MEMORY"))
-        settingsRow(SettingsStore.text("存储策略","Storage policy"),SettingsStore.memoryMode) { chooseSetting("memory_mode",arrayOf("local_first","local_only","disabled"),arrayOf("本地优先","仅本地","关闭")) }
+        settingsRow(SettingsStore.text("存储策略","Storage policy"),when(SettingsStore.memoryMode) { "local_only"->SettingsStore.text("仅本地","Local only"); "disabled"->SettingsStore.text("关闭","Off"); else->SettingsStore.text("本地优先","Local first") }) { chooseSetting("memory_mode",arrayOf("local_first","local_only","disabled"),arrayOf("本地优先","仅本地","关闭")) }
         content.addView(label(SettingsStore.text("记忆引擎尚未接入；当前只保存策略，不创建或上传记忆。","Memory engine is not connected; this only stores the policy and does not create or upload memories."),10f,muted))
         settingsSection(SettingsStore.text("日志与诊断","LOGGING & DIAGNOSTICS"))
         settingsRow(SettingsStore.text("默认日志筛选","Default log filter"),SettingsStore.logLevel) { chooseSetting("log_level",arrayOf("ALL","INFO","WARN","ERROR"),arrayOf("ALL","INFO","WARN","ERROR")) }
@@ -272,7 +272,7 @@ class MainActivity : Activity() {
             AppLogger.info("setting_changed","Preference updated",mapOf("key" to key,"value" to values[which])); dialog.dismiss(); applyTheme(); showSettings()
         }.setNegativeButton(SettingsStore.text("取消","Cancel"),null).show()
     }
-    private fun applyTheme() { window.statusBarColor=bg; window.navigationBarColor=bg; root.setBackgroundColor(bg); content.setBackgroundColor(bg); root.getChildAt(0)?.setBackgroundColor(bg); root.getChildAt(2)?.setBackgroundColor(panel) }
+    private fun applyTheme() { window.statusBarColor=bg; window.navigationBarColor=bg; window.decorView.systemUiVisibility=if(SettingsStore.theme=="light") View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0; root.setBackgroundColor(bg); content.setBackgroundColor(bg); root.getChildAt(0)?.setBackgroundColor(bg); root.getChildAt(2)?.setBackgroundColor(panel) }
 
     private fun addDiagnosticButton(title: String, kind: String) {
         val button = actionButton(title) { runDiagnostic(kind) }
@@ -416,19 +416,19 @@ class MainActivity : Activity() {
 
     private fun confirmSystemLogCapture() {
         AlertDialog.Builder(this)
-            .setTitle("Capture Android system log?")
-            .setMessage("This reads the latest 500 Android logcat lines through Root and stores them locally for troubleshooting. System logs may contain app names, network details or personal information. Review before sharing.")
-            .setNegativeButton("CANCEL", null)
-            .setPositiveButton("CAPTURE") { _, _ -> runDiagnostic("logcat") }
+            .setTitle(SettingsStore.text("采集 Android 系统日志？","Capture Android system log?"))
+            .setMessage(SettingsStore.text("将通过 Root 读取最近 500 行 Android logcat 并保存在本机。系统日志可能包含应用名称、网络详情或个人信息，分享前请先检查。","This reads the latest 500 Android logcat lines through Root and stores them locally. System logs may contain app names, network details or personal information. Review before sharing."))
+            .setNegativeButton(SettingsStore.text("取消","CANCEL"), null)
+            .setPositiveButton(SettingsStore.text("采集","CAPTURE")) { _, _ -> runDiagnostic("logcat") }
             .show()
     }
 
     private fun confirmClearLogs() {
         AlertDialog.Builder(this)
-            .setTitle("Clear local logs?")
-            .setMessage("This deletes the diagnostic history stored by JARVIS on this device.")
-            .setNegativeButton("CANCEL", null)
-            .setPositiveButton("CLEAR") { _, _ ->
+            .setTitle(SettingsStore.text("清除本地日志？","Clear local logs?"))
+            .setMessage(SettingsStore.text("这将删除 JARVIS 保存在本机的诊断历史。","This deletes the diagnostic history stored by JARVIS on this device."))
+            .setNegativeButton(SettingsStore.text("取消","CANCEL"), null)
+            .setPositiveButton(SettingsStore.text("清除","CLEAR")) { _, _ ->
                 AppLogger.clear()
                 AppLogger.info("logs_cleared_confirmed", "User cleared local event history")
                 showLogs()
@@ -443,7 +443,7 @@ class MainActivity : Activity() {
             putExtra(Intent.EXTRA_TEXT, text)
         }
         AppLogger.info("logs_exported", "User initiated manual log export")
-        startActivity(Intent.createChooser(intent, "Share JARVIS logs"))
+        startActivity(Intent.createChooser(intent, SettingsStore.text("分享 JARVIS 日志","Share JARVIS logs")))
     }
 
     private fun card() = LinearLayout(this).apply {
