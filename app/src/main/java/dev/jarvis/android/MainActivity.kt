@@ -25,7 +25,8 @@ class MainActivity : Activity() {
     private val busy = AtomicBoolean(false)
     private val worker = Executors.newSingleThreadExecutor()
     private val diagnosticButtons = mutableListOf<Button>()
-    private var currentTab = "home"\n    private var currentLogFilter = "ALL"
+    private var currentTab = "home"
+    private var currentLogFilter = "ALL"
     private var latestDiagnostic = "No diagnostic has been run yet."
 
     private val bg = Color.rgb(7, 15, 29)
