@@ -74,8 +74,11 @@ class MainActivity : Activity() {
         buttons.forEach { it.isEnabled = false }
         output.text = "Running $kind diagnostic (20-second limit)…"
         worker.execute {
-            val result = try { executeRoot(scriptFor(kind)) }
-            catch (e: Exception) { "Diagnostic failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}" }
+            val result = try {
+                executeRoot(scriptFor(kind))
+            } catch (e: Exception) {
+                "Diagnostic failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}"
+            }
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
                     output.text = result
@@ -120,7 +123,7 @@ class MainActivity : Activity() {
             for d in /sys/class/power_supply/*; do
               [ -r "${'$'}d/type" ] || continue
               type=$(cat "${'$'}d/type" 2>/dev/null)
-              [ "${' || continue
+              [ "${'$'}type" = Battery ] || continue
               found=1
               echo "[$(basename "${'$'}d")]"
               for f in capacity voltage_now current_now temp charge_counter charge_full charge_full_design cycle_count status health; do
@@ -139,69 +142,29 @@ class MainActivity : Activity() {
     private fun executeRoot(script: String): String {
         var process: Process? = null
         return try {
-            process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
+            val runningProcess = ProcessBuilder("su", "-c", script)
+                .redirectErrorStream(true)
+                .start()
+            process = runningProcess
             val captured = StringBuilder()
             val reader = Thread {
-                BufferedReader(InputStreamReader(process.inputStream)).use { stream ->
+                BufferedReader(InputStreamReader(runningProcess.inputStream)).use { stream ->
                     while (true) {
                         val line = stream.readLine() ?: break
-                        if (captured.length < 16000) captured.append(line).append('\\n')
+                        if (captured.length < 16000) captured.append(line).append('\n')
                     }
                 }
             }
             reader.start()
-            val completed = process.waitFor(20, TimeUnit.SECONDS)
+            val completed = runningProcess.waitFor(20, TimeUnit.SECONDS)
             if (!completed) {
-                process.destroy()
-                if (!process.waitFor(1, TimeUnit.SECONDS)) process.destroyForcibly()
+                runningProcess.destroy()
+                if (!runningProcess.waitFor(1, TimeUnit.SECONDS)) runningProcess.destroyForcibly()
                 reader.join(1000)
                 "Root command timed out after 20 seconds. Check KernelSU authorization or command availability."
             } else {
                 reader.join(1000)
-                "exit=${process.exitValue()}\n\n${captured.toString().take(14000)}"
-            }
-        } catch (e: InterruptedException) {
-            process?.destroyForcibly()
-            Thread.currentThread().interrupt()
-            "Diagnostic cancelled."
-        } catch (e: Exception) {
-            process?.destroyForcibly()
-            "Root command failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}\n\nCheck KernelSU Next authorization."
-        }
-    }
-
-    override fun onDestroy() {
-        worker.shutdownNow()
-        super.onDestroy()
-    }
-}}type" = Battery ] || continue
-              found=1
-              echo "[$(basename "${'$'}d")]"
-              for f in capacity voltage_now current_now temp charge_counter charge_full charge_full_design cycle_count status health; do
-                p="${'$'}d/${'$'}f"
-                if [ -r "${'$'}p" ]; then echo "${'$'}f=$(cat "${'$'}p" 2>/dev/null)"; fi
-              done
-            done
-            [ "${'$'}found" = 1 ] || echo 'No readable battery supply node found'
-            echo '=== MEMORY ==='
-            head -n 8 /proc/meminfo
-            echo '=== STORAGE ==='
-            df -h /data
-        """.trimIndent()
-    }
-
-    private fun executeRoot(script: String): String {
-        var process: Process? = null
-        return try {
-            process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
-            val completed = process.waitFor(20, TimeUnit.SECONDS)
-            if (!completed) {
-                process.destroy()
-                if (!process.waitFor(1, TimeUnit.SECONDS)) process.destroyForcibly()
-                "Root command timed out after 20 seconds. Check KernelSU authorization or command availability."
-            } else {
-                val text = BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
-                "exit=${process.exitValue()}\n\n${text.take(14000)}"
+                "exit=${runningProcess.exitValue()}\n\n${captured.toString().take(14000)}"
             }
         } catch (e: InterruptedException) {
             process?.destroyForcibly()
