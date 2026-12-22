@@ -1,0 +1,93 @@
+package dev.jarvis.android
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TaskExecutionCoreTest {
+    @Test fun taskCanPauseForUserAndResume() {
+        assertTrue(TaskStateMachine.canTransition(TaskState.RUNNING, TaskState.AWAITING_USER))
+        assertTrue(TaskStateMachine.canTransition(TaskState.AWAITING_USER, TaskState.RUNNING))
+        assertEquals(
+            TaskState.RUNNING,
+            TaskStateMachine.transition(TaskState.AWAITING_USER, TaskState.RUNNING)
+        )
+    }
+
+    @Test fun terminalTaskCannotSilentlyRestart() {
+        assertFalse(TaskStateMachine.canTransition(TaskState.SUCCEEDED, TaskState.RUNNING))
+        assertFalse(TaskStateMachine.canTransition(TaskState.CANCELLED, TaskState.VALIDATING))
+    }
+
+    @Test fun uncertainOperationRequestsUserHandoff() {
+        val decision = ExecutionPolicy.decide(
+            ExecutionContext(
+                risk = CapabilityRisk.READ_ONLY,
+                confidence = 60,
+                capabilityAvailable = true,
+                permissionGranted = true
+            )
+        )
+        assertEquals(ExecutionDecision.HANDOFF_TO_USER, decision)
+    }
+
+    @Test fun sensitiveChangeRequiresExplicitApproval() {
+        val context = ExecutionContext(
+            risk = CapabilityRisk.SENSITIVE_ACTION,
+            confidence = 99,
+            capabilityAvailable = true,
+            permissionGranted = true
+        )
+        assertEquals(ExecutionDecision.REQUEST_CONFIRMATION, ExecutionPolicy.decide(context))
+        assertEquals(
+            ExecutionDecision.EXECUTE,
+            ExecutionPolicy.decide(context.copy(userApproved = true))
+        )
+    }
+
+    @Test fun missingCapabilityAndPermissionAreBlocked() {
+        val base = ExecutionContext(
+            risk = CapabilityRisk.READ_ONLY,
+            confidence = 99,
+            capabilityAvailable = false,
+            permissionGranted = true
+        )
+        assertEquals(ExecutionDecision.BLOCK_UNAVAILABLE, ExecutionPolicy.decide(base))
+        assertEquals(
+            ExecutionDecision.BLOCK_PERMISSION,
+            ExecutionPolicy.decide(base.copy(capabilityAvailable = true, permissionGranted = false))
+        )
+    }
+
+    @Test fun destructiveActionsStayDisabledByDefault() {
+        val context = ExecutionContext(
+            risk = CapabilityRisk.DESTRUCTIVE_ACTION,
+            confidence = 100,
+            capabilityAvailable = true,
+            permissionGranted = true,
+            userApproved = true
+        )
+        assertEquals(ExecutionDecision.BLOCK_DESTRUCTIVE, ExecutionPolicy.decide(context))
+    }
+
+    @Test fun experienceNeedsRepeatedEvidenceAndMatchingAppVersion() {
+        val firstSuccess = SkillExperience("shopping.search", "com.example.shop", 12)
+            .recordVerifiedSuccess(100L)
+        assertFalse(firstSuccess.isUsableFor("com.example.shop", 12))
+        val secondSuccess = firstSuccess.recordVerifiedSuccess(200L)
+        assertTrue(secondSuccess.isUsableFor("com.example.shop", 12))
+        assertFalse(secondSuccess.isUsableFor("com.example.shop", 13))
+    }
+
+    @Test fun failedExperienceLosesConfidence() {
+        val original = SkillExperience(
+            "movie.search", "com.example.video", 3,
+            confidence = 90, successCount = 4
+        )
+        val failed = original.recordFailure(300L)
+        assertEquals(70, failed.confidence)
+        assertEquals(1, failed.failureCount)
+        assertFalse(failed.isUsableFor("com.example.video", 3))
+    }
+}
