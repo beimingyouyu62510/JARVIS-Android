@@ -40,6 +40,15 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         AppLogger.initialize(applicationContext)
         AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to "0.1.2"))
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            AppLogger.error("uncaught_exception", "Uncaught app exception", mapOf(
+                "thread" to thread.name,
+                "exception" to throwable.javaClass.simpleName,
+                "message" to (throwable.message ?: "no details")
+            ))
+            previousHandler?.uncaughtException(thread, throwable)
+        }
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
@@ -114,6 +123,7 @@ class MainActivity : Activity() {
     private fun showHome() {
         currentTab = "home"
         content.removeAllViews()
+        diagnosticButtons.clear()
         content.addView(label("GOOD DAY.", 11f, muted, true))
         content.addView(label("How can I help?", 27f, white, true))
         content.addView(label("Your device. Your assistant. Your control.", 12f, muted))
@@ -192,10 +202,14 @@ class MainActivity : Activity() {
         actions.addView(smallButton("EXPORT") { exportLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
         actions.addView(smallButton("CLEAR") { confirmClearLogs() }, LinearLayout.LayoutParams(0, dp(46), 1f))
         content.addView(actions)
+        content.addView(space(6))
+        content.addView(actionButton("CAPTURE ANDROID SYSTEM LOG (500 LINES)") {
+            confirmSystemLogCapture()
+        })
         content.addView(space(12))
 
         val logText = TextView(this).apply {
-            text = AppLogger.readRecent(200)
+            text = AppLogger.readRecent(200) + "\n\nLatest system logcat: " + if (AppLogger.hasSystemSnapshot()) "captured and ready to export" else "not captured"
             textSize = 10f
             setTextColor(Color.rgb(180, 211, 230))
             typeface = Typeface.MONOSPACE
@@ -210,6 +224,7 @@ class MainActivity : Activity() {
 
     private fun addDiagnosticButton(title: String, kind: String) {
         val button = actionButton(title) { runDiagnostic(kind) }
+        button.isEnabled = !busy.get()
         diagnosticButtons.add(button)
         content.addView(button)
         content.addView(space(6))
@@ -224,12 +239,15 @@ class MainActivity : Activity() {
         worker.execute {
             val started = System.currentTimeMillis()
             val result = try {
-                executeRoot(scriptFor(kind))
+                executeRoot(scriptFor(kind), if (kind == "logcat") 120_000 else 14_000)
             } catch (e: Exception) {
                 AppLogger.error("diagnostic_exception", "Diagnostic threw an exception", mapOf(
                     "type" to kind, "exception" to e.javaClass.simpleName
                 ))
                 "Diagnostic failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}"
+            }
+            if (kind == "logcat" && result.startsWith("exit=0")) {
+                AppLogger.saveSystemSnapshot(result.substringAfter("\n\n", ""))
             }
             val elapsed = System.currentTimeMillis() - started
             AppLogger.info("diagnostic_finished", "Diagnostic finished", mapOf(
@@ -249,6 +267,7 @@ class MainActivity : Activity() {
 
     private fun scriptFor(kind: String): String = when (kind) {
         "root" -> "id; if command -v ksud >/dev/null 2>&1; then ksud -V 2>&1; else echo 'ksud not found in PATH'; fi"
+        "logcat" -> "logcat -d -t 500 -v threadtime"
         "module" -> """
             echo '=== KERNELSU MODULES ==='
             if [ -d /data/adb/modules ]; then
@@ -296,7 +315,7 @@ class MainActivity : Activity() {
         """.trimIndent()
     }
 
-    private fun executeRoot(script: String): String {
+    private fun executeRoot(script: String, maxOutputChars: Int = 14_000): String {
         var process: Process? = null
         return try {
             val runningProcess = ProcessBuilder("su", "-c", script)
@@ -308,7 +327,7 @@ class MainActivity : Activity() {
                 BufferedReader(InputStreamReader(runningProcess.inputStream)).use { stream ->
                     while (true) {
                         val line = stream.readLine() ?: break
-                        if (captured.length < 16000) captured.append(line).append('\n')
+                        if (captured.length < maxOutputChars) captured.append(line).append('\n')
                     }
                 }
             }
@@ -322,7 +341,7 @@ class MainActivity : Activity() {
                 "Root command timed out after 20 seconds. Check KernelSU authorization or command availability."
             } else {
                 reader.join(1000)
-                val output = captured.toString().take(14000)
+                val output = captured.toString().take(maxOutputChars)
                 AppLogger.info("root_command_completed", "Root command completed", mapOf(
                     "exit_code" to runningProcess.exitValue().toString(),
                     "output_chars" to output.length.toString()
@@ -341,6 +360,15 @@ class MainActivity : Activity() {
             ))
             "Root command failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}\n\nCheck KernelSU Next authorization."
         }
+    }
+
+    private fun confirmSystemLogCapture() {
+        AlertDialog.Builder(this)
+            .setTitle("Capture Android system log?")
+            .setMessage("This reads the latest 500 Android logcat lines through Root and stores them locally for troubleshooting. System logs may contain app names, network details or personal information. Review before sharing.")
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("CAPTURE") { _, _ -> runDiagnostic("logcat") }
+            .show()
     }
 
     private fun confirmClearLogs() {
