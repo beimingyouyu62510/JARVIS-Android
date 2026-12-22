@@ -16,7 +16,6 @@ object AppLogger {
     private const val ACTIVE_FILE = "current.jsonl"
     private const val MAX_FILE_BYTES = 512 * 1024L
     private const val MAX_ARCHIVES = 3
-    private const val MAX_ENTRY_CHARS = 4000
     private val lock = Any()
     @Volatile private var appContext: Context? = null
 
@@ -59,11 +58,12 @@ object AppLogger {
                 .put("event", safe(event, 80))
                 .put("message", safe(message, 500))
             val safeDetails = JSONObject()
-            details.entries.take(20).forEach { (key, value) ->
-                safeDetails.put(safe(key, 80), safe(value, 500))
+            details.entries.take(6).forEach { (key, value) ->
+                safeDetails.put(safe(key, 40), safe(value, 200))
             }
             json.put("details", safeDetails)
-            active.appendText(json.toString().take(MAX_ENTRY_CHARS) + "\n", Charsets.UTF_8)
+            // Keep each JSONL record complete; truncating serialized JSON can corrupt the line.
+            active.appendText(json.toString() + "\n", Charsets.UTF_8)
         } catch (_: Exception) {
             // Logging must never crash or block core app functionality.
         }
