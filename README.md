@@ -1,42 +1,36 @@
 # JARVIS Android
 
-A personal Android assistant foundation with KernelSU / KernelSU Next integration.
+A device-resident personal AI assistant foundation for Android, initially targeting OnePlus 9 Pro (lemonadep) with crDroid and KernelSU Next.
 
-## Current release: V0.1.2 logging and UI foundation
+## Current build: V0.2.0 + task-execution foundation
 
-V0.1.2 remains a **read-only diagnostic prototype**. It is not yet an AI assistant and does not provide voice wake-word, speech recognition, autonomous actions, or a general-purpose shell.
+The current app is still an early diagnostic prototype. It is **not yet a functioning AI agent**: voice interaction, AI providers, App automation, persistent skill memory and autonomous task execution are not implemented.
 
-### App features
-- Root availability check through the Android `su` interface.
-- Read-only device, build, kernel, battery, memory and storage diagnostics.
-- KernelSU module listing with disabled and pending-removal markers.
-- A single background diagnostic worker, duplicate-tap protection and a 20-second command timeout.
-- No arbitrary shell input exposed in the UI.
-- Local JSONL event logs for app lifecycle, diagnostic runs, Root command outcomes and uncaught exceptions.
-- User-confirmed Android logcat snapshot collection (latest 500 lines), stored locally and included in manual export.
-- INFO / WARN / ERROR filters, log rotation, seven-day pruning, basic secret-pattern redaction, manual sharing and clear controls.
+### Implemented
+- Read-only device, Root and KernelSU module diagnostics.
+- Local settings and bounded JSONL event logs, with opt-in system logcat snapshots and manual export.
+- Battery metric formatting that preserves raw diagnostic output and leaves ambiguous units unconverted.
+- Platform-independent task execution contracts: task lifecycle transitions, uncertainty handoff decisions, permission/capability gates, and compact skill-experience confidence metadata.
+- Unit tests for battery formatting and the task execution contracts.
 
-### KernelSU module
-The optional module writes a small status marker under `/data/adb/jarvis`. It does not tune CPU/GPU, change SELinux, alter boot properties, replace partitions, or modify user data. The marker is not an app-to-module IPC bridge.
+### Planned agent behavior
+JARVIS should accept natural-language goals, choose suitable installed apps and execution routes, verify outcomes, and pause for user takeover whenever a step is uncertain or requires human action. After the user completes a handoff, JARVIS should resume the same task and only retain privacy-safe, verified reusable experience.
+
+The intended execution preference is: official app/API integration or Android Intent first, Accessibility for user-interface interaction when appropriate, and narrowly scoped Root operations only when genuinely necessary. App availability, platform restrictions, authentication and payment flows mean that not every task can be fully automated.
+
+### Safety and privacy
+- AI output is untrusted input and must never become an arbitrary shell command.
+- Missing capabilities or permissions are blocked, not guessed around.
+- Uncertain operations request user takeover.
+- Sensitive state changes require explicit approval.
+- Destructive actions remain disabled by default.
+- Experience metadata is not an authorization source.
+- Raw interaction traces, credentials and payment data must not be retained as skill memory.
+- Logs and future memory are local-first and user-controllable.
 
 ## Target device profile
 
-The first intended device is OnePlus 9 Pro (`lemonadep`) running crDroid 13 / Android 17, kernel `5.4.302-qgki`, and KernelSU Next v3.4.2-legacy in BUILT-IN (GKI1) mode with Kprobes. The reported environment also includes SUSFS v2.3.0, Zygisk Next 1.5.3, LSPosed 2.2.3, HMA-OSS Zygisk oss-179, and Box for APatch 1.2.9.
-
-This profile is a development reference, not proof of runtime compatibility. See [DEVICE_PROFILE.md](DEVICE_PROFILE.md).
-
-## Logging and privacy
-
-Logs are stored in the app-private `filesDir/jarvis-logs` directory. Event logs rotate at 512 KiB per file with one active file and up to three archives; files older than seven days are pruned when the logger initializes. Android logcat collection is opt-in, requires the user to confirm, and reads a bounded snapshot through Root. Export is manual. Logcat may still contain personal information that automated redaction cannot reliably detect; inspect the export before sharing. Clearing logs removes both event history and the saved system snapshot.
-
-## Safety model
-
-- V0.1.2 executes only fixed diagnostic scripts authored in the app.
-- No user-supplied command string is passed to `su`.
-- Root is requested only after the user taps a diagnostic action.
-- Commands have a 20-second timeout.
-- The app does not attempt to hide Root, bypass app integrity checks, or depend on Zygisk/LSPosed/SUSFS.
-- Review [SECURITY.md](SECURITY.md) before installing or granting Root.
+The first intended device is OnePlus 9 Pro (lemonadep) running crDroid 13 / Android 17 with KernelSU Next. See DEVICE_PROFILE.md. This is a development target, not proof of device compatibility.
 
 ## Build
 
@@ -46,38 +40,14 @@ Requirements: JDK 17, Android SDK platform 35, Android Gradle Plugin 8.7.3 and G
 gradle lintDebug testDebugUnitTest assembleDebug
 ```
 
-APK output: `app/build/outputs/apk/debug/app-debug.apk`.
+APK output: app/build/outputs/apk/debug/app-debug.apk.
 
-Install:
+## Validation
 
-```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
+CI checks shell syntax, KernelSU module ZIP layout, Android Lint, unit tests and debug APK compilation. A green CI run does not prove Root authorization, module installation, Accessibility behavior, background microphone behavior, cross-App operation or long-running performance on the target phone. Those require on-device testing.
 
-## Build the KernelSU module ZIP
+## Development direction
 
-```bash
-cd ksu-module
-zip -r ../JARVIS-KSU-V0.1.1.zip module.prop service.sh action.sh uninstall.sh
-```
+The product principle is: **the user states the goal; JARVIS understands, plans, acts, verifies, and asks for help when uncertain.** Internal complexity should remain hidden from ordinary use. Skills are loaded on demand; reusable experience is distilled and version-aware rather than storing every interaction forever.
 
-Install through KernelSU Next > Modules > Install from storage. Actual installation and lifecycle behavior still require device validation.
-
-## Validation status
-
-CI validates compilation, Android Lint, the unit-test task, shell syntax and ZIP layout. **There are currently no meaningful unit-test cases**, so a green test task is not evidence of behavioral coverage. CI success does not establish successful Root authorization, module installation, battery-node compatibility, background microphone behavior, or long-running operation on the target phone. Those require on-device tests.
-
-## Product direction
-
-JARVIS aims to combine the composable automation model of Tasker, the approachable trigger-condition-action model of MacroDroid, the inspectable flow model of Automate, and offline-first voice interaction — with a typed capability broker, explicit Root safety boundaries, verification, recovery and user-controlled memory.
-
-See [PRODUCT_GAPS.md](PRODUCT_GAPS.md) for the competitor lessons, missing capabilities, priorities and release gates.
-
-## Roadmap
-
-- **V0.2:** typed diagnostic results, battery unit normalization, exportable reports and meaningful tests.
-- **V0.3:** capability registry, permission broker interfaces, audit schema, dry-run preview, timeout and cancellation tests. Mutations remain disabled.
-- **V0.4:** local memory with provenance, expiry, search, edit, delete and export.
-- **V0.5:** foreground voice service, push-to-talk, local speech pipeline and custom wake-word evaluation.
-- **V0.6:** reusable workflow engine with triggers, conditions, typed skills and run history.
-- **V1.0:** hybrid AI orchestration with strict tool permissions, user approval and end-to-end validation.
+See ARCHITECTURE.md, PRODUCT_GAPS.md and SECURITY.md.
