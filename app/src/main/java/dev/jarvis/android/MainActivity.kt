@@ -643,7 +643,7 @@ class MainActivity : Activity() {
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(14), dp(14), dp(14))
-        setBackgroundColor(panel)
+        background = roundedBackground(panel, 16)
     }
 
     private fun statusLine(name: String, value: String, valueColor: Int): View {
@@ -658,7 +658,8 @@ class MainActivity : Activity() {
         textSize = 11f * SettingsStore.fontScale / 100f
         isAllCaps = false
         setTextColor(cyan)
-        setBackgroundColor(panel2)
+        background = roundedBackground(panel2, 12)
+        setPadding(dp(12), dp(8), dp(12), dp(8))
         setOnClickListener { action() }
     }
 
@@ -667,7 +668,8 @@ class MainActivity : Activity() {
         textSize = 10f * SettingsStore.fontScale / 100f
         isAllCaps = false
         setTextColor(cyan)
-        setBackgroundColor(panel2)
+        background = roundedBackground(panel2, 11)
+        setPadding(dp(8), dp(6), dp(8), dp(6))
         setOnClickListener { action() }
     }
 
