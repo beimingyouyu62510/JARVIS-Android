@@ -268,11 +268,11 @@ class MainActivity : Activity() {
     private fun chooseSetting(key:String,values:Array<String>,labels:Array<String>) {
         val current=when(key) { "language"->SettingsStore.language; "theme"->SettingsStore.theme; "accent"->SettingsStore.accent; "font_scale"->SettingsStore.fontScale.toString(); "memory_mode"->SettingsStore.memoryMode; else->SettingsStore.logLevel }
         AlertDialog.Builder(this).setTitle(SettingsStore.text("选择选项","Choose an option")).setSingleChoiceItems(labels,values.indexOf(current).coerceAtLeast(0)) { dialog,which ->
-            when(key) { "language"->SettingsStore.language=values[which]; "theme"->SettingsStore.theme=values[which]; "accent"->SettingsStore.accent=values[which]; "font_scale"->SettingsStore.fontScale=values[which].toInt(); "memory_mode"->SettingsStore.memoryMode=values[which]; else->SettingsStore.logLevel=values[which] }
+            when(key) { "language"->SettingsStore.language=values[which]; "theme"->SettingsStore.theme=values[which]; "accent"->SettingsStore.accent=values[which]; "font_scale"->SettingsStore.fontScale=values[which].toInt(); "memory_mode"->SettingsStore.memoryMode=values[which]; else->{ SettingsStore.logLevel=values[which]; currentLogFilter=values[which] } }
             AppLogger.info("setting_changed","Preference updated",mapOf("key" to key,"value" to values[which])); dialog.dismiss(); applyTheme(); showSettings()
         }.setNegativeButton(SettingsStore.text("取消","Cancel"),null).show()
     }
-    private fun applyTheme() { window.statusBarColor=bg; window.navigationBarColor=bg; root.setBackgroundColor(bg); content.setBackgroundColor(bg) }
+    private fun applyTheme() { window.statusBarColor=bg; window.navigationBarColor=bg; root.setBackgroundColor(bg); content.setBackgroundColor(bg); root.getChildAt(0)?.setBackgroundColor(bg); root.getChildAt(2)?.setBackgroundColor(panel) }
 
     private fun addDiagnosticButton(title: String, kind: String) {
         val button = actionButton(title) { runDiagnostic(kind) }
