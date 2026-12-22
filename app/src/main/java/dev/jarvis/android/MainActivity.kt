@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SettingsStore.initialize(applicationContext)
+        currentLogFilter = SettingsStore.logLevel
         AppLogger.initialize(applicationContext)
         AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to "0.1.2"))
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
@@ -241,8 +242,8 @@ class MainActivity : Activity() {
         content.addView(label(SettingsStore.text("更改保存在本机，重启后仍然有效。","Changes are saved locally and persist after restart."),11f,muted))
         settingsSection(SettingsStore.text("外观","APPEARANCE"))
         settingsRow(SettingsStore.text("界面语言","Language"), if(SettingsStore.language=="zh") "简体中文" else if(SettingsStore.language=="en") "English" else SettingsStore.text("跟随系统","Follow system")) { chooseSetting("language",arrayOf("system","zh","en"),arrayOf("跟随系统","简体中文","English")) }
-        settingsRow(SettingsStore.text("主题","Theme"),SettingsStore.theme) { chooseSetting("theme",arrayOf("dark","light","system"),arrayOf("深色","浅色","跟随系统")) }
-        settingsRow(SettingsStore.text("强调色","Accent color"),SettingsStore.accent) { chooseSetting("accent",arrayOf("cyan","blue","purple","green"),arrayOf("科技青色","科技蓝","紫色","绿色")) }
+        settingsRow(SettingsStore.text("主题","Theme"),if(SettingsStore.theme=="light") SettingsStore.text("浅色","Light") else SettingsStore.text("深色","Dark")) { chooseSetting("theme",arrayOf("dark","light"),arrayOf("深色","浅色")) }
+        settingsRow(SettingsStore.text("强调色","Accent color"),when(SettingsStore.accent) { "blue"->SettingsStore.text("科技蓝","Tech blue"); "purple"->SettingsStore.text("紫色","Purple"); "green"->SettingsStore.text("绿色","Green"); else->SettingsStore.text("科技青色","Tech cyan") }) { chooseSetting("accent",arrayOf("cyan","blue","purple","green"),arrayOf("科技青色","科技蓝","紫色","绿色")) }
         settingsRow(SettingsStore.text("字体大小","Font size"),SettingsStore.fontScale.toString()+"%") { chooseSetting("font_scale",arrayOf("85","90","95","100","110","120","125"),arrayOf("85%","90%","95%","100%","110%","120%","125%")) }
         settingsSection(SettingsStore.text("安全与权限","SECURITY & PERMISSIONS"))
         settingsRow(SettingsStore.text("Root 操作二次确认","Confirm Root actions"),if(SettingsStore.confirmRootActions) "ON" else "OFF") { SettingsStore.confirmRootActions=!SettingsStore.confirmRootActions; showSettings() }
