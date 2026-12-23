@@ -268,7 +268,7 @@ The repository currently contains an early local-assistant prototype and agent f
 | Launch installed apps by exact app label | Implemented; ambiguous matches are rejected |
 | Read-only device and battery diagnostics | Implemented; executed through `su`, Root authorization required |
 | Read-only Root status and KernelSU module checks | Implemented; device Root authorization required |
-| Android system log snapshot (up to 500 lines, explicit confirmation) | Implemented; Root authorization required |
+| Android system log snapshot (up to 500 lines, explicit confirmation) | Implemented; classified as a sensitive action because logs may contain personal data; Root authorization required |
 | Local JSONL event logs, filtering, and manual export | Implemented |
 | Unified capability registry, argument validation, and guarded dispatch | Initial implementation |
 | Dedicated Android framework adapter and isolated Root diagnostic executor | Implemented; not yet device-verified |
