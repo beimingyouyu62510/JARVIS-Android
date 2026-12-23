@@ -1,6 +1,7 @@
 package dev.jarvis.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LocalTaskPlannerTest {
@@ -37,9 +38,50 @@ class LocalTaskPlannerTest {
         assertEquals("微信", plan.target)
     }
 
+    @Test fun recognizesPoliteEnglishCommands() {
+        assertEquals(LocalTaskAction.OPEN_SETTINGS, LocalTaskPlanner.plan("Please open settings").action)
+        assertEquals(LocalTaskAction.ROOT_CHECK, LocalTaskPlanner.plan("Can you check root?").action)
+        assertEquals(LocalTaskAction.OPEN_APP, LocalTaskPlanner.plan("Could you open WeChat").action)
+    }
+
+    @Test fun negatedChineseCommandsNeverDispatch() {
+        listOf(
+            "不要打开设置", "请别打开设置", "我不想打开设置",
+            "不要检查 Root", "别查看 KernelSU 模块", "不需要查看电池健康",
+            "不要帮我打开微信"
+        ).forEach { assertEquals(it, LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan(it).action) }
+    }
+
+    @Test fun negatedEnglishCommandsNeverDispatch() {
+        listOf(
+            "don't open settings", "do not open settings", "never open settings",
+            "don't check root", "do not list modules", "please don't open WeChat"
+        ).forEach { assertEquals(it, LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan(it).action) }
+    }
+
+    @Test fun quotedCommandsNeverDispatch() {
+        listOf(
+            "他说“打开设置”", "不要执行 'check root'", "the phrase \"open settings\"",
+            "I was told to say open settings"
+        ).forEach { assertEquals(it, LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan(it).action) }
+    }
+
+    @Test fun hypotheticalAndInstructionalTextNeverDispatch() {
+        listOf(
+            "如果打开设置会怎样", "假设检查 Root", "怎么打开设置",
+            "教我如何检查 Root", "how to open settings", "what if I check root"
+        ).forEach { assertEquals(it, LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan(it).action) }
+    }
+
+    @Test fun embeddedActionWordsAreNotCommands() {
+        listOf(
+            "我刚才打开设置了", "朋友让我检查 Root", "the app can open settings",
+            "I already checked root"
+        ).forEach { assertEquals(it, LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan(it).action) }
+    }
+
     @Test fun invalidAppLaunchRequestsStayUnknown() {
         assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("打开").action)
-        // System settings is a supported system action, not an app-launch target.
         assertEquals(LocalTaskAction.OPEN_SETTINGS, LocalTaskPlanner.plan("打开系统设置").action)
     }
 
@@ -49,6 +91,8 @@ class LocalTaskPlannerTest {
     }
 
     @Test fun unknownCommandsAreNeverGuessed() {
-        assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("帮我买一台手机").action)
+        val plan = LocalTaskPlanner.plan("帮我买一台手机")
+        assertEquals(LocalTaskAction.UNKNOWN, plan.action)
+        assertNull(plan.target)
     }
 }
