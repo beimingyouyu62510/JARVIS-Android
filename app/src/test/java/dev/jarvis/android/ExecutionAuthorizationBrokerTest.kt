@@ -6,8 +6,10 @@ import org.junit.Test
 
 class ExecutionAuthorizationBrokerTest {
     private var now = 1_000L
-    private fun broker(ttl: Long = 100L) =
-        ExecutionAuthorizationBroker({ now }, ttl, 200L)
+    private fun broker(
+        ttl: Long = 100L,
+        validator: (CapabilityRequest) -> CapabilityValidation = CapabilityRegistry::validate
+    ) = ExecutionAuthorizationBroker({ now }, ttl, 200L, validator)
 
     private fun request(
         task: String = "task-1",
@@ -105,4 +107,77 @@ class ExecutionAuthorizationBrokerTest {
         assertTrue(broker.consume(grant.grantId, rootRequest, RootAccessState.GRANTED)
             is AuthorizationResult.Granted)
     }
+    private fun sensitiveValidator(request: CapabilityRequest): CapabilityValidation {
+        val definition = CapabilityDefinition(
+            id = "test.sensitive",
+            route = CapabilityRoute.DEVICE_DIAGNOSTIC,
+            risk = CapabilityRisk.SENSITIVE_ACTION
+        )
+        return if (request.capabilityId == definition.id && request.arguments.isEmpty()) {
+            CapabilityValidation.Accepted(definition, emptyMap())
+        } else CapabilityValidation.Rejected(CapabilityValidation.Reason.UNKNOWN_CAPABILITY)
+    }
+
+    @Test fun confirmationIsExplicitAndChallengeIsOneShot() {
+        val broker = broker(validator = ::sensitiveValidator)
+        val req = request(capability = "test.sensitive")
+        val challenge = (broker.requestAuthorization(req, RootAccessState.UNKNOWN)
+            as AuthorizationResult.RequiresUserConfirmation).challengeId
+        assertEquals(AuthorizationResult.Reason.USER_DECLINED,
+            (broker.confirm(challenge, false, RootAccessState.UNKNOWN)
+                as AuthorizationResult.Denied).reason)
+        assertTrue(broker.confirm(challenge, true, RootAccessState.UNKNOWN) is AuthorizationResult.Denied)
+
+        val next = (broker.requestAuthorization(req, RootAccessState.UNKNOWN)
+            as AuthorizationResult.RequiresUserConfirmation).challengeId
+        assertTrue(broker.confirm(next, true, RootAccessState.UNKNOWN) is AuthorizationResult.Granted)
+        assertTrue(broker.confirm(next, true, RootAccessState.UNKNOWN) is AuthorizationResult.Denied)
+    }
+
+    @Test fun expiredChallengesAreRejectedAtExactBoundary() {
+        val broker = ExecutionAuthorizationBroker({ now }, 100L, 10L, ::sensitiveValidator)
+        val req = request(capability = "test.sensitive")
+        val id = (broker.requestAuthorization(req, RootAccessState.UNKNOWN)
+            as AuthorizationResult.RequiresUserConfirmation).challengeId
+        now += 10L
+        assertEquals(AuthorizationResult.Reason.EXPIRED,
+            (broker.confirm(id, true, RootAccessState.UNKNOWN) as AuthorizationResult.Denied).reason)
+    }
+
+    @Test fun pendingChallengeCapacityRejectsWithoutEvictingLiveChallenges() {
+        val broker = broker(validator = ::sensitiveValidator)
+        repeat(128) { index ->
+            assertTrue(broker.requestAuthorization(
+                request(task = "task-$index", capability = "test.sensitive"),
+                RootAccessState.UNKNOWN
+            ) is AuthorizationResult.RequiresUserConfirmation)
+        }
+        assertEquals(AuthorizationResult.Reason.CAPACITY_REACHED,
+            (broker.requestAuthorization(request(task = "overflow", capability = "test.sensitive"),
+                RootAccessState.UNKNOWN) as AuthorizationResult.Denied).reason)
+        now += 200L
+        assertTrue(broker.requestAuthorization(request(task = "fresh", capability = "test.sensitive"),
+            RootAccessState.UNKNOWN) is AuthorizationResult.RequiresUserConfirmation)
+    }
+
+    @Test fun issuedGrantCapacityRejectsAndReclaimsExpiredGrants() {
+        val validator: (CapabilityRequest) -> CapabilityValidation = { req ->
+            val definition = CapabilityDefinition(
+                req.capabilityId, CapabilityRoute.DEVICE_DIAGNOSTIC, CapabilityRisk.READ_ONLY
+            )
+            CapabilityValidation.Accepted(definition, req.arguments)
+        }
+        val broker = broker(validator = validator)
+        repeat(256) { index ->
+            assertTrue(broker.requestAuthorization(request(task = "task-$index"), RootAccessState.UNKNOWN)
+                is AuthorizationResult.Granted)
+        }
+        assertEquals(AuthorizationResult.Reason.CAPACITY_REACHED,
+            (broker.requestAuthorization(request(task = "overflow"), RootAccessState.UNKNOWN)
+                as AuthorizationResult.Denied).reason)
+        now += 100L
+        assertTrue(broker.requestAuthorization(request(task = "fresh"), RootAccessState.UNKNOWN)
+            is AuthorizationResult.Granted)
+    }
+
 }

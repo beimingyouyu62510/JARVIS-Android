@@ -83,3 +83,6 @@ Root operations must use a fixed typed allowlist, validated arguments, least pri
 ### Unified task lifecycle facade (V0.5)
 
 The Activity now delegates task identity and lifecycle transitions to `TaskLifecycleCoordinator`. Root diagnostics and Android Intent dispatches both enter the same task lifecycle. An accepted Android Intent is recorded as dispatched and then `NEEDS_ATTENTION`, because the current app cannot yet observe the destination screen and must not claim end-to-end success. Failed Android dispatches are recorded as failed. The coordinator currently performs a local preflight for registered capabilities; it is not yet a complete permission/risk broker. The in-memory task table has a hard configurable capacity (100 by default). When full, the oldest terminal task is evicted to make room; if every retained task is still active, new task creation is rejected rather than evicting active work. Snapshots are still lost after process death.
+
+
+Authorization broker resource bounds: pending user-confirmation challenges are capped at 128 and issued grants at 256. Expired entries are pruned when new requests are made, and a full live collection rejects new authorization rather than evicting valid entries. Confirmation logic is exercised through an injected test-only capability validator because production capabilities remain read-only.

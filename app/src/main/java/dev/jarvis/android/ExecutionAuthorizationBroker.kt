@@ -32,7 +32,7 @@ sealed class AuthorizationResult {
 
     enum class Reason {
         INVALID_CONTEXT, UNKNOWN_OR_INVALID_CAPABILITY, USER_DECLINED,
-        EXPIRED, REPLAYED, CONTEXT_MISMATCH, CAPACITY_REACHED
+        EXPIRED, REPLAYED, CONTEXT_MISMATCH, CAPACITY_REACHED, CAPACITY_REACHED
     }
 }
 
@@ -43,7 +43,8 @@ sealed class AuthorizationResult {
 internal class ExecutionAuthorizationBroker(
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val grantTtlMillis: Long = DEFAULT_GRANT_TTL_MILLIS,
-    private val challengeTtlMillis: Long = DEFAULT_CHALLENGE_TTL_MILLIS
+    private val challengeTtlMillis: Long = DEFAULT_CHALLENGE_TTL_MILLIS,
+    private val validateCapability: (CapabilityRequest) -> CapabilityValidation = CapabilityRegistry::validate
 ) {
     private data class PendingChallenge(
         val request: AuthorizationRequest,
@@ -67,10 +68,11 @@ internal class ExecutionAuthorizationBroker(
         request: AuthorizationRequest,
         rootAccess: RootAccessState
     ): AuthorizationResult {
+        pruneExpiredEntries()
         if (request.taskId.isBlank() || request.stepId.isBlank()) {
             return AuthorizationResult.Denied(AuthorizationResult.Reason.INVALID_CONTEXT)
         }
-        val accepted = CapabilityRegistry.validate(
+        val accepted = validateCapability(
             CapabilityRequest(request.capabilityId, request.arguments)
         ) as? CapabilityValidation.Accepted
             ?: return AuthorizationResult.Denied(
@@ -91,6 +93,9 @@ internal class ExecutionAuthorizationBroker(
             return issueGrant(request, digest, definition.risk, definition.requiresRoot)
         }
 
+        if (pending.size >= MAX_PENDING_CHALLENGES) {
+            return AuthorizationResult.Denied(AuthorizationResult.Reason.CAPACITY_REACHED)
+        }
         val challengeId = UUID.randomUUID().toString()
         pending[challengeId] = PendingChallenge(
             request.copy(arguments = accepted.arguments),
@@ -119,7 +124,7 @@ internal class ExecutionAuthorizationBroker(
         if (challenge.requiresRoot && rootAccess != RootAccessState.GRANTED) {
             return AuthorizationResult.RootPermissionRequired
         }
-        val accepted = CapabilityRegistry.validate(
+        val accepted = validateCapability(
             CapabilityRequest(challenge.request.capabilityId, challenge.request.arguments)
         ) as? CapabilityValidation.Accepted
             ?: return AuthorizationResult.Denied(
@@ -142,6 +147,7 @@ internal class ExecutionAuthorizationBroker(
         request: AuthorizationRequest,
         rootAccess: RootAccessState
     ): AuthorizationResult {
+        pruneExpiredEntries()
         if (grantId in consumed) {
             return AuthorizationResult.Denied(AuthorizationResult.Reason.REPLAYED)
         }
@@ -157,7 +163,7 @@ internal class ExecutionAuthorizationBroker(
         ) {
             return AuthorizationResult.Denied(AuthorizationResult.Reason.CONTEXT_MISMATCH)
         }
-        val accepted = CapabilityRegistry.validate(
+        val accepted = validateCapability(
             CapabilityRequest(request.capabilityId, request.arguments)
         ) as? CapabilityValidation.Accepted
             ?: return AuthorizationResult.Denied(
@@ -185,7 +191,11 @@ internal class ExecutionAuthorizationBroker(
         digest: String,
         risk: CapabilityRisk,
         requiresRoot: Boolean
-    ): AuthorizationResult.Granted {
+    ): AuthorizationResult {
+        pruneExpiredEntries()
+        if (issued.size >= MAX_ISSUED_GRANTS) {
+            return AuthorizationResult.Denied(AuthorizationResult.Reason.CAPACITY_REACHED)
+        }
         val grant = AuthorizationGrant(
             UUID.randomUUID().toString(), request.taskId, request.stepId,
             request.capabilityId, digest, risk, requiresRoot,
@@ -193,6 +203,12 @@ internal class ExecutionAuthorizationBroker(
         )
         issued[grant.grantId] = grant
         return AuthorizationResult.Granted(grant)
+    }
+
+    private fun pruneExpiredEntries() {
+        val now = nowMillis()
+        pending.entries.removeAll { now >= it.value.expiresAtMillis }
+        issued.entries.removeAll { now >= it.value.expiresAtMillis }
     }
 
     private fun safeExpiry(now: Long, ttl: Long): Long =
@@ -214,5 +230,7 @@ internal class ExecutionAuthorizationBroker(
         const val DEFAULT_GRANT_TTL_MILLIS = 15_000L
         const val DEFAULT_CHALLENGE_TTL_MILLIS = 60_000L
         const val MAX_REPLAY_MARKERS = 512
+        const val MAX_PENDING_CHALLENGES = 128
+        const val MAX_ISSUED_GRANTS = 256
     }
 }
