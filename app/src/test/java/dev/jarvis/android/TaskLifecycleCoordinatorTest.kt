@@ -35,9 +35,9 @@ class TaskLifecycleCoordinatorTest {
         val dispatched = coordinator.recordDispatched(task.taskId)
         assertEquals(TaskState.VERIFYING, dispatched.state)
         assertEquals(TaskExecutionOutcome.DISPATCHED, dispatched.outcome)
-        val pending = coordinator.recordVerification(task.taskId, TaskVerificationResult.NEEDS_ATTENTION)
-        assertEquals(TaskState.NEEDS_ATTENTION, pending.state)
-        assertEquals(TaskExecutionOutcome.NEEDS_ATTENTION, pending.outcome)
+        val needsAttention = coordinator.recordVerification(task.taskId, TaskVerificationResult.NEEDS_ATTENTION)
+        assertEquals(TaskState.NEEDS_ATTENTION, needsAttention.state)
+        assertEquals(TaskExecutionOutcome.NEEDS_ATTENTION, needsAttention.outcome)
     }
 
     @Test fun dispatchFailureCannotBeReportedAsSuccess() {
