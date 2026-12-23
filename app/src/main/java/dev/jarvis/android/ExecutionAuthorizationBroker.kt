@@ -147,7 +147,6 @@ internal class ExecutionAuthorizationBroker(
         request: AuthorizationRequest,
         rootAccess: RootAccessState
     ): AuthorizationResult {
-        pruneExpiredEntries()
         if (grantId in consumed) {
             return AuthorizationResult.Denied(AuthorizationResult.Reason.REPLAYED)
         }
