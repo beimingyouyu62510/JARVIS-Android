@@ -583,33 +583,29 @@ class MainActivity : Activity() {
                 AppLogger.error("diagnostic_exception", "Diagnostic threw an exception", mapOf(
                     "type" to kind, "exception" to e.javaClass.simpleName
                 ))
-                "Diagnostic failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}"
+                RootCommandResult.Failed(e.javaClass.simpleName, e.message ?: "no details")
             }
+            val rawDisplay = RootCommandResultFormatter.format(rawResult)
             val result = if (kind == "report") {
-                DiagnosticOutputFormatter.formatDeviceReport(rawResult)
-            } else rawResult
+                DiagnosticOutputFormatter.formatDeviceReport(rawDisplay)
+            } else rawDisplay
             if (!processStarted.get()) {
                 val failed = taskOrchestrator.recordExecutionFailure(taskId)
                 AppLogger.warn("task_execution_failed", "Root process did not start", mapOf(
                     "task_id" to taskId, "task_state" to failed.state.name
                 ))
             } else {
-                val verification = when {
-                    rawResult.startsWith("exit=0\n") -> TaskVerificationResult.VERIFIED
-                    rawResult.startsWith("Root command timed out") ||
-                        rawResult.startsWith("Diagnostic cancelled") ->
-                        TaskVerificationResult.NEEDS_ATTENTION
-                    else -> TaskVerificationResult.FAILED
-                }
-                val completed = taskOrchestrator.recordVerification(taskId, verification)
+                val completed = taskOrchestrator.recordVerification(taskId, rawResult.verificationResult())
                 AppLogger.info("task_verification_recorded", "Diagnostic execution result classified", mapOf(
                     "task_id" to taskId,
                     "task_state" to completed.state.name,
                     "outcome" to completed.outcome.name
                 ))
             }
-            if (kind == "logcat" && rawResult.startsWith("exit=0\n")) {
-                AppLogger.saveSystemSnapshot(rawResult.substringAfter("\n\n", ""))
+            if (kind == "logcat" && rawResult is RootCommandResult.Completed &&
+                rawResult.exitCode == 0 && !rawResult.outputTruncated
+            ) {
+                AppLogger.saveSystemSnapshot(rawResult.output)
             }
             val elapsed = System.currentTimeMillis() - started
             AppLogger.info("diagnostic_finished", "Diagnostic finished", mapOf(

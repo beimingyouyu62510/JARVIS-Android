@@ -3,6 +3,7 @@ package dev.jarvis.android
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Fixed, code-owned read-only scripts. Never accepts caller-provided shell text. */
 internal object RootDiagnosticScripts {
@@ -65,7 +66,7 @@ internal object RootCommandExecutor {
         timeoutMillis: Long = 20_000,
         maxOutputChars: Int = 14_000,
         onStarted: (() -> Unit)? = null
-    ): String {
+    ): RootCommandResult {
         var process: Process? = null
         return try {
             val runningProcess = ProcessBuilder("su", "-c", script)
@@ -74,7 +75,7 @@ internal object RootCommandExecutor {
             process = runningProcess
             onStarted?.invoke()
             val captured = StringBuilder()
-            val truncated = java.util.concurrent.atomic.AtomicBoolean(false)
+            val truncated = AtomicBoolean(false)
             val reader = Thread({
                 BufferedReader(InputStreamReader(runningProcess.inputStream)).use { stream ->
                     while (true) {
@@ -85,9 +86,7 @@ internal object RootCommandExecutor {
                                 val value = line + '\n'
                                 captured.append(value.take(remaining))
                                 if (value.length > remaining) truncated.set(true)
-                            } else {
-                                truncated.set(true)
-                            }
+                            } else truncated.set(true)
                         }
                     }
                 }
@@ -99,10 +98,12 @@ internal object RootCommandExecutor {
                 if (!runningProcess.waitFor(1, TimeUnit.SECONDS)) runningProcess.destroyForcibly()
                 try { runningProcess.inputStream.close() } catch (_: Exception) { }
                 reader.join(500)
+                val partialOutput = synchronized(captured) { captured.toString() }
                 AppLogger.warn("root_command_timeout", "Root command exceeded time limit", mapOf(
-                    "timeout_ms" to timeoutMillis.toString()
+                    "timeout_ms" to timeoutMillis.toString(),
+                    "partial_output_chars" to partialOutput.length.toString()
                 ))
-                "Root command timed out after ${timeoutMillis / 1000} seconds. Check KernelSU authorization or command availability."
+                RootCommandResult.TimedOut(timeoutMillis, partialOutput)
             } else {
                 reader.join(1500)
                 if (reader.isAlive) {
@@ -111,25 +112,25 @@ internal object RootCommandExecutor {
                 }
                 val output = synchronized(captured) { captured.toString() }
                 val wasTruncated = truncated.get() || reader.isAlive
+                val exitCode = runningProcess.exitValue()
                 AppLogger.info("root_command_completed", "Root command completed", mapOf(
-                    "exit_code" to runningProcess.exitValue().toString(),
+                    "exit_code" to exitCode.toString(),
                     "output_chars" to output.length.toString(),
                     "output_truncated" to wasTruncated.toString()
                 ))
-                "exit=${runningProcess.exitValue()}\n\n$output" +
-                    if (wasTruncated) "\n[Output truncated]" else ""
+                RootCommandResult.Completed(exitCode, output, wasTruncated)
             }
         } catch (e: InterruptedException) {
             process?.destroyForcibly()
             Thread.currentThread().interrupt()
             AppLogger.warn("root_command_interrupted", "Root command was interrupted")
-            "Diagnostic cancelled."
+            RootCommandResult.Interrupted()
         } catch (e: Exception) {
             process?.destroyForcibly()
             AppLogger.error("root_command_failed", "Root command failed", mapOf(
                 "exception" to e.javaClass.simpleName, "message" to (e.message ?: "no details")
             ))
-            "Root command failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}\n\nCheck KernelSU Next authorization."
+            RootCommandResult.Failed(e.javaClass.simpleName, e.message ?: "no details")
         }
     }
 }
