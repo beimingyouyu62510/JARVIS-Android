@@ -8,17 +8,17 @@ import org.junit.Test
 class TaskLifecycleCoordinatorTest {
     @Test fun startCreatesRunningTaskWithUniqueIdentity() {
         val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
-        val first = coordinator.start("system.settings.open")
+        val first = coordinator.start("android.settings.open")
         val second = coordinator.start("app.launch")
         assertEquals(TaskState.RUNNING, first.state)
         assertEquals(TaskState.RUNNING, second.state)
         assertNotEquals(first.taskId, second.taskId)
-        assertEquals("system.settings.open", coordinator.get(first.taskId)?.capabilityId)
+        assertEquals("android.settings.open", coordinator.get(first.taskId)?.capabilityId)
     }
 
     @Test fun androidDispatchRemainsUnverifiedAndNeedsAttention() {
         val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
-        val task = coordinator.start("system.settings.open")
+        val task = coordinator.start("android.settings.open")
         val dispatched = coordinator.recordDispatched(task.taskId)
         assertEquals(TaskState.VERIFYING, dispatched.state)
         assertEquals(TaskExecutionOutcome.DISPATCHED, dispatched.outcome)

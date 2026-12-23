@@ -17,6 +17,7 @@ internal class TaskLifecycleCoordinator(
 
     fun start(capabilityId: String): ManagedTask {
         require(capabilityId.isNotBlank()) { "Capability ID must not be blank" }
+        require(CapabilityRegistry.find(capabilityId) != null) { "Unknown capability ID" }
         val taskId = "task-${nowMillis()}-${sequence.incrementAndGet()}"
         orchestrator.create(taskId, capabilityId)
         orchestrator.beginValidation(taskId)

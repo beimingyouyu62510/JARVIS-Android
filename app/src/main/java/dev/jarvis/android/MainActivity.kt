@@ -354,7 +354,7 @@ class MainActivity : Activity() {
         when (val resolution = CapabilityExecutionRouter.resolve(command)) {
             is CapabilityRoutingResult.Ready -> when (val target = resolution.target) {
                 CapabilityExecutionTarget.OpenSystemSettings ->
-                    executeAndroidCapability("system.settings.open") {
+                    executeAndroidCapability("android.settings.open") {
                         platformAdapter.openSettings()
                     }
                 is CapabilityExecutionTarget.LaunchInstalledApp ->
