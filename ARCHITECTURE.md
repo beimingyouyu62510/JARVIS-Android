@@ -86,3 +86,7 @@ The Activity now delegates task identity and lifecycle transitions to `TaskLifec
 
 
 Authorization broker resource bounds: pending user-confirmation challenges are capped at 128 and issued grants at 256. Expired entries are pruned when new requests are made, and a full live collection rejects new authorization rather than evicting valid entries. Confirmation logic is exercised through an injected test-only capability validator because production capabilities remain read-only.
+
+### Root preflight boundary
+
+`RootAccessProbe` and `SuRootAccessProbe` provide a typed, time-stamped preflight result. Only a successful `su -c 'id -u'` with exit code 0 and UID 0 is classified as available. Timeout, interruption, non-root UID, and process failure remain distinct non-granted states. The probe may trigger KernelSU's authorization UI and must run on a worker thread. It is currently an isolated adapter and is **not yet wired into the authorization broker or execution path**; existing broker callers still pass a provisional Root state, so no end-to-end security claim is made.

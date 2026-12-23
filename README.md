@@ -461,3 +461,6 @@ Remove personal information, tokens, account details, one-time codes, and other 
 **JARVIS Android · Built incrementally, with safety and reliability before autonomy.**
 
 </div>
+
+
+Root preflight is implemented as an isolated typed adapter and unit-tested, but is not yet connected to the broker or task execution path. It may trigger KernelSU's prompt and must be called off the UI thread.
