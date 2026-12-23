@@ -324,6 +324,7 @@ class MainActivity : Activity() {
             LocalTaskAction.OPEN_BATTERY_SETTINGS -> launchSystemIntent(
                 Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
             )
+            LocalTaskAction.OPEN_APP -> launchInstalledApp(plan.target.orEmpty())
             LocalTaskAction.DEVICE_REPORT -> {
                 chatDiagnosticPending = true
                 runDiagnostic("report")
@@ -345,6 +346,33 @@ class MainActivity : Activity() {
                 showHome()
             }
         }
+    }
+
+    private fun launchInstalledApp(requestedName: String) {
+        try {
+            val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val matches = packageManager.queryIntentActivities(query, 0).mapNotNull { item ->
+                val label = item.loadLabel(packageManager)?.toString()?.trim().orEmpty()
+                if (label.equals(requestedName, ignoreCase = true)) label to item.activityInfo.packageName else null
+            }.distinctBy { it.second }
+            when (matches.size) {
+                1 -> {
+                    val (label, packageName) = matches.single()
+                    val launch = packageManager.getLaunchIntentForPackage(packageName)
+                    if (launch != null) {
+                        startActivity(launch)
+                        addChatMessage(false, SettingsStore.text("已请求打开：", "Launch requested: ") + label)
+                        AppLogger.info("app_launch_dispatched", "Installed app launch requested", mapOf("package" to packageName))
+                    } else addChatMessage(false, SettingsStore.text("找到应用，但没有可用启动入口。", "App found, but no launch intent is available."))
+                }
+                0 -> addChatMessage(false, SettingsStore.text("没有找到名称完全匹配的已安装应用：", "No installed app with an exact matching name: ") + requestedName)
+                else -> addChatMessage(false, SettingsStore.text("存在多个同名应用，为避免误打开，请提供更完整名称。", "Multiple apps share that name. Please provide a more specific name."))
+            }
+        } catch (e: Exception) {
+            addChatMessage(false, SettingsStore.text("打开应用失败：", "Unable to open app: ") + (e.message ?: e.javaClass.simpleName))
+            AppLogger.error("app_launch_failed", "Installed app launch failed", mapOf("exception" to e.javaClass.simpleName))
+        }
+        showHome()
     }
 
     private fun launchSystemIntent(intent: Intent) {
