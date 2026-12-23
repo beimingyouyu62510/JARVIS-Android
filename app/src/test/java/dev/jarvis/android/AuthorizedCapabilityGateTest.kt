@@ -8,6 +8,9 @@ class AuthorizedCapabilityGateTest {
     private var now = 10_000L
     private fun root(status: RootProbeStatus = RootProbeStatus.AVAILABLE) =
         RootAccessProbeResult(status, now, "test")
+    private fun gate() = AuthorizedCapabilityGate(
+        ExecutionAuthorizationBroker(nowMillis = { now })
+    )
 
     private fun command(id: String = "app.launch", args: Map<String, String> = mapOf("label" to "微信")): LocalTaskCommand.InvokeCapability {
         val accepted = CapabilityRegistry.validate(CapabilityRequest(id, args)) as CapabilityValidation.Accepted
@@ -18,7 +21,7 @@ class AuthorizedCapabilityGateTest {
         CapabilityAuthorizationContext("task-1", "step-1", id, args)
 
     @Test fun readOnlyInvocationMustConsumeMatchingGrantBeforeDispatch() {
-        val gate = AuthorizedCapabilityGate()
+        val gate = gate()
         val command = command()
         val context = context()
         val requested = gate.request(command, context, null) as CapabilityAuthorizationDecision.Ready
@@ -30,7 +33,7 @@ class AuthorizedCapabilityGateTest {
     }
 
     @Test fun mismatchedContextCannotObtainOrConsumeGrant() {
-        val gate = AuthorizedCapabilityGate()
+        val gate = gate()
         val command = command()
         val mismatched = context().copy(taskId = "task-other")
         assertEquals("INVOCATION_CONTEXT_MISMATCH",
@@ -42,7 +45,7 @@ class AuthorizedCapabilityGateTest {
     }
 
     @Test fun rootCapabilityRequiresFreshEvidenceAtRequestAndConsumption() {
-        val gate = AuthorizedCapabilityGate()
+        val gate = gate()
         val rootCommand = command("root.status", emptyMap())
         val rootContext = context("root.status", emptyMap())
         assertTrue(gate.request(rootCommand, rootContext, null)
@@ -55,7 +58,7 @@ class AuthorizedCapabilityGateTest {
     }
 
     @Test fun sensitiveLogCaptureRequiresExplicitConfirmation() {
-        val gate = AuthorizedCapabilityGate()
+        val gate = gate()
         val logCommand = command("system.logcat.capture", emptyMap())
         val logContext = context("system.logcat.capture", emptyMap())
         val pending = gate.request(logCommand, logContext, root())
