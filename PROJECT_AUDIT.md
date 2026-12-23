@@ -288,6 +288,43 @@ CI documentation commits:
 - [ ] Review APK/module installation, upgrade, disable, uninstall and recovery behavior.
 - [ ] Check resource use, battery/thermal impact and long-running behavior on-device.
 
+#### Phase 3 — Target-device validation matrix (not yet executed)
+
+Target environment from the repository device profile/README: OnePlus 9 Pro, crDroid 13 / Android 17, KernelSU Next. Record exact device variant, ROM build fingerprint, kernel, KernelSU Next/Manager versions and module version in the test report.
+
+| Area | Test cases | Pass criteria |
+|---|---|---|
+| APK installation | Clean install; update over an existing install; reinstall after app-data backup; downgrade attempt | Installs as expected; update preserves app data; downgrade is rejected safely; no unexpected data loss |
+| Non-Root behavior | Launch app, open Settings, launch uniquely named app, unknown command | Non-Root features remain usable; unsupported requests fail closed |
+| Root authorization | First prompt, approve, deny, revoke, stale evidence, unavailable su | No diagnostic starts without a fresh successful preflight and one-shot authorization |
+| Diagnostics | Root status, KernelSU modules, device/battery report | Results match device state; missing sysfs nodes are reported without crash |
+| Logcat | Capture when output is below and above 14,000 chars; inspect local snapshot and export | UI accurately distinguishes complete vs truncated; expected capture is saved without exceeding bounded storage |
+| Cancellation | Cancel during KernelSU prompt/preflight, active Root process, output reading, timeout | Process stops within bounded time; task is terminal CANCELLED or a clearly reported failure; no lingering worker/reader |
+| Activity/process lifecycle | Rotate, background/foreground, destroy Activity during preflight and during logcat, force-stop/relaunch | No stale busy UI, duplicate execution or false success; task loss is disclosed until persistence is integrated |
+| Module lifecycle | Install, enable, reboot, disable, reboot, re-enable, upgrade, uninstall | No boot loop or system mutation; marker state is not misreported; uninstall removes only module-owned files |
+| Android UI compatibility | API 35+ status/navigation bars, gesture navigation, cutout, display scaling, keyboard, dialogs, bottom navigation | No content hidden behind system bars; controls remain reachable and scrollable |
+| Privacy | Generate events, capture logcat, inspect redaction, export, clear logs | Local-only behavior; explicit review before sharing; documented limits of redaction remain clear |
+| Resource behavior | Idle 30 minutes; repeat diagnostics; maximum-duration logcat; screen-off/background | No unexpected persistent process, excessive CPU, thermal rise or battery drain |
+
+No connected-device or instrumentation environment is available in the current CI. These tests require a physical target device and must not be marked passed from source inspection.
+
+**P2 — CI Debug APK signer continuity is not established.**
+
+Files: .github/workflows/android-ci.yml, app/build.gradle.kts
+
+The workflow builds assembleDebug on a fresh GitHub-hosted runner and does not provision or persist a stable debug keystore. Gradle's default debug signing key is local to the runner; across fresh runners the signing certificate may differ. Therefore installing a later CI APK as an update over an earlier CI APK may fail with a signature mismatch, forcing uninstall/reinstall and loss of app-private data. This is a release/test-distribution risk inferred from the workflow configuration; signer fingerprints from two separate artifacts have not yet been compared.
+
+**Acceptance:** either provide a controlled, stable test signing key through protected CI secrets (never commit it), or clearly document that CI APKs are disposable clean-install artifacts. For release, add a separate protected signing pipeline and verify signer continuity plus upgrade behavior.
+
+#### Phase 3 — Release readiness findings
+
+- There is no production Release build type/signing pipeline or AAB artifact in the inspected Gradle/CI configuration.
+- CI artifact retention is configured as 14 days in the workflow; the APK and module are temporary test artifacts, not permanent releases.
+- The workflow uses third-party GitHub Actions by major-version tags (checkout@v4, setup-java@v4, setup-android@v3, setup-gradle@v4, upload-artifact@v4) rather than immutable commit SHAs. This is a supply-chain hardening opportunity, not evidence of a compromised action.
+- The project has no declared repository LICENSE in the inspected root metadata. Do not add one without the maintainer's choice of license.
+- No dependency vulnerability scan, SBOM generation, artifact provenance/attestation or release checksum publication is configured.
+- CI #212's configured job completed successfully. CI #213/#214 correspond to the current audit documentation commits and must be checked before the next handoff.
+
 ### Phase 4 — Final product alignment decision
 - [ ] Reconcile the roadmap with the previously agreed V0.5–V1.0 order.
 - [ ] Separate essential product capabilities from development-only diagnostics and placeholder settings.
