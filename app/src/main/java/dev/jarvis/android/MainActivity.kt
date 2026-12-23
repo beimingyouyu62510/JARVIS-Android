@@ -705,7 +705,11 @@ class MainActivity : Activity() {
                 if (current?.state == TaskState.VALIDATING) {
                     taskCoordinator.cancel(managedTask.taskId)
                 } else if (current?.state == TaskState.RUNNING) {
-                    taskCoordinator.recordExecutionFailure(managedTask.taskId)
+                    if (diagnosticCancellationRequested.get()) {
+                        taskCoordinator.cancel(managedTask.taskId)
+                    } else {
+                        taskCoordinator.recordExecutionFailure(managedTask.taskId)
+                    }
                 }
             } else if (processStarted) {
                 val completed = taskCoordinator.recordVerification(
@@ -731,6 +735,12 @@ class MainActivity : Activity() {
                 rawResult!!.exitCode == 0 && !rawResult!!.outputTruncated
             ) {
                 AppLogger.saveSystemSnapshot(rawResult!!.output)
+            }
+            if (diagnosticCancellationRequested.get()) {
+                AppLogger.info("diagnostic_cancelled", "Diagnostic cancellation completed", mapOf(
+                    "task_id" to managedTask.taskId,
+                    "process_started" to processStarted.toString()
+                ))
             }
             AppLogger.info("diagnostic_finished", "Diagnostic finished", mapOf(
                 "type" to kind,
