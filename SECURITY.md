@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-The app is an early diagnostic prototype with a platform-independent task policy foundation. It does not yet perform autonomous App actions, expose a general shell, run Accessibility automation, or store persistent learned skills.
+The app is an early diagnostic prototype with a platform-independent task policy foundation and an app-side one-shot authorization gate integrated into Android Intent and Root diagnostic dispatch. It does not yet perform autonomous multi-step App actions, expose a general shell, run Accessibility automation, or store persistent learned skills. The gate is not a replacement for Android permissions or KernelSU enforcement, and accepted Intents are not treated as verified task completion.
 
 ## Required controls for the future agent
 
