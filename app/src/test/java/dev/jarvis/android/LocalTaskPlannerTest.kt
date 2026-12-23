@@ -35,6 +35,17 @@ class LocalTaskPlannerTest {
         assertEquals(LocalTaskAction.DEVICE_REPORT, LocalTaskPlanner.plan("查看手机型号").action)
     }
 
+    @Test fun recognizesInstalledAppLaunch() {
+        val plan = LocalTaskPlanner.plan("请帮我打开微信")
+        assertEquals(LocalTaskAction.OPEN_APP, plan.action)
+        assertEquals("微信", plan.target)
+    }
+
+    @Test fun invalidAppLaunchRequestsStayUnknown() {
+        assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("打开").action)
+        assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("打开系统设置").action)
+    }
+
     @Test fun emptyAndUnrelatedCommandsStayUnknown() {
         assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("   ").action)
         assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("帮我买一台手机").action)
