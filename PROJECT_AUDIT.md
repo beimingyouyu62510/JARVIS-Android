@@ -169,14 +169,14 @@ System log capture is explicitly confirmed and stored privately, with manual exp
 The next review must continue from these tasks; do not restart the audit from scratch.
 
 ### Phase 2 — Deep code-path and edge-case review
-- [ ] Trace every user action from UI entry to capability dispatch and result presentation.
-- [ ] Audit Root process concurrency, cancellation races, timeout cleanup, reader-thread lifecycle and output truncation.
-- [ ] Audit authorization challenge/grant expiry, replay, identity binding, clock behavior and exception paths.
-- [ ] Audit task state transitions, revision semantics, outcome consistency and cancellation races.
-- [ ] Audit snapshot codec malformed UTF-8, semantic consistency, AtomicFile rollback and concurrent access.
-- [ ] Audit log rotation, retention, redaction, snapshot export and exception-message leakage.
-- [ ] Audit Android 15+ / Android 17 edge-to-edge, activity recreation, background execution and package visibility.
-- [ ] Cross-check all README, PRODUCT_GAPS, ARCHITECTURE, SECURITY and version claims against source.
+- [x] Trace every user action from UI entry to capability dispatch and result presentation.
+- [x] Audit Root process concurrency, cancellation races, timeout cleanup, reader-thread lifecycle and output truncation.
+- [x] Audit authorization challenge/grant expiry, replay, identity binding, clock behavior and exception paths.
+- [x] Audit task state transitions, revision semantics, outcome consistency and cancellation races.
+- [x] Audit snapshot codec malformed UTF-8, semantic consistency, AtomicFile rollback and concurrent access.
+- [x] Audit log rotation, retention, redaction, snapshot export and exception-message leakage.
+- [x] Audit Android 15+ / Android 17 edge-to-edge, activity recreation, background execution and package visibility.
+- [x] Cross-check all README, PRODUCT_GAPS, ARCHITECTURE, SECURITY and version claims against source.
 
 ### Phase 2 — Findings from the continued deep review (2026-12-24)
 
@@ -232,6 +232,54 @@ The app targets SDK 35 and sets status/navigation bar colors with legacy window 
 - Logger review confirmed synchronized local JSONL writes, 512 KiB active-file rotation, three archives, seven-day startup pruning, bounded event fields and manual export. Redaction is explicitly best-effort; arbitrary IPs, account identifiers and app-specific secrets are not comprehensively removed. System snapshot export still requires human review.
 - Snapshot codec checks size, row count, Base64 identifiers, enums, numeric fields and duplicate IDs. Real Android AtomicFile rollback/process-death behavior remains untested; repository tests use an in-memory fake store.
 - README accurately labels the app as a V0.5 local prototype and describes missing AI/voice/Accessibility functionality. ARCHITECTURE and SECURITY accurately state that snapshot persistence is not wired to live lifecycle. PRODUCT_GAPS still has a different roadmap ordering and remains to be reconciled in Phase 4.
+
+#### Further Phase 2 findings and completion notes
+
+**P2 — The 500-line system log capture can be discarded when it exceeds the executor's default 14,000-character cap.**
+
+Files: `MainActivity.kt`, `RootDiagnosticExecutor.kt`, `CapabilityRegistry.kt`
+
+The logcat capability requests `logcat -b all -d -t 500 -v threadtime` and has a 120-second timeout, but `MainActivity.runDiagnostic()` calls `executeDiagnostic()` without overriding its default `maxOutputChars=14,000`. The UI saves the snapshot only when the result is complete and `outputTruncated == false`. Therefore any 500-line capture whose output exceeds 14,000 characters is deliberately not saved. This is a confirmed code-path limitation; whether it occurs on every target device depends on actual log volume and line lengths.
+
+**Acceptance:** make the capture budget explicit and suitable for the intended 500-line payload, or stream directly to a bounded private file while preserving a strict storage ceiling. Present a clear truncated/not-saved result and test short, typical and oversized logcat fixtures.
+
+**P2 — KernelSU module status marker can become stale after module disable.**
+
+Files: `ksu-module/service.sh`, `ksu-module/uninstall.sh`, `RootDiagnosticExecutor.kt`
+
+The service writes `/data/adb/jarvis/module-status.txt` at boot. The uninstall script removes it, but disabling the module prevents the service from running and does not itself remove the old marker. The diagnostics script later prints the marker as JARVIS module status. The marker is informational only and is not used as authorization evidence, but it may incorrectly suggest the module is active after disable.
+
+**Acceptance:** avoid presenting the marker as live status; include a timestamp/boot identity and label it as last service-start evidence, or implement a reliable disable cleanup mechanism supported by the KernelSU lifecycle. Verify enable → reboot → disable → reboot → uninstall on device.
+
+**P2 — Root reader cleanup is not fully deterministic on exceptional exits.**
+
+File: `RootDiagnosticExecutor.kt`
+
+The output reader thread and stream are local to the main `try` path. If the worker is interrupted or an exception occurs after the reader starts, the catch path destroys the process but does not explicitly close the stream and join the reader. Process termination will commonly close the pipe, but cleanup is not guaranteed by the code path itself.
+
+**Acceptance:** place process, stream and reader cleanup in a single finally path; close streams, terminate/reap the process and join the reader within a bounded interval on every exit. Test timeout, interruption, reader failure and process-start failure.
+
+#### Phase 2 disposition
+
+All Phase 2 review topics have now been inspected at source level: UI-to-dispatch flow, Root process/cancellation/timeout/output handling, authorization lifecycle, task state/revision/outcome handling, snapshot codec/repository/store contract, logger retention/redaction/export, Android target-SDK behavior, activity ownership and package visibility. This is a static source review, not a claim that device-only behavior has been verified. The outstanding unknowns are explicitly carried into Phase 3's device matrix.
+
+CI documentation commits:
+- #211 for `9f3cea871b4cb6b9d6ca6ec35b7f10e604a5c51f`: success.
+- #212 for `e89b8471555a9a61ec68aa605690742bcc0a8c64`: success.
+
+#### Phase 3 — Initial test and release readiness inventory
+
+- Production Kotlin source files: 23.
+- JVM test source files: 19.
+- Declared JUnit `@Test` methods: 124 (static source count, not a CI-reported executed-test count).
+- CI #210 and #212 both completed all configured steps successfully: shell syntax validation, KernelSU ZIP metadata/layout/CRC checks, Android Lint, JVM tests, Debug APK build and artifact uploads.
+- No `androidTest` source set, instrumentation test, UI test, emulator test or connected-device job is present in the inspected tree/workflow.
+- No unit/integration tests directly exercise `MainActivity`, `AndroidCapabilityAdapter`, `RootCommandExecutor`, `AppLogger`, `SettingsStore` or the Android `AtomicFileTaskSnapshotStore`. Root script allowlisting, Root result classification, repository behavior and codec logic do have JVM tests; these do not substitute for real process/Android framework tests.
+- CI builds only a Debug APK and assembles the KernelSU ZIP. It does not build a signed Release APK/AAB, test install/upgrade/downgrade, install or disable the module, or validate rollback/uninstall on a real KernelSU device.
+- No Gradle Wrapper is checked in; CI installs Gradle 8.9 explicitly. Reproducible local builds therefore depend on an externally installed compatible Gradle unless the developer follows the CI setup.
+- Target assumptions remain compileSdk/targetSdk 35, minSdk 26, Java/Kotlin 17. The manifest has no INTERNET, microphone, foreground-service or broad package-visibility permission. Launcher package visibility is limited to MAIN/LAUNCHER query intents, matching current app discovery.
+- The KernelSU module currently only writes a small status marker at boot, offers a read-only manual action, and removes its marker on uninstall. The CI validates archive structure and shell syntax, not KernelSU install lifecycle or device behavior.
+- Device matrix and resource/thermal testing remain pending; no claims are made about battery impact, background behavior, installation safety or Android 17 layout until the user/device test is performed.
 
 ### Phase 3 — Test and release readiness
 - [ ] Map every production class to its current test coverage and identify untested branches.
