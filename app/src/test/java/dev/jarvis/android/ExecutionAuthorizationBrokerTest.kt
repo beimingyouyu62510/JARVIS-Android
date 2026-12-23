@@ -190,4 +190,13 @@ class ExecutionAuthorizationBrokerTest {
             is AuthorizationResult.Granted)
     }
 
+    @Test fun productionLogCaptureRequiresExplicitSensitiveActionConfirmation() {
+        val broker = broker()
+        val req = request(capability = "system.logcat.capture")
+        val result = broker.requestAuthorization(req, root())
+        assertTrue(result is AuthorizationResult.RequiresUserConfirmation)
+        val challengeId = (result as AuthorizationResult.RequiresUserConfirmation).challengeId
+        assertTrue(broker.confirm(challengeId, true, root()) is AuthorizationResult.Granted)
+    }
+
 }
