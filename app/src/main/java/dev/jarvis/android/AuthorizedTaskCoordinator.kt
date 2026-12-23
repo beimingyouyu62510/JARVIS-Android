@@ -1,0 +1,98 @@
+package dev.jarvis.android
+
+/**
+ * Coordinates the complete app-side authorization boundary for one capability task.
+ * Platform side effects remain in the caller and can begin only after this returns
+ * Authorized. Root evidence is supplied by the caller so probes stay on a worker thread.
+ */
+internal sealed class AuthorizedTaskStartResult {
+    data class Authorized(
+        val task: ManagedTask,
+        val target: CapabilityExecutionTarget
+    ) : AuthorizedTaskStartResult()
+
+    data class Rejected(
+        val taskId: String?,
+        val reason: String
+    ) : AuthorizedTaskStartResult()
+}
+
+internal class AuthorizedTaskCoordinator(
+    private val lifecycle: TaskLifecycleCoordinator,
+    private val gate: AuthorizedCapabilityGate
+) {
+    fun createAndAuthorize(
+        command: LocalTaskCommand.InvokeCapability,
+        capabilityId: String
+    ): AuthorizedTaskStartResult {
+        val task = try {
+            lifecycle.createForAuthorization(capabilityId)
+        } catch (e: Exception) {
+            return AuthorizedTaskStartResult.Rejected(null, e.javaClass.simpleName)
+        }
+        return authorizeExisting(task, command, null, null, null, false)
+    }
+
+    fun authorizeExisting(
+        task: ManagedTask,
+        command: LocalTaskCommand.InvokeCapability,
+        requestEvidence: RootAccessProbeResult?,
+        confirmationEvidence: RootAccessProbeResult?,
+        consumeEvidence: RootAccessProbeResult?,
+        approveSensitiveAction: Boolean
+    ): AuthorizedTaskStartResult {
+        val context = CapabilityAuthorizationContext(
+            taskId = task.taskId,
+            stepId = "step-1",
+            capabilityId = command.definition.id,
+            arguments = command.arguments
+        )
+        try {
+            val requested = gate.request(command, context, requestEvidence)
+            val grant = when (requested) {
+                is CapabilityAuthorizationDecision.Ready -> requested.grant
+                is CapabilityAuthorizationDecision.RequiresConfirmation -> {
+                    if (!approveSensitiveAction) {
+                        return reject(task.taskId, "EXPLICIT_CONFIRMATION_REQUIRED")
+                    }
+                    when (val confirmed = gate.confirm(
+                        requested.challengeId, true, confirmationEvidence
+                    )) {
+                        is AuthorizationResult.Granted -> confirmed.grant
+                        AuthorizationResult.RootPermissionRequired ->
+                            return reject(task.taskId, "ROOT_PERMISSION_REQUIRED")
+                        is AuthorizationResult.Denied ->
+                            return reject(task.taskId, confirmed.reason.name)
+                        is AuthorizationResult.RequiresUserConfirmation ->
+                            return reject(task.taskId, "UNEXPECTED_CONFIRMATION")
+                    }
+                }
+                is CapabilityAuthorizationDecision.RootPermissionRequired ->
+                    return reject(task.taskId, "ROOT_PERMISSION_REQUIRED")
+                is CapabilityAuthorizationDecision.Rejected ->
+                    return reject(task.taskId, requested.reason)
+            }
+
+            val consumed = gate.consume(command, context, grant.grantId, consumeEvidence)
+            if (consumed !is CapabilityAuthorizationDecision.Ready) {
+                val reason = when (consumed) {
+                    is CapabilityAuthorizationDecision.Rejected -> consumed.reason
+                    is CapabilityAuthorizationDecision.RootPermissionRequired -> "ROOT_PERMISSION_REQUIRED"
+                    else -> "GRANT_CONSUMPTION_FAILED"
+                }
+                return reject(task.taskId, reason)
+            }
+            val running = lifecycle.beginAuthorizedExecution(task.taskId)
+            return AuthorizedTaskStartResult.Authorized(running, consumed.target)
+        } catch (e: Exception) {
+            return reject(task.taskId, e.javaClass.simpleName)
+        }
+    }
+
+    private fun reject(taskId: String, reason: String): AuthorizedTaskStartResult.Rejected {
+        if (lifecycle.get(taskId)?.state == TaskState.VALIDATING) {
+            lifecycle.cancel(taskId)
+        }
+        return AuthorizedTaskStartResult.Rejected(taskId, reason)
+    }
+}

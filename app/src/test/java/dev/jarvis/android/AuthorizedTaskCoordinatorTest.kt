@@ -1,0 +1,94 @@
+package dev.jarvis.android
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AuthorizedTaskCoordinatorTest {
+    private var now = 10_000L
+
+    private fun root(at: Long = now, status: RootProbeStatus = RootProbeStatus.AVAILABLE) =
+        RootAccessProbeResult(status, at, "test")
+
+    private fun setup(): Pair<TaskLifecycleCoordinator, AuthorizedTaskCoordinator> {
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { now })
+        val gate = AuthorizedCapabilityGate(
+            ExecutionAuthorizationBroker(nowMillis = { now })
+        )
+        return lifecycle to AuthorizedTaskCoordinator(lifecycle, gate)
+    }
+
+    private fun command(id: String, args: Map<String, String> = emptyMap()): LocalTaskCommand.InvokeCapability {
+        val accepted = CapabilityRegistry.validate(CapabilityRequest(id, args))
+            as CapabilityValidation.Accepted
+        return LocalTaskCommand.InvokeCapability(accepted.definition, accepted.arguments)
+    }
+
+    @Test fun androidIntentTaskEntersRunningOnlyAfterGrantConsumption() {
+        val (_, coordinator) = setup()
+        val result = coordinator.createAndAuthorize(
+            command("android.settings.open"), "android.settings.open"
+        ) as AuthorizedTaskStartResult.Authorized
+
+        assertEquals(TaskState.RUNNING, result.task.state)
+        assertEquals("task-", result.task.taskId.substring(0, 5))
+    }
+
+    @Test fun rootPreflightFailureCancelsTaskBeforeDispatch() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("root.status")
+        val result = coordinator.authorizeExisting(
+            pending,
+            command("root.status"),
+            requestEvidence = root(status = RootProbeStatus.NOT_ROOT),
+            confirmationEvidence = null,
+            consumeEvidence = null,
+            approveSensitiveAction = false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+        assertEquals("ROOT_PERMISSION_REQUIRED", result.reason)
+    }
+
+    @Test fun sensitiveActionRequiresExplicitApprovalAndFreshRootEvidence() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("system.logcat.capture")
+        val cmd = command("system.logcat.capture")
+        val result = coordinator.authorizeExisting(
+            pending, cmd, root(), root(), root(), false
+        ) as AuthorizedTaskStartResult.Rejected
+        assertEquals("EXPLICIT_CONFIRMATION_REQUIRED", result.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+    }
+
+    @Test fun staleRootEvidenceAtConsumptionCancelsWithoutStartingTask() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("root.status")
+        val result = coordinator.authorizeExisting(
+            pending,
+            command("root.status"),
+            requestEvidence = root(),
+            confirmationEvidence = null,
+            consumeEvidence = root(at = now - 5_001L),
+            approveSensitiveAction = false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("ROOT_PERMISSION_REQUIRED", result.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+    }
+
+    @Test fun sensitiveActionWithExplicitApprovalConsumesGrantBeforeRunning() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("system.logcat.capture")
+        val result = coordinator.authorizeExisting(
+            pending,
+            command("system.logcat.capture"),
+            requestEvidence = root(),
+            confirmationEvidence = root(),
+            consumeEvidence = root(),
+            approveSensitiveAction = true
+        ) as AuthorizedTaskStartResult.Authorized
+
+        assertEquals(TaskState.RUNNING, result.task.state)
+    }
+}

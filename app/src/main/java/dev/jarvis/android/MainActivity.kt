@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private val busy = AtomicBoolean(false)
     private val taskCoordinator = TaskLifecycleCoordinator()
     private val authorizationGate = AuthorizedCapabilityGate()
+    private val authorizedTaskCoordinator = AuthorizedTaskCoordinator(taskCoordinator, authorizationGate)
     private val worker = Executors.newSingleThreadExecutor()
     private val platformAdapter by lazy { AndroidCapabilityAdapter(this) }
     private val diagnosticButtons = mutableListOf<Button>()
@@ -390,61 +391,26 @@ class MainActivity : Activity() {
         capabilityId: String,
         dispatch: () -> AndroidCapabilityResult
     ) {
-        val task = try {
-            taskCoordinator.createForAuthorization(capabilityId)
-        } catch (e: Exception) {
-            AppLogger.error("task_lifecycle_rejected", "Android task could not be created", mapOf(
-                "capability" to capabilityId,
-                "exception" to e.javaClass.simpleName
-            ))
-            addChatMessage(false, SettingsStore.text("任务创建失败，操作已停止。", "Task creation failed; the operation was stopped."))
-            showHome()
-            return
-        }
-        val context = CapabilityAuthorizationContext(
-            taskId = task.taskId,
-            stepId = "step-1",
-            capabilityId = capabilityId,
-            arguments = command.arguments
-        )
-        val requested = authorizationGate.request(command, context, null)
-        val grant = when (requested) {
-            is CapabilityAuthorizationDecision.Ready -> requested.grant
-            else -> {
-                taskCoordinator.cancel(task.taskId)
+        when (val authorization = authorizedTaskCoordinator.createAndAuthorize(
+            command = command,
+            capabilityId = capabilityId
+        )) {
+            is AuthorizedTaskStartResult.Authorized ->
+                executeAndroidCapabilityWithTask(
+                    capabilityId, authorization.task.taskId, dispatch
+                )
+            is AuthorizedTaskStartResult.Rejected -> {
                 AppLogger.warn("capability_authorization_rejected", "Android capability authorization was not granted", mapOf(
                     "capability" to capabilityId,
-                    "decision" to requested.javaClass.simpleName
+                    "reason" to authorization.reason
                 ))
-                addChatMessage(false, SettingsStore.text("操作未获得有效授权，已停止。", "The operation did not receive valid authorization and was stopped."))
+                addChatMessage(false, SettingsStore.text(
+                    "操作未获得有效授权，已停止。",
+                    "The operation did not receive valid authorization and was stopped."
+                ))
                 showHome()
-                return
             }
         }
-        val consumed = authorizationGate.consume(command, context, grant.grantId, null)
-        if (consumed !is CapabilityAuthorizationDecision.Ready) {
-            taskCoordinator.cancel(task.taskId)
-            AppLogger.warn("capability_grant_rejected", "Android capability grant could not be consumed", mapOf(
-                "capability" to capabilityId,
-                "decision" to consumed.javaClass.simpleName
-            ))
-            addChatMessage(false, SettingsStore.text("授权已失效或不匹配，操作未执行。", "Authorization expired or did not match; nothing was executed."))
-            showHome()
-            return
-        }
-        try {
-            taskCoordinator.beginAuthorizedExecution(task.taskId)
-        } catch (e: Exception) {
-            taskCoordinator.cancel(task.taskId)
-            AppLogger.error("task_lifecycle_rejected", "Authorized Android task could not enter execution", mapOf(
-                "capability" to capabilityId,
-                "exception" to e.javaClass.simpleName
-            ))
-            addChatMessage(false, SettingsStore.text("任务状态校验失败，操作已停止。", "Task state validation failed; the operation was stopped."))
-            showHome()
-            return
-        }
-        executeAndroidCapabilityWithTask(capabilityId, task.taskId, dispatch)
     }
 
     private fun executeAndroidCapabilityWithTask(
@@ -671,12 +637,6 @@ class MainActivity : Activity() {
 
         worker.execute {
             val started = System.currentTimeMillis()
-            val context = CapabilityAuthorizationContext(
-                taskId = managedTask.taskId,
-                stepId = "step-1",
-                capabilityId = capabilityId,
-                arguments = command.arguments
-            )
             val probe = SuRootAccessProbe()
             var processStarted = false
             var rawResult: RootCommandResult? = null
@@ -684,33 +644,21 @@ class MainActivity : Activity() {
             try {
                 // su may display a KernelSU prompt; never run this on the UI thread.
                 val requestEvidence = probe.probe(timeoutMillis = 30_000L)
-                val requested = authorizationGate.request(command, context, requestEvidence)
-                val grant = when (requested) {
-                    is CapabilityAuthorizationDecision.Ready -> requested.grant
-                    is CapabilityAuthorizationDecision.RequiresConfirmation -> {
-                        if (!explicitUserConfirmation) {
-                            throw SecurityException("Explicit confirmation is required")
-                        }
-                        when (val confirmed = authorizationGate.confirm(
-                            requested.challengeId, true, probe.probe()
-                        )) {
-                            is AuthorizationResult.Granted -> confirmed.grant
-                            else -> throw SecurityException("Sensitive action confirmation could not be authorized")
-                        }
-                    }
-                    is CapabilityAuthorizationDecision.RootPermissionRequired ->
-                        throw SecurityException("Root permission is unavailable or not fresh")
-                    is CapabilityAuthorizationDecision.Rejected ->
-                        throw SecurityException("Authorization rejected: ${requested.reason}")
-                }
-
+                val confirmationEvidence = if (explicitUserConfirmation) probe.probe() else null
                 // Re-probe immediately before consuming the one-shot grant.
                 val consumeEvidence = probe.probe()
-                when (authorizationGate.consume(command, context, grant.grantId, consumeEvidence)) {
-                    is CapabilityAuthorizationDecision.Ready -> Unit
-                    else -> throw SecurityException("Authorization grant expired or no longer matches")
+                when (val authorization = authorizedTaskCoordinator.authorizeExisting(
+                    task = managedTask,
+                    command = command,
+                    requestEvidence = requestEvidence,
+                    confirmationEvidence = confirmationEvidence,
+                    consumeEvidence = consumeEvidence,
+                    approveSensitiveAction = explicitUserConfirmation
+                )) {
+                    is AuthorizedTaskStartResult.Authorized -> Unit
+                    is AuthorizedTaskStartResult.Rejected ->
+                        throw SecurityException("Authorization rejected: ${authorization.reason}")
                 }
-                taskCoordinator.beginAuthorizedExecution(managedTask.taskId)
 
                 rawResult = RootCommandExecutor.executeDiagnostic(
                     capabilityId,
