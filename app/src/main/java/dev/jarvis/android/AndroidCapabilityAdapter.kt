@@ -42,9 +42,12 @@ internal class AndroidCapabilityAdapter(private val activity: Activity) {
             1 -> {
                 val (label, packageName) = matches.single()
                 val launchIntent = activity.packageManager.getLaunchIntentForPackage(packageName)
-                    ?: return AndroidCapabilityResult.MissingLaunchIntent
-                activity.startActivity(launchIntent)
-                AndroidCapabilityResult.AppLaunched(label, packageName)
+                if (launchIntent == null) {
+                    AndroidCapabilityResult.MissingLaunchIntent
+                } else {
+                    activity.startActivity(launchIntent)
+                    AndroidCapabilityResult.AppLaunched(label, packageName)
+                }
             }
             else -> AndroidCapabilityResult.AmbiguousAppName
         }
