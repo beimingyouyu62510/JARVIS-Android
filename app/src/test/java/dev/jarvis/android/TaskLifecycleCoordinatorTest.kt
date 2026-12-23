@@ -16,6 +16,16 @@ class TaskLifecycleCoordinatorTest {
         assertEquals("android.settings.open", coordinator.get(first.taskId)?.capabilityId)
     }
 
+    @Test fun authorizationTaskRemainsValidatingUntilExplicitlyStarted() {
+        val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
+        val pending = coordinator.createForAuthorization("system.logcat.capture")
+        assertEquals(TaskState.VALIDATING, pending.state)
+        assertEquals(pending.taskId, coordinator.get(pending.taskId)?.taskId)
+        val running = coordinator.beginAuthorizedExecution(pending.taskId)
+        assertEquals(TaskState.RUNNING, running.state)
+        assertEquals(pending.taskId, running.taskId)
+    }
+
     @Test fun androidDispatchRemainsUnverifiedAndNeedsAttention() {
         val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
         val task = coordinator.start("android.settings.open")
