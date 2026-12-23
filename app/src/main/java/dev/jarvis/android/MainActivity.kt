@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     private val taskCoordinator = TaskLifecycleCoordinator()
     private val authorizationGate = AuthorizedCapabilityGate()
     private val authorizedTaskCoordinator = AuthorizedTaskCoordinator(taskCoordinator, authorizationGate)
+    private val verificationCoordinator = TaskVerificationCoordinator()
     private val worker = Executors.newSingleThreadExecutor()
     private val platformAdapter by lazy { AndroidCapabilityAdapter(this) }
     private val diagnosticButtons = mutableListOf<Button>()
@@ -448,7 +449,13 @@ class MainActivity : Activity() {
             is AndroidCapabilityResult.AppLaunched -> {
                 taskCoordinator.recordDispatched(taskId)
                 // Android accepted the Intent, but the destination state is not observable yet.
-                taskCoordinator.recordVerification(taskId, TaskVerificationResult.NEEDS_ATTENTION)
+                taskCoordinator.recordVerification(
+                    taskId,
+                    verificationCoordinator.verify(
+                        capabilityId,
+                        CapabilityExecutionEvidence.AndroidIntent(result)
+                    )
+                )
             }
             else -> taskCoordinator.recordExecutionFailure(taskId)
         }
@@ -713,7 +720,11 @@ class MainActivity : Activity() {
                 }
             } else if (processStarted) {
                 val completed = taskCoordinator.recordVerification(
-                    managedTask.taskId, rawResult!!.verificationResult()
+                    managedTask.taskId,
+                    verificationCoordinator.verify(
+                        capabilityId,
+                        CapabilityExecutionEvidence.RootDiagnostic(rawResult!!)
+                    )
                 )
                 AppLogger.info("task_verification_recorded", "Diagnostic execution result classified", mapOf(
                     "task_id" to managedTask.taskId,

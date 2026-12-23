@@ -95,3 +95,8 @@ Authorization broker resource bounds: pending user-confirmation challenges are c
 ## Process-death recovery policy
 
 The pure-Kotlin `TaskRecoveryPolicy` classifies versioned, metadata-only task snapshots after process death. PROPOSED and never-dispatched VALIDATING work is cancelled; VALIDATING after handoff/prior dispatch, AWAITING_APPROVAL/AWAITING_USER and RUNNING/VERIFYING work becomes NEEDS_ATTENTION; terminal history is preserved. Recovery never resumes execution, persists authorization grants/challenges, or replays Root commands. Any continuation must pass fresh validation and obtain fresh authorization. This is currently a tested policy only: durable snapshot storage and startup restoration are not implemented. See [TASK_RECOVERY.md](TASK_RECOVERY.md).
+
+
+## Unified capability verification
+
+All adapter outcomes now pass through `TaskVerificationCoordinator`, which selects a verifier using the canonical capability definition and evidence type. Root diagnostics can be verified only from a complete successful Root result; nonzero exit is failure, truncation/timeout/interruption require attention, and explicit cancellation remains cancellation. Android Intent acceptance is dispatch evidence only and remains `NEEDS_ATTENTION` until the destination state can be observed. Evidence from the wrong adapter or an unknown capability cannot produce success. This is an internal verifier contract; Accessibility/UI observation is not implemented yet.

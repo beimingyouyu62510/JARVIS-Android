@@ -88,3 +88,8 @@ JARVIS is a device-resident assistant for a rooted Android phone. Its differenti
 ## Current implementation status
 
 The current repository is an early local-assistant prototype with local settings/logging, battery formatting, deterministic phrase planning, a typed capability registry, validated platform-neutral dispatch, Android Settings navigation, exact-name installed-app launch, and read-only device/Root/KernelSU diagnostics. Android Intent and Root diagnostic paths use a one-shot authorization gate that binds grants to task, step, capability and normalized arguments, rejects replay, and rechecks fresh Root preflight evidence where required. Sensitive system-log capture requires explicit confirmation. Unit tests cover capability schemas, planner routing, dispatcher mapping, battery formatting, task lifecycle transitions, authorization binding/replay/concurrency/expiry, Root evidence freshness, uncertainty handoff decisions and skill-experience confidence metadata. Remaining gaps include complete observable result verification, cancellation for non-Root platform actions, recovery across process death, multi-step cross-app execution, user handoff UI and persistent experience storage. There is still no AI provider, voice pipeline or Accessibility service. The KernelSU module marker is not an IPC bridge, and the memory preference is not a memory engine.
+
+
+### Verification status
+
+A shared `TaskVerificationCoordinator` now routes typed adapter evidence to route-specific verifiers. Root diagnostics use structured process outcomes; Android Intent dispatch remains explicitly unverified because the destination state is not yet observable. Accessibility/UI observation and end-to-end verification of app state remain future work.

@@ -26,3 +26,8 @@ Prompt injection through app content, webpages, notifications, files and OCR; ma
 ## Release rule
 
 A green CI build proves automated checks passed, not safe autonomous behavior or target-device compatibility. No autonomous state-changing feature should ship before permission checks, explicit consent, bounded execution, cancellation, idempotency, verification, recovery and privacy tests exist.
+
+
+## Verification boundary
+
+Capability verification is route-bound: a verifier accepts only evidence from the adapter associated with the canonical capability definition. A successful Android Intent dispatch is never treated as proof that the requested screen or app state was reached. Root output must be complete and exit successfully to count as verified; incomplete output, timeout or interruption requires attention. Unknown capabilities and mismatched evidence fail closed.

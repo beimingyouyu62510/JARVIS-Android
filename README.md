@@ -469,3 +469,10 @@ Remove personal information, tokens, account details, one-time codes, and other 
 开发交接记录见 [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md)。进程死亡恢复规则见 [TASK_RECOVERY.md](TASK_RECOVERY.md)。当前已实现纯 Kotlin 恢复策略和单元测试：从未分发的任务可取消，可能已有副作用的任务进入待处理；**尚未实现持久化存储或启动时恢复**，恢复绝不自动重放 Root 操作。
 
 Development handoff notes: [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md). Process-death recovery rules: [TASK_RECOVERY.md](TASK_RECOVERY.md). The pure Kotlin recovery policy and tests exist: never-dispatched tasks can be cancelled, while tasks that may have side effects require attention. Durable persistence and startup restoration are **not implemented**; recovery never automatically replays Root operations.
+
+
+## 任务验证 / Task verification
+
+新增统一任务验证入口：根据能力注册信息选择对应验证器。Root 诊断只在退出码为 0 且输出完整时标记验证成功；超时、截断和中断需要进一步处理。Android Intent 被系统接收不等于目标页面已完成打开，仍标记为待确认。当前尚未实现 Accessibility 或目标页面状态观察。
+
+A unified task-verification entry point selects a verifier from the canonical capability definition. Root diagnostics are verified only on exit code 0 with complete output; timeout, truncation and interruption require attention. Android accepting an Intent does not prove the destination screen opened, so it remains unverified. Accessibility and destination-state observation are not implemented yet.
