@@ -41,7 +41,7 @@ class TaskSnapshotCodecTest {
     }
 
     @Test fun rejectsInvalidRevisionAndTimestampMetadata() {
-        val invalid = "JARVIS_TASK_SNAPSHOT\t1\t1\n" + "dGFzaw.ZGV2aWNlLnJlcG9ydA.RUNNING.NONE.-1.100.200.-\n"
+        val invalid = "JARVIS_TASK_SNAPSHOT\t1\t1\n" + "dGFzaw\tZGV2aWNlLnJlcG9ydA\tRUNNING\tNONE\t-1\t100\t200\t-\n"
         assertThrows(IllegalArgumentException::class.java) { TaskSnapshotCodec.decode(invalid.toByteArray()) }
     }
 }
