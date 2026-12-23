@@ -1,6 +1,6 @@
 # Development state
 
-This file is the compact handoff record for future development sessions. Always verify the live `main` HEAD and the CI run for that exact commit before making assumptions.
+This file is the compact handoff record for future development sessions. Always verify the live main HEAD and the CI run for that exact commit before making assumptions.
 
 ## Project contract
 
@@ -11,11 +11,11 @@ This file is the compact handoff record for future development sessions. Always 
 - Model output is untrusted input; never execute model-generated shell text.
 - Keep advanced execution, permission and recovery complexity internal; keep the user experience simple.
 
-## Baseline at start of this development batch
+## Verified baseline
 
-- Branch: `main`
-- Verified baseline HEAD: `223a5f98c8513167541927d4e2963a6d008e2be1`
-- CI runs #195–#200: all successful.
+- Branch: main
+- Commit: 914bcd0bab22ec10cbd8aa1e4bab594406d30623
+- Android CI run #204: successful.
 - Product version: V0.5.0 (internal architecture work does not automatically change the app version).
 
 ## Implemented foundation
@@ -25,21 +25,25 @@ This file is the compact handoff record for future development sessions. Always 
 - Fresh Root preflight evidence and explicit sensitive-log confirmation.
 - Task lifecycle orchestration and authorized task coordination.
 - Root execution with typed results, timeout, bounded output and cancellation.
-- Android Intent dispatch is not misreported as verified completion.
-- README and architecture/security/roadmap documentation are maintained bilingually where applicable.
+- Route-bound unified verification: complete successful Root results can verify read-only diagnostics; Android Intent acceptance remains unverified.
+- Pure Kotlin process-death recovery policy and tests.
+- Strict bounded task snapshot codec and Android-private AtomicFile storage adapter; codec has JVM unit tests.
 
-## Current work
+## Current limitations
 
-- Process-death recovery policy: implemented as a pure Kotlin policy and tests.
-- Persistent task storage and startup restoration: not implemented.
-- Recovery must never persist or restore grants/challenges, must never auto-replay RUNNING/VERIFYING tasks, and must require fresh validation and authorization before any continuation.
+- AtomicFile storage is not yet wired to task lifecycle changes or process startup.
+- No grants/challenges, arguments, conversations or Root output are stored in snapshots.
+- Startup recovery must never replay operations. RUNNING/VERIFYING and uncertain VALIDATING work become NEEDS_ATTENTION.
+- Storage write failure must block dispatch; a capability must not execute before its pre-dispatch state has been durably committed.
+- Activity recreation must not be mistaken for process death.
+- Storage corruption/unsupported schema must be surfaced, not silently treated as empty history.
 
 ## Next priorities
 
 1. Verify CI for the latest exact commit; repair failures before adding more work.
-2. Design crash-consistent persistence (likely DataStore initially, or Room if indexed task history justifies it) without storing sensitive arguments or authorization material.
-3. Integrate startup recovery without tying task lifetime to Activity recreation.
-4. Add a unified capability verifier; distinguish dispatch evidence from verified user outcomes.
+2. Design and implement a serialized task repository that commits snapshots before side effects and after every lifecycle transition.
+3. Initialize recovery once per process, not once per Activity recreation; recover metadata only and require fresh validation/authorization.
+4. Add storage adapter tests (instrumented or Robolectric) and process-death integration tests.
 5. Continue extracting MainActivity responsibilities and add target-device tests.
 6. Keep README, ARCHITECTURE, SECURITY and PRODUCT_GAPS aligned with actual implementation.
 

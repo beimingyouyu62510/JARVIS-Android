@@ -1,0 +1,47 @@
+package dev.jarvis.android
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import java.nio.charset.StandardCharsets
+
+class TaskSnapshotCodecTest {
+    private fun snapshot(taskId: String = "task-123", state: TaskState = TaskState.RUNNING, outcome: TaskExecutionOutcome = TaskExecutionOutcome.DISPATCHED, dispatchAt: Long? = 150L) = TaskRecoverySnapshot(
+        taskId = taskId, capabilityId = "device.report", state = state, outcome = outcome,
+        revision = 7L, createdAtMillis = 100L, updatedAtMillis = 200L, dispatchStartedAtMillis = dispatchAt
+    )
+
+    @Test fun roundTripsMetadataIncludingUnicodeIdentifiers() {
+        val original = listOf(snapshot(taskId = "任务-α"), snapshot("terminal", TaskState.SUCCEEDED, TaskExecutionOutcome.VERIFIED, null))
+        assertEquals(original, TaskSnapshotCodec.decode(TaskSnapshotCodec.encode(original)))
+    }
+
+    @Test fun emptyHistoryRoundTrips() {
+        assertEquals(emptyList<TaskRecoverySnapshot>(), TaskSnapshotCodec.decode(TaskSnapshotCodec.encode(emptyList())))
+    }
+
+    @Test fun rejectsDuplicateTaskIds() {
+        assertThrows(IllegalArgumentException::class.java) { TaskSnapshotCodec.encode(listOf(snapshot(), snapshot())) }
+    }
+
+    @Test fun rejectsUnsupportedVersionAndMalformedHeader() {
+        assertThrows(IllegalArgumentException::class.java) { TaskSnapshotCodec.decode("JARVIS_TASK_SNAPSHOT\t2\t0\n".toByteArray()) }
+        assertThrows(IllegalArgumentException::class.java) { TaskSnapshotCodec.decode("not-a-snapshot\n".toByteArray()) }
+    }
+
+    @Test fun rejectsCountMismatchUnknownEnumsAndInvalidIdentifiers() {
+        assertThrows(IllegalArgumentException::class.java) { TaskSnapshotCodec.decode("JARVIS_TASK_SNAPSHOT\t1\t1\n".toByteArray()) }
+        val encoded = String(TaskSnapshotCodec.encode(listOf(snapshot())), StandardCharsets.UTF_8)
+        assertThrows(IllegalArgumentException::class.java) { TaskSnapshotCodec.decode(encoded.replace("RUNNING", "UNKNOWN").toByteArray()) }
+        assertThrows(IllegalArgumentException::class.java) { TaskSnapshotCodec.decode(encoded.replace("ZGV2aWNlLnJlcG9ydA", "***").toByteArray()) }
+    }
+
+    @Test fun rejectsOversizedPayload() {
+        assertThrows(IllegalArgumentException::class.java) { TaskSnapshotCodec.decode(ByteArray(TaskSnapshotCodec.MAX_ENCODED_BYTES + 1)) }
+    }
+
+    @Test fun rejectsInvalidRevisionAndTimestampMetadata() {
+        val invalid = "JARVIS_TASK_SNAPSHOT\t1\t1\n" + "dGFzaw.ZGV2aWNlLnJlcG9ydA.RUNNING.NONE.-1.100.200.-\n"
+        assertThrows(IllegalArgumentException::class.java) { TaskSnapshotCodec.decode(invalid.toByteArray()) }
+    }
+}
