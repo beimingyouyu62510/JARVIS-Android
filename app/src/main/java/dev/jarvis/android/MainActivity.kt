@@ -583,12 +583,6 @@ class MainActivity : Activity() {
                 AppLogger.error("diagnostic_exception", "Diagnostic threw an exception", mapOf(
                     "type" to kind, "exception" to e.javaClass.simpleName
                 ))
-                if (!processStarted.get()) {
-                    val failed = taskOrchestrator.recordExecutionFailure(taskId)
-                    AppLogger.warn("task_execution_failed", "Root process could not be started", mapOf(
-                        "task_id" to taskId, "task_state" to failed.state.name
-                    ))
-                }
                 "Diagnostic failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}"
             }
             val result = if (kind == "report") {
