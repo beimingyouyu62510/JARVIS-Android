@@ -8,8 +8,10 @@ import org.junit.Test
 class TaskLifecycleCoordinatorTest {
     @Test fun startCreatesRunningTaskWithUniqueIdentity() {
         val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
-        val first = coordinator.start("android.settings.open")
-        val second = coordinator.start("app.launch")
+        val firstPending = coordinator.createForAuthorization("android.settings.open")
+        val secondPending = coordinator.createForAuthorization("app.launch")
+        val first = coordinator.beginAuthorizedExecution(firstPending.taskId)
+        val second = coordinator.beginAuthorizedExecution(secondPending.taskId)
         assertEquals(TaskState.RUNNING, first.state)
         assertEquals(TaskState.RUNNING, second.state)
         assertNotEquals(first.taskId, second.taskId)
@@ -28,7 +30,8 @@ class TaskLifecycleCoordinatorTest {
 
     @Test fun androidDispatchRemainsUnverifiedAndNeedsAttention() {
         val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
-        val task = coordinator.start("android.settings.open")
+        val pending = coordinator.createForAuthorization("android.settings.open")
+        val task = coordinator.beginAuthorizedExecution(pending.taskId)
         val dispatched = coordinator.recordDispatched(task.taskId)
         assertEquals(TaskState.VERIFYING, dispatched.state)
         assertEquals(TaskExecutionOutcome.DISPATCHED, dispatched.outcome)
@@ -39,7 +42,8 @@ class TaskLifecycleCoordinatorTest {
 
     @Test fun dispatchFailureCannotBeReportedAsSuccess() {
         val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
-        val task = coordinator.start("app.launch")
+        val pending = coordinator.createForAuthorization("app.launch")
+        val task = coordinator.beginAuthorizedExecution(pending.taskId)
         val failed = coordinator.recordExecutionFailure(task.taskId)
         assertEquals(TaskState.FAILED, failed.state)
         assertEquals(TaskExecutionOutcome.FAILED, failed.outcome)
