@@ -50,7 +50,7 @@ class MainActivity : Activity() {
         currentLogFilter = SettingsStore.logLevel
         restoreConversation(savedInstanceState)
         AppLogger.initialize(applicationContext)
-        AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to "0.3.0"))
+        AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to BuildConfig.VERSION_NAME))
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             AppLogger.error("uncaught_exception", "Uncaught app exception", mapOf(
@@ -317,27 +317,15 @@ class MainActivity : Activity() {
             "action" to plan.action.name,
             "input_chars" to message.length.toString()
         ))
-        when (plan.action) {
-            LocalTaskAction.OPEN_SETTINGS -> launchSystemIntent(
-                Intent(Settings.ACTION_SETTINGS)
-            )
-            LocalTaskAction.OPEN_BATTERY_SETTINGS -> launchSystemIntent(
-                Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
-            )
-            LocalTaskAction.OPEN_APP -> launchInstalledApp(plan.target.orEmpty())
-            LocalTaskAction.DEVICE_REPORT -> {
+        when (val command = LocalTaskDispatcher.dispatch(plan)) {
+            LocalTaskCommand.OpenSettings -> launchSystemIntent(Intent(Settings.ACTION_SETTINGS))
+            LocalTaskCommand.OpenBatterySettings -> launchSystemIntent(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
+            is LocalTaskCommand.LaunchInstalledApp -> launchInstalledApp(command.requestedName)
+            is LocalTaskCommand.RunDiagnostic -> {
                 chatDiagnosticPending = true
-                runDiagnostic("report")
+                runDiagnostic(command.kind)
             }
-            LocalTaskAction.ROOT_CHECK -> {
-                chatDiagnosticPending = true
-                runDiagnostic("root")
-            }
-            LocalTaskAction.MODULE_CHECK -> {
-                chatDiagnosticPending = true
-                runDiagnostic("module")
-            }
-            LocalTaskAction.UNKNOWN -> {
+            LocalTaskCommand.Unsupported -> {
                 addChatMessage(false, SettingsStore.text(
                     "我还不能可靠地执行这条指令。目前可执行：打开系统设置、打开电池设置、查看设备/电池报告、检查 Root、查看 KernelSU 模块。暂时不会猜测或执行不认识的操作。",
                     "I can't safely execute that request yet. Supported commands: open Android Settings or an installed app by its exact launcher name, open battery settings, show the device/battery report, check Root, or list KernelSU modules. I won't guess or execute unknown actions."

@@ -72,7 +72,7 @@ Android background execution, package visibility, protected windows, authenticat
 
 ## Current implementation status
 
-The app currently has a diagnostic UI, local settings/logging, battery formatting, and the platform-independent task execution policy contracts. It does **not** yet include an AI provider, speech pipeline, app discovery, Accessibility service, cross-app executor, user handoff UI, persistent experience database or automatic skill learning.
+The app currently has a diagnostic UI, local settings/logging, battery formatting, deterministic local intent planning, a platform-neutral command dispatcher, and basic launch adapters for Android Settings and uniquely matched installed apps. Device/battery reports and Root/KernelSU module checks are available as read-only diagnostics. The app does **not** yet include an AI provider, speech pipeline, broad app discovery registry, Accessibility service, cross-app task executor, user handoff UI, persistent experience database or automatic skill learning.
 
 ## Root privilege boundary
 
