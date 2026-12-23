@@ -30,6 +30,13 @@ class RootCommandResultTest {
             RootCommandResult.Interrupted().verificationResult())
     }
 
+    @Test fun explicitCancellationIsNotTreatedAsFailureOrGenericInterruption() {
+        val result = RootCommandResult.Cancelled("partial output")
+        assertEquals(TaskVerificationResult.CANCELLED, result.verificationResult())
+        assertTrue(RootCommandResultFormatter.format(result).contains("cancelled"))
+        assertTrue(RootCommandResultFormatter.format(result).contains("partial output"))
+    }
+
     @Test fun processFailureIsNotConfusedWithCommandExitCode() {
         val result = RootCommandResult.Failed("IOException", "permission denied")
         assertEquals(TaskVerificationResult.FAILED, result.verificationResult())
