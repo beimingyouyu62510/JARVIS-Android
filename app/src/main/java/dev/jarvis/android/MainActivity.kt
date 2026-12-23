@@ -529,7 +529,7 @@ class MainActivity : Activity() {
             !capability.requiresRoot
         ) {
             AppLogger.warn("diagnostic_blocked", "Unregistered or non-Root diagnostic rejected", mapOf(
-                "type" to kind
+                "type" to (kind ?: "unknown")
             ))
             if (chatDiagnosticPending) {
                 chatDiagnosticPending = false
