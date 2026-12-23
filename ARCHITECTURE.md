@@ -10,6 +10,7 @@ The user should not have to configure automation graphs, understand Root command
 
 - **Conversation and orchestrator:** local/cloud model abstraction; converts user intent into a proposed typed task. Model output is untrusted data.
 - **Task planner:** creates a resumable sequence of typed steps with preconditions, expected outcomes, deadlines and retry limits.
+- **Task lifecycle coordinator:** owns legal state transitions and records dispatch/verification outcomes without executing platform operations.
 - **Capability registry:** code-owned capability IDs, typed argument schemas, risk and execution-route metadata. A request cannot supply or override its own privileges.
 - **Execution broker:** checks capability availability, current permissions, risk and confidence immediately before every action.
 - **Platform adapters:** official APIs and app links first; Android Intents next; Accessibility for appropriate UI interaction; narrowly scoped Root only when needed.
@@ -21,11 +22,11 @@ The user should not have to configure automation graphs, understand Root command
 
 ## Task lifecycle
 
-PROPOSED → VALIDATING → AWAITING_APPROVAL → RUNNING → VERIFYING → SUCCEEDED
+PROPOSED → VALIDATING → AWAITING_APPROVAL → VALIDATING → RUNNING → VERIFYING → SUCCEEDED
 
-Alternative states include AWAITING_USER, FAILED, CANCELLED, NEEDS_ATTENTION and BLOCKED.
+Alternative states include AWAITING_USER, FAILED, CANCELLED, NEEDS_ATTENTION and BLOCKED. Approval and user handoff both return to VALIDATING; neither can resume execution directly.
 
-A task paused for user takeover must preserve its step, inputs, app identity and safe continuation context. It may resume only after the handoff is resolved and the current state is revalidated. Terminal states cannot silently restart.
+TaskOrchestrator is a platform-independent in-memory lifecycle coordinator. It enforces fresh policy decisions after approval or handoff and distinguishes DISPATCHED from VERIFIED. Dispatch only moves a task to VERIFYING; only an explicit verifier result can move it to SUCCEEDED. It is currently tested but not yet wired into MainActivity's live diagnostic flow. Snapshots are not persisted across process death.
 
 ## Execution policy
 
@@ -38,7 +39,7 @@ A task paused for user takeover must preserve its step, inputs, app identity and
 - Every operation has a typed schema, timeout, bounded output, idempotency behavior and verification rule.
 - Never pass model-generated text, OCR, notifications, webpages or file contents directly to a shell.
 
-The initial platform-independent implementation is in TaskExecutionCore.kt and CapabilityRegistry.kt. CapabilityExecutionRouter revalidates each typed invocation against the canonical registry definition immediately before dispatch, preventing caller-supplied route, risk, timeout or schema metadata from being trusted. Android framework navigation and exact-label app launch are isolated in AndroidCapabilityAdapter.kt; fixed Root diagnostic scripts and process execution are isolated in RootDiagnosticExecutor.kt. The registry currently covers only a small set of safe navigation and read-only diagnostic capabilities. It validates code-owned schemas before dispatch; it is not yet a complete runtime broker, permission manager or verifier.
+The initial platform-independent implementation is in TaskExecutionCore.kt, TaskOrchestrator.kt and CapabilityRegistry.kt. CapabilityExecutionRouter revalidates each typed invocation against the canonical registry definition immediately before dispatch, preventing caller-supplied route, risk, timeout or schema metadata from being trusted. Android framework navigation and exact-label app launch are isolated in AndroidCapabilityAdapter.kt; fixed Root diagnostic scripts and process execution are isolated in RootDiagnosticExecutor.kt. The registry currently covers only a small set of safe navigation and read-only diagnostic capabilities. It validates code-owned schemas before dispatch; it is not yet a complete runtime broker, permission manager or verifier.
 
 ## Experience lifecycle and storage policy
 
@@ -72,7 +73,7 @@ Android background execution, package visibility, protected windows, authenticat
 
 ## Current implementation status
 
-The app currently has a diagnostic UI, local settings/logging, battery formatting, deterministic local intent planning, a typed capability registry and a platform-neutral dispatcher. Android Settings navigation and exact-name installed-app launch are handled by a dedicated Android framework adapter after capability validation; fixed Root diagnostics run through a separate Root execution boundary. Device/battery reports and Root/KernelSU module checks are available as read-only diagnostics. The app does **not** yet include an AI provider, speech pipeline, broad app discovery registry, Accessibility service, cross-app task executor, user handoff UI, persistent experience database or automatic skill learning.
+The app currently has a diagnostic UI, local settings/logging, battery formatting, deterministic local intent planning, a typed capability registry and a platform-neutral dispatcher. Android Settings navigation and exact-name installed-app launch are handled by a dedicated Android framework adapter after capability validation; fixed Root diagnostics run through a separate Root execution boundary. The platform-independent TaskOrchestrator manages lifecycle transitions and distinguishes dispatch from verified completion, with unit tests. It is not yet connected to MainActivity's live execution path. Device/battery reports and Root/KernelSU module checks are available as read-only diagnostics. The app does not yet include an AI provider, speech pipeline, broad app discovery registry, Accessibility service, cross-app task executor, user handoff UI, persistent experience database or automatic skill learning.
 
 ## Root privilege boundary
 

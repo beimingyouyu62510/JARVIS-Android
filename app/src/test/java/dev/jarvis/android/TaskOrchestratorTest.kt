@@ -1,0 +1,94 @@
+package dev.jarvis.android
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TaskOrchestratorTest {
+    private fun newRunningTask(orchestrator: TaskOrchestrator, id: String = "task-1") {
+        orchestrator.create(id, "device.report")
+        orchestrator.beginValidation(id)
+        orchestrator.applyDecision(id, ExecutionDecision.EXECUTE)
+    }
+
+    @Test fun dispatchIsNotReportedAsTaskSuccess() {
+        val orchestrator = TaskOrchestrator()
+        newRunningTask(orchestrator)
+        val dispatched = orchestrator.recordDispatched("task-1")
+        assertEquals(TaskState.VERIFYING, dispatched.state)
+        assertEquals(TaskExecutionOutcome.DISPATCHED, dispatched.outcome)
+        assertTrue(dispatched.state != TaskState.SUCCEEDED)
+    }
+
+    @Test fun onlyVerifiedOutcomeCanSucceed() {
+        val orchestrator = TaskOrchestrator()
+        newRunningTask(orchestrator)
+        orchestrator.recordDispatched("task-1")
+        val completed = orchestrator.recordVerification(
+            "task-1", TaskVerificationResult.VERIFIED
+        )
+        assertEquals(TaskState.SUCCEEDED, completed.state)
+        assertEquals(TaskExecutionOutcome.VERIFIED, completed.outcome)
+    }
+
+    @Test fun failureAndUserHandoffRemainDistinct() {
+        val failed = TaskOrchestrator()
+        newRunningTask(failed)
+        failed.recordDispatched("task-1")
+        assertEquals(TaskExecutionOutcome.FAILED,
+            failed.recordVerification("task-1", TaskVerificationResult.FAILED).outcome)
+
+        val handoff = TaskOrchestrator()
+        newRunningTask(handoff)
+        handoff.recordDispatched("task-1")
+        val waiting = handoff.recordVerification(
+            "task-1", TaskVerificationResult.USER_ACTION_REQUIRED
+        )
+        assertEquals(TaskState.AWAITING_USER, waiting.state)
+        assertEquals(TaskExecutionOutcome.AWAITING_USER, waiting.outcome)
+    }
+
+    @Test fun approvalAndHandoffMustRevalidateBeforeExecution() {
+        val orchestrator = TaskOrchestrator()
+        orchestrator.create("task-1", "app.launch")
+        orchestrator.beginValidation("task-1")
+        orchestrator.applyDecision("task-1", ExecutionDecision.REQUEST_CONFIRMATION)
+        assertEquals(TaskState.AWAITING_APPROVAL, orchestrator.get("task-1")?.state)
+        assertThrows(IllegalArgumentException::class.java) {
+            orchestrator.recordDispatched("task-1")
+        }
+        orchestrator.approveAndRevalidate("task-1")
+        orchestrator.applyDecision("task-1", ExecutionDecision.EXECUTE)
+        orchestrator.recordDispatched("task-1")
+        orchestrator.recordVerification("task-1", TaskVerificationResult.USER_ACTION_REQUIRED)
+        orchestrator.resumeAfterUserHandoff("task-1")
+        assertEquals(TaskState.VALIDATING, orchestrator.get("task-1")?.state)
+        assertThrows(IllegalArgumentException::class.java) {
+            orchestrator.recordDispatched("task-1")
+        }
+    }
+
+    @Test fun blockedTaskCannotDispatchAndTaskIdsCannotBeReused() {
+        val orchestrator = TaskOrchestrator()
+        orchestrator.create("task-1", "system.logcat.capture")
+        assertThrows(IllegalArgumentException::class.java) {
+            orchestrator.create("task-1", "root.status")
+        }
+        orchestrator.beginValidation("task-1")
+        val blocked = orchestrator.applyDecision("task-1", ExecutionDecision.BLOCK_PERMISSION)
+        assertEquals(TaskState.BLOCKED, blocked.state)
+        assertThrows(IllegalArgumentException::class.java) {
+            orchestrator.recordDispatched("task-1")
+        }
+    }
+
+    @Test fun cancellationAndUnknownTaskAreHandledSafely() {
+        val orchestrator = TaskOrchestrator()
+        orchestrator.create("task-1", "root.status")
+        assertEquals(TaskState.CANCELLED, orchestrator.cancel("task-1").state)
+        assertThrows(IllegalArgumentException::class.java) {
+            orchestrator.beginValidation("missing")
+        }
+    }
+}
