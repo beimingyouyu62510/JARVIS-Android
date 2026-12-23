@@ -50,5 +50,11 @@ class RootAccessProbeTest {
                 RootCommandResult.Failed("IOException", "permission denied"), 123L
             ).status
         )
+        assertEquals(
+            RootProbeStatus.CANCELLED,
+            RootAccessProbeClassifier.classify(
+                RootCommandResult.Cancelled("partial"), 123L
+            ).status
+        )
     }
 }
