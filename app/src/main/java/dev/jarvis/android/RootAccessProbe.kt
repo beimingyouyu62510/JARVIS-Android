@@ -11,7 +11,8 @@ enum class RootProbeStatus {
     NOT_ROOT,
     UNAVAILABLE,
     TIMED_OUT,
-    INTERRUPTED
+    INTERRUPTED,
+    CANCELLED
 }
 
 internal data class RootAccessProbeResult(
@@ -64,6 +65,8 @@ internal object RootAccessProbeClassifier {
                 RootAccessProbeResult(RootProbeStatus.TIMED_OUT, checkedAtMillis, "su preflight timed out")
             is RootCommandResult.Interrupted ->
                 RootAccessProbeResult(RootProbeStatus.INTERRUPTED, checkedAtMillis, "su preflight interrupted")
+            is RootCommandResult.Cancelled ->
+                RootAccessProbeResult(RootProbeStatus.CANCELLED, checkedAtMillis, "su preflight cancelled")
             is RootCommandResult.Failed ->
                 RootAccessProbeResult(
                     RootProbeStatus.UNAVAILABLE,
