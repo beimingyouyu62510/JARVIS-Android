@@ -56,7 +56,6 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
             ExecutionDecision.BLOCK_DESTRUCTIVE -> TaskState.BLOCKED
         }
         val updated = updateState(taskId, next, decision)
-        pruneTerminalTasks()
         return updated
     }
 
@@ -97,7 +96,6 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
         val updated = updateState(taskId, nextState)
         val completed = updated.copy(outcome = outcome)
         tasks[taskId] = completed
-        pruneTerminalTasks()
         return completed
     }
 
@@ -110,13 +108,12 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
         val updated = updateState(taskId, TaskState.FAILED)
         val failed = updated.copy(outcome = TaskExecutionOutcome.FAILED)
         tasks[taskId] = failed
-        pruneTerminalTasks()
         return failed
     }
 
     @Synchronized
     fun cancel(taskId: String): ManagedTask =
-        updateState(taskId, TaskState.CANCELLED).also { pruneTerminalTasks() }
+        updateState(taskId, TaskState.CANCELLED)
 
     private fun updateState(
         taskId: String,
@@ -142,11 +139,6 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
                 )
             tasks.remove(oldestTerminalId)
         }
-    }
-
-    private fun pruneTerminalTasks() {
-        // Terminal records are evicted only when a later task needs capacity.
-        // This preserves recent history without ever removing active work.
     }
 
     private fun requireTask(taskId: String): ManagedTask =
