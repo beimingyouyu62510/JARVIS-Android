@@ -103,17 +103,27 @@ class TaskOrchestratorTest {
         assertEquals(TaskState.BLOCKED, orchestrator.get("task-3")?.state)
     }
 
-    @Test fun activeTasksAreNeverEvictedToMeetHistoryLimit() {
+    @Test fun activeTasksAreNeverEvictedAndCapacityRejectsNewWork() {
         val orchestrator = TaskOrchestrator(maxRetainedTasks = 1)
         newRunningTask(orchestrator, "active-1")
-        newRunningTask(orchestrator, "active-2")
+        assertThrows(IllegalStateException::class.java) {
+            orchestrator.create("active-2", "device.report")
+        }
         assertEquals(TaskState.RUNNING, orchestrator.get("active-1")?.state)
-        assertEquals(TaskState.RUNNING, orchestrator.get("active-2")?.state)
-
-        orchestrator.recordExecutionFailure("active-2")
-        assertEquals(TaskState.RUNNING, orchestrator.get("active-1")?.state)
-        // The terminal entry is eligible for eviction; the still-running task is not.
         assertEquals(null, orchestrator.get("active-2"))
+    }
+
+    @Test fun oldestTerminalTaskIsEvictedOnlyWhenNewCapacityIsNeeded() {
+        val orchestrator = TaskOrchestrator(maxRetainedTasks = 2)
+        listOf("task-1", "task-2").forEach { id ->
+            orchestrator.create(id, "device.report")
+            orchestrator.beginValidation(id)
+            orchestrator.applyDecision(id, ExecutionDecision.BLOCK_PERMISSION)
+        }
+        orchestrator.create("task-3", "device.report")
+        assertEquals(null, orchestrator.get("task-1"))
+        assertEquals(TaskState.BLOCKED, orchestrator.get("task-2")?.state)
+        assertEquals(TaskState.PROPOSED, orchestrator.get("task-3")?.state)
     }
 
     @Test fun taskHistoryLimitMustBePositive() {

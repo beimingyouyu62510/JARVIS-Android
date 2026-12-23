@@ -31,6 +31,7 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
         require(taskId.isNotBlank()) { "Task ID must not be blank" }
         require(capabilityId.isNotBlank()) { "Capability ID must not be blank" }
         require(taskId !in tasks) { "Task ID already exists" }
+        makeRoomForTask()
         return ManagedTask(taskId, capabilityId).also { tasks[taskId] = it }
     }
 
@@ -132,13 +133,20 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
      * Retains a bounded history of terminal tasks while never evicting work that
      * may still need verification, user input, recovery, or cancellation.
      */
-    private fun pruneTerminalTasks() {
-        while (tasks.size > maxRetainedTasks) {
+    private fun makeRoomForTask() {
+        while (tasks.size >= maxRetainedTasks) {
             val oldestTerminalId = tasks.entries
                 .firstOrNull { it.value.state in terminalStates }
-                ?.key ?: return
+                ?.key ?: throw IllegalStateException(
+                    "Task capacity reached; active tasks cannot be evicted"
+                )
             tasks.remove(oldestTerminalId)
         }
+    }
+
+    private fun pruneTerminalTasks() {
+        // Terminal records are evicted only when a later task needs capacity.
+        // This preserves recent history without ever removing active work.
     }
 
     private fun requireTask(taskId: String): ManagedTask =
