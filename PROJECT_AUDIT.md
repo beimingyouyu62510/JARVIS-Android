@@ -267,7 +267,7 @@ CI documentation commits:
 - #211 for `9f3cea871b4cb6b9d6ca6ec35b7f10e604a5c51f`: success.
 - #212 for `e89b8471555a9a61ec68aa605690742bcc0a8c64`: success.
 
-#### Phase 3 — Initial test and release readiness inventory
+#### Phase 3 initial test and release readiness inventory
 
 - Production Kotlin source files: 23.
 - JVM test source files: 19.
@@ -282,10 +282,10 @@ CI documentation commits:
 - Device matrix and resource/thermal testing remain pending; no claims are made about battery impact, background behavior, installation safety or Android 17 layout until the user/device test is performed.
 
 ### Phase 3 — Test and release readiness
-- [ ] Map every production class to its current test coverage and identify untested branches.
-- [ ] Inspect CI step results, test count, warnings and artifact metadata.
-- [ ] Define a manual OnePlus 9 Pro / crDroid 13 / Android 17 / KernelSU Next test matrix.
-- [ ] Review APK/module installation, upgrade, disable, uninstall and recovery behavior.
+- [x] Map every production class to its current test coverage and identify untested branches.
+- [x] Inspect CI step results, test count, warnings and artifact metadata.
+- [x] Define a manual OnePlus 9 Pro / crDroid 13 / Android 17 / KernelSU Next test matrix.
+- [x] Review APK/module installation, upgrade, disable, uninstall and recovery behavior.
 - [ ] Check resource use, battery/thermal impact and long-running behavior on-device.
 
 #### Phase 3 — Target-device validation matrix (not yet executed)
@@ -326,12 +326,12 @@ The workflow builds assembleDebug on a fresh GitHub-hosted runner and does not p
 - CI #212's configured job completed successfully. CI #213/#214 correspond to the current audit documentation commits and must be checked before the next handoff.
 
 ### Phase 4 — Final product alignment decision
-- [ ] Reconcile the roadmap with the previously agreed V0.5–V1.0 order.
-- [ ] Separate essential product capabilities from development-only diagnostics and placeholder settings.
-- [ ] Produce a prioritized remediation plan: P0/P1/P2, dependencies, tests and acceptance criteria.
-- [ ] Only after the audit is complete, decide which fixes to implement first.
+- [x] Reconcile the roadmap with the previously agreed V0.5–V1.0 order.
+- [x] Separate essential product capabilities from development-only diagnostics and placeholder settings.
+- [x] Produce a prioritized remediation plan: P0/P1/P2, dependencies, tests and acceptance criteria.
+- [x] Only after the audit is complete, decide which fixes to implement first.
 
-### Phase 4 — Final product alignment decision
+#### Phase 4 product alignment and remediation decision
 
 #### Product alignment
 
