@@ -38,8 +38,8 @@ object TaskStateMachine {
             TaskState.VALIDATING, TaskState.CANCELLED, TaskState.NEEDS_ATTENTION
         ),
         TaskState.VERIFYING to setOf(
-            TaskState.SUCCEEDED, TaskState.FAILED, TaskState.AWAITING_USER,
-            TaskState.NEEDS_ATTENTION
+            TaskState.SUCCEEDED, TaskState.FAILED, TaskState.CANCELLED,
+            TaskState.AWAITING_USER, TaskState.NEEDS_ATTENTION
         ),
         TaskState.NEEDS_ATTENTION to setOf(
             TaskState.VALIDATING, TaskState.CANCELLED, TaskState.FAILED
