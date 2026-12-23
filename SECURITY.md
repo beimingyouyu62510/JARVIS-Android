@@ -1,0 +1,28 @@
+# Security and Privacy Model
+
+## Current implementation
+
+The app is an early diagnostic prototype with a platform-independent task policy foundation. It does not yet perform autonomous App actions, expose a general shell, run Accessibility automation, or store persistent learned skills.
+
+## Required controls for the future agent
+
+- **Untrusted plans:** model output, OCR, webpages, notifications and app content are data, never authority.
+- **Typed capability allowlist:** each action declares schema, risk, required permission, timeout, data access and verification.
+- **Least privilege:** use supported app integrations/Android APIs first, Accessibility only for appropriate UI actions, and narrowly scoped Root only when needed.
+- **Uncertainty handoff:** pause and ask the user rather than guessing when confidence is insufficient.
+- **Explicit approval:** state-changing and sensitive actions require a human-readable confirmation; destructive actions stay disabled by default.
+- **Task continuity:** user takeover must resume only after revalidating the current screen and task state.
+- **No credential learning:** passwords, OTPs, payment credentials, session tokens and sensitive form contents must never become reusable experience.
+- **Experience provenance:** learned steps record app identity/version, validation evidence and confidence; memory never grants permissions.
+- **Verification:** confirm the resulting state rather than trusting a click or exit code.
+- **Cancellation and idempotency:** prevent duplicate orders/actions and stop supported work safely.
+- **Local-first data:** raw traces are bounded; persistent experience is distilled, inspectable, editable, exportable and deletable.
+- **Cloud boundary:** send only the minimum user-authorized task context; never Root credentials or unrestricted device telemetry.
+
+## Threats to test
+
+Prompt injection through app content, webpages, notifications, files and OCR; malformed plans; stale app selectors; revoked permissions; duplicate purchases; partial execution; user handoff races; app updates; process death; reboot; low-memory termination; Root/module conflicts; accidental secret retention; and cloud data leakage.
+
+## Release rule
+
+A green CI build proves automated checks passed, not safe autonomous behavior or target-device compatibility. No autonomous state-changing feature should ship before permission checks, explicit consent, bounded execution, cancellation, idempotency, verification, recovery and privacy tests exist.

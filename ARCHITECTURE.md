@@ -1,0 +1,79 @@
+# JARVIS Android Architecture
+
+## Product contract
+
+The user expresses an outcome in natural language. JARVIS interprets the goal, selects an appropriate app or device capability, plans and executes steps, verifies the result, and asks the user to take over when confidence or permission is insufficient.
+
+The user should not have to configure automation graphs, understand Root commands, or manage skill internals. Complexity belongs inside the system.
+
+## Core layers
+
+- **Conversation and orchestrator:** local/cloud model abstraction; converts user intent into a proposed typed task. Model output is untrusted data.
+- **Task planner:** creates a resumable sequence of typed steps with preconditions, expected outcomes, deadlines and retry limits.
+- **Capability and app registry:** discovers installed apps and declared capabilities; stores package/version compatibility and supported invocation routes.
+- **Execution broker:** checks capability availability, current permissions, risk and confidence immediately before every action.
+- **Platform adapters:** official APIs and app links first; Android Intents next; Accessibility for appropriate UI interaction; narrowly scoped Root only when needed.
+- **Verifier:** checks resulting app/device state. A click or process exit code is not proof of task completion.
+- **Human handoff:** pauses the current task with a clear explanation, lets the user operate the app, observes only the minimum necessary state change, then resumes the same task.
+- **Experience service:** stores compact, privacy-safe and version-aware reusable skill metadata. It never grants permissions.
+- **Resource manager:** loads models and skills on demand, releases idle resources and adapts to battery, thermal and memory pressure.
+- **Audit and diagnostics:** bounded operational events, separate from conversation and reusable memory.
+
+## Task lifecycle
+
+PROPOSED → VALIDATING → AWAITING_APPROVAL → RUNNING → VERIFYING → SUCCEEDED
+
+Alternative states include AWAITING_USER, FAILED, CANCELLED, NEEDS_ATTENTION and BLOCKED.
+
+A task paused for user takeover must preserve its step, inputs, app identity and safe continuation context. It may resume only after the handoff is resolved and the current state is revalidated. Terminal states cannot silently restart.
+
+## Execution policy
+
+- Unsupported capability: block and explain.
+- Missing permission: block and explain how the user can grant it.
+- Low confidence: pause and request user takeover; do not guess.
+- Read-only action with sufficient confidence: may execute automatically.
+- Reversible or sensitive state change: require explicit approval according to risk.
+- Destructive/security-critical action: disabled by default.
+- Every operation has a typed schema, timeout, bounded output, idempotency behavior and verification rule.
+- Never pass model-generated text, OCR, notifications, webpages or file contents directly to a shell.
+
+The initial platform-independent implementation is in TaskExecutionCore.kt. It currently defines lifecycle transition rules, execution decisions and experience confidence metadata. It is a policy foundation, not a complete runtime or persistent database.
+
+## Experience lifecycle and storage policy
+
+Experience is not a transcript archive.
+
+1. Keep bounded raw diagnostic/operation events only as long as needed for debugging.
+2. Distill successful, repeatable behavior into compact skill metadata and reusable steps.
+3. Track app package, app version, validation time, success/failure evidence and confidence.
+4. Revalidate after app version changes or unexpected UI changes.
+5. Lower confidence after failures; do not reuse stale or weak experience automatically.
+6. Merge duplicates and retire obsolete entries without deleting rare but useful skills solely due to inactivity.
+7. Keep secrets, passwords, one-time codes, payment data and unnecessary screenshots out of long-term experience.
+8. Provide user inspection, correction, export and deletion controls when persistent memory is implemented.
+
+SQLite is the planned local store; semantic/vector retrieval is optional and should be added only if ordinary indexed retrieval is insufficient.
+
+## App automation strategy
+
+Prefer stable supported integrations over screen automation. UI automation must use semantic selectors and observed state, not fixed coordinates as the primary strategy. Vision may be a fallback when accessibility structure is unavailable. After every meaningful action, re-observe and verify. App updates invalidate or trigger revalidation of affected skill routes.
+
+Android background execution, package visibility, protected windows, authentication, anti-bot controls and payment security can prevent full automation. Root does not remove every platform or app-level restriction.
+
+## Resource policy
+
+- Keep only the small interaction/runtime core resident.
+- Load task-specific skills and models on demand.
+- Prefer cloud inference for complex reasoning when configured and permitted; preserve useful offline deterministic capabilities.
+- Stop temporary audio capture and release model/runtime resources after a task.
+- Reduce nonessential work under low battery, thermal pressure or memory pressure.
+- Never run periodic model reasoning merely to appear active.
+
+## Current implementation status
+
+The app currently has a diagnostic UI, local settings/logging, battery formatting, deterministic local intent planning, a platform-neutral command dispatcher, and basic launch adapters for Android Settings and uniquely matched installed apps. Device/battery reports and Root/KernelSU module checks are available as read-only diagnostics. The app does **not** yet include an AI provider, speech pipeline, broad app discovery registry, Accessibility service, cross-app task executor, user handoff UI, persistent experience database or automatic skill learning.
+
+## Root privilege boundary
+
+Root operations must use a fixed typed allowlist, validated arguments, least privilege, timeout, cancellation, audit and read-back verification. The optional KernelSU module marker is not an app-to-module IPC bridge and is not proof of Root authorization.

@@ -1,0 +1,90 @@
+name: Android CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Validate shell scripts
+        run: |
+          set -euo pipefail
+          for script in ksu-module/*.sh; do
+            sh -n "$script"
+          done
+
+      - name: Validate KernelSU module metadata and ZIP layout
+        run: |
+          set -euo pipefail
+          test -s ksu-module/module.prop
+          grep -q '^id=jarvis_android$' ksu-module/module.prop
+          grep -q '^versionCode=2$' ksu-module/module.prop
+          mkdir -p dist/ksu
+          cd ksu-module
+          zip -q -r ../dist/ksu/JARVIS-KSU-V0.1.1.zip module.prop service.sh action.sh uninstall.sh
+          cd ..
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import PurePosixPath
+
+          archive = "dist/ksu/JARVIS-KSU-V0.1.1.zip"
+          required = {"module.prop", "service.sh", "action.sh", "uninstall.sh"}
+          with zipfile.ZipFile(archive) as z:
+              names = set(z.namelist())
+              missing = required - names
+              assert not missing, f"Missing module files: {sorted(missing)}"
+              assert names == required, f"Unexpected ZIP entries: {sorted(names - required)}"
+              assert all(PurePosixPath(name).name == name for name in names), "Files must be at ZIP root"
+              assert z.testzip() is None, "ZIP CRC validation failed"
+              metadata = z.read("module.prop").decode("utf-8")
+              assert "id=jarvis_android" in metadata
+          print("KernelSU module ZIP structure OK")
+          PY
+
+      - name: Run Android Lint, unit tests and debug build
+        run: gradle --no-daemon lintDebug testDebugUnitTest assembleDebug
+
+      # Keep installable outputs separate. The module artifact must contain
+      # module.prop at the ZIP root so KernelSU can install it directly.
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-android-apk-v0.4.0
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload KernelSU installable module
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-ksu-module-v0.1.1
+          path: dist/ksu/JARVIS-KSU-V0.1.1.zip
+          if-no-files-found: error
+          retention-days: 14
