@@ -340,7 +340,7 @@ class MainActivity : Activity() {
             LocalTaskAction.UNKNOWN -> {
                 addChatMessage(false, SettingsStore.text(
                     "我还不能可靠地执行这条指令。目前可执行：打开系统设置、打开电池设置、查看设备/电池报告、检查 Root、查看 KernelSU 模块。暂时不会猜测或执行不认识的操作。",
-                    "I can't safely execute that request yet. Supported commands: open Android Settings, open battery settings, show the device/battery report, check Root, or list KernelSU modules. I won't guess or execute unknown actions."
+                    "I can't safely execute that request yet. Supported commands: open Android Settings or an installed app by its exact launcher name, open battery settings, show the device/battery report, check Root, or list KernelSU modules. I won't guess or execute unknown actions."
                 ))
                 AppLogger.warn("task_not_supported", "Local planner did not match a supported action")
                 showHome()
