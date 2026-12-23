@@ -25,11 +25,6 @@ internal class TaskLifecycleCoordinator(
     fun beginAuthorizedExecution(taskId: String): ManagedTask =
         orchestrator.applyDecision(taskId, ExecutionDecision.EXECUTE)
 
-    /** Compatibility helper for existing call sites not yet migrated to the broker. */
-    fun start(capabilityId: String): ManagedTask {
-        val pending = createForAuthorization(capabilityId)
-        return beginAuthorizedExecution(pending.taskId)
-    }
 
     fun cancel(taskId: String): ManagedTask = orchestrator.cancel(taskId)
 
