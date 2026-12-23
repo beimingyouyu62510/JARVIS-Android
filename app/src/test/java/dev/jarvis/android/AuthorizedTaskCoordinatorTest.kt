@@ -49,6 +49,24 @@ class AuthorizedTaskCoordinatorTest {
         assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
     }
 
+    @Test fun nonValidatingTaskCannotBeAuthorizedAgain() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("android.settings.open")
+        lifecycle.cancel(pending.taskId)
+
+        val result = coordinator.authorizeExisting(
+            pending.taskId,
+            command("android.settings.open"),
+            requestEvidence = null,
+            confirmationEvidence = null,
+            consumeEvidence = null,
+            approveSensitiveAction = false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("TASK_NOT_VALIDATING", result.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+    }
+
     @Test fun rootPreflightFailureCancelsTaskBeforeDispatch() {
         val (lifecycle, coordinator) = setup()
         val pending = lifecycle.createForAuthorization("root.status")
