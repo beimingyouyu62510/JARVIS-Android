@@ -4,8 +4,6 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.UUID
 
-enum class RootAccessState { UNKNOWN, GRANTED, DENIED }
-
 data class AuthorizationRequest(
     val taskId: String,
     val stepId: String,
@@ -66,7 +64,7 @@ internal class ExecutionAuthorizationBroker(
     @Synchronized
     fun requestAuthorization(
         request: AuthorizationRequest,
-        rootAccess: RootAccessState
+        rootEvidence: RootAccessProbeResult?
     ): AuthorizationResult {
         pruneExpiredEntries()
         if (request.taskId.isBlank() || request.stepId.isBlank()) {
@@ -85,7 +83,7 @@ internal class ExecutionAuthorizationBroker(
         }
 
         val definition = accepted.definition
-        if (definition.requiresRoot && rootAccess != RootAccessState.GRANTED) {
+        if (definition.requiresRoot && !hasFreshRootEvidence(rootEvidence)) {
             return AuthorizationResult.RootPermissionRequired
         }
         val digest = digestArguments(accepted.arguments)
@@ -111,7 +109,7 @@ internal class ExecutionAuthorizationBroker(
     fun confirm(
         challengeId: String,
         approved: Boolean,
-        rootAccess: RootAccessState
+        rootEvidence: RootAccessProbeResult?
     ): AuthorizationResult {
         val challenge = pending.remove(challengeId)
             ?: return AuthorizationResult.Denied(AuthorizationResult.Reason.CONTEXT_MISMATCH)
@@ -121,7 +119,7 @@ internal class ExecutionAuthorizationBroker(
         if (!approved) {
             return AuthorizationResult.Denied(AuthorizationResult.Reason.USER_DECLINED)
         }
-        if (challenge.requiresRoot && rootAccess != RootAccessState.GRANTED) {
+        if (challenge.requiresRoot && !hasFreshRootEvidence(rootEvidence)) {
             return AuthorizationResult.RootPermissionRequired
         }
         val accepted = validateCapability(
@@ -145,7 +143,7 @@ internal class ExecutionAuthorizationBroker(
     fun consume(
         grantId: String,
         request: AuthorizationRequest,
-        rootAccess: RootAccessState
+        rootEvidence: RootAccessProbeResult?
     ): AuthorizationResult {
         if (grantId in consumed) {
             return AuthorizationResult.Denied(AuthorizationResult.Reason.REPLAYED)
@@ -174,7 +172,7 @@ internal class ExecutionAuthorizationBroker(
         ) {
             return AuthorizationResult.Denied(AuthorizationResult.Reason.CONTEXT_MISMATCH)
         }
-        if (grant.requiresRoot && rootAccess != RootAccessState.GRANTED) {
+        if (grant.requiresRoot && !hasFreshRootEvidence(rootEvidence)) {
             return AuthorizationResult.RootPermissionRequired
         }
         issued.remove(grantId)
@@ -210,6 +208,12 @@ internal class ExecutionAuthorizationBroker(
         issued.entries.removeAll { now >= it.value.expiresAtMillis }
     }
 
+    private fun hasFreshRootEvidence(evidence: RootAccessProbeResult?): Boolean {
+        if (evidence?.status != RootProbeStatus.AVAILABLE) return false
+        val now = nowMillis()
+        return evidence.checkedAtMillis <= now && now - evidence.checkedAtMillis <= ROOT_EVIDENCE_TTL_MILLIS
+    }
+
     private fun safeExpiry(now: Long, ttl: Long): Long =
         if (now > Long.MAX_VALUE - ttl) Long.MAX_VALUE else now + ttl
 
@@ -231,5 +235,6 @@ internal class ExecutionAuthorizationBroker(
         const val MAX_REPLAY_MARKERS = 512
         const val MAX_PENDING_CHALLENGES = 128
         const val MAX_ISSUED_GRANTS = 256
+        const val ROOT_EVIDENCE_TTL_MILLIS = 5_000L
     }
 }
