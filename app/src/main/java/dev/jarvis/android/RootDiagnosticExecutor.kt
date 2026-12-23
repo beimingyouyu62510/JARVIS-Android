@@ -98,7 +98,7 @@ internal object RootCommandExecutor {
     ): RootCommandResult {
         var process: Process? = null
         return try {
-            if (isCancellationRequested()) return RootCommandResult.Interrupted()
+            if (isCancellationRequested()) return RootCommandResult.Cancelled()
             val runningProcess = ProcessBuilder("su", "-c", script)
                 .redirectErrorStream(true)
                 .start()
