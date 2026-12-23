@@ -15,7 +15,7 @@ The app is an early diagnostic prototype with a platform-independent task policy
 - **No credential learning:** passwords, OTPs, payment credentials, session tokens and sensitive form contents must never become reusable experience.
 - **Experience provenance:** learned steps record app identity/version, validation evidence and confidence; memory never grants permissions.
 - **Verification:** confirm the resulting state rather than trusting a click or exit code.
-- **Cancellation and idempotency:** prevent duplicate orders/actions and stop supported work safely. The current Root diagnostic path supports cancellation during preflight and active process execution; cancellation is rechecked before dispatch and is recorded as a distinct terminal outcome. This does not yet provide process-death recovery or universal cancellation for future platform actions.
+- **Cancellation and idempotency:** prevent duplicate orders/actions and stop supported work safely. The current Root diagnostic path supports cancellation during preflight and active process execution; cancellation is rechecked before dispatch and is recorded as a distinct terminal outcome. The pure-Kotlin process-death recovery policy now classifies stale tasks conservatively, but durable snapshot persistence and startup restoration are not yet implemented. Recovery never persists grants/challenges or replays Root commands. Universal cancellation for future platform actions is also not yet implemented.
 - **Local-first data:** raw traces are bounded; persistent experience is distilled, inspectable, editable, exportable and deletable.
 - **Cloud boundary:** send only the minimum user-authorized task context; never Root credentials or unrestricted device telemetry.
 
