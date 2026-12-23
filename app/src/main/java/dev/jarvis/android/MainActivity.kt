@@ -175,7 +175,7 @@ class MainActivity : Activity() {
         }
         if (chatMessages.isEmpty()) {
             addChatBubble(conversation, false, SettingsStore.text(
-                "你好，我是 JARVIS。你可以直接告诉我想做什么。\n\n目前我可以打开系统设置、读取设备与电池信息、检查 Root 和 KernelSU 模块。更多能力正在构建中。",
+                "你好，我是 JARVIS。你可以直接告诉我想做什么。\n\n目前我可以打开系统设置和已安装应用、读取设备与电池信息、检查 Root 和 KernelSU 模块。更多能力正在构建中。",
                 "Hello, I'm JARVIS. Tell me what you'd like to do.\n\nI can currently open Android Settings, read device and battery information, and inspect Root and KernelSU modules. More capabilities are being built."
             ))
         } else {
