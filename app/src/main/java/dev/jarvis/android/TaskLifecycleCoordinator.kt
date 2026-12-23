@@ -31,6 +31,8 @@ internal class TaskLifecycleCoordinator(
         return beginAuthorizedExecution(pending.taskId)
     }
 
+    fun cancel(taskId: String): ManagedTask = orchestrator.cancel(taskId)
+
     fun recordDispatched(taskId: String): ManagedTask = orchestrator.recordDispatched(taskId)
 
     fun recordVerification(taskId: String, result: TaskVerificationResult): ManagedTask =
