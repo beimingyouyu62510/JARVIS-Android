@@ -37,7 +37,7 @@ class AuthorizedTaskCoordinatorTest {
         val (lifecycle, coordinator) = setup()
         val pending = lifecycle.createForAuthorization("app.launch")
         val result = coordinator.authorizeExisting(
-            pending,
+            pending.taskId,
             command("android.settings.open"),
             requestEvidence = null,
             confirmationEvidence = null,
@@ -53,7 +53,7 @@ class AuthorizedTaskCoordinatorTest {
         val (lifecycle, coordinator) = setup()
         val pending = lifecycle.createForAuthorization("root.status")
         val result = coordinator.authorizeExisting(
-            pending,
+            pending.taskId,
             command("root.status"),
             requestEvidence = root(status = RootProbeStatus.NOT_ROOT),
             confirmationEvidence = null,
@@ -70,7 +70,7 @@ class AuthorizedTaskCoordinatorTest {
         val pending = lifecycle.createForAuthorization("system.logcat.capture")
         val cmd = command("system.logcat.capture")
         val result = coordinator.authorizeExisting(
-            pending, cmd, root(), root(), root(), false
+            pending.taskId, cmd, root(), root(), root(), false
         ) as AuthorizedTaskStartResult.Rejected
         assertEquals("EXPLICIT_CONFIRMATION_REQUIRED", result.reason)
         assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
@@ -80,7 +80,7 @@ class AuthorizedTaskCoordinatorTest {
         val (lifecycle, coordinator) = setup()
         val pending = lifecycle.createForAuthorization("root.status")
         val result = coordinator.authorizeExisting(
-            pending,
+            pending.taskId,
             command("root.status"),
             requestEvidence = root(),
             confirmationEvidence = null,
@@ -96,7 +96,7 @@ class AuthorizedTaskCoordinatorTest {
         val (lifecycle, coordinator) = setup()
         val pending = lifecycle.createForAuthorization("system.logcat.capture")
         val result = coordinator.authorizeExisting(
-            pending,
+            pending.taskId,
             command("system.logcat.capture"),
             requestEvidence = root(),
             confirmationEvidence = root(),

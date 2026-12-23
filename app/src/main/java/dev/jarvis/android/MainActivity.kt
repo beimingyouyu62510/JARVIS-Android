@@ -648,7 +648,7 @@ class MainActivity : Activity() {
                 // Re-probe immediately before consuming the one-shot grant.
                 val consumeEvidence = probe.probe()
                 when (val authorization = authorizedTaskCoordinator.authorizeExisting(
-                    task = managedTask,
+                    taskId = managedTask.taskId,
                     command = command,
                     requestEvidence = requestEvidence,
                     confirmationEvidence = confirmationEvidence,
