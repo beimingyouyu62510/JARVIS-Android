@@ -43,7 +43,8 @@ class LocalTaskPlannerTest {
 
     @Test fun invalidAppLaunchRequestsStayUnknown() {
         assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("打开").action)
-        assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("打开系统设置").action)
+        // System settings is a supported system action, not an app-launch target.
+        assertEquals(LocalTaskAction.OPEN_SETTINGS, LocalTaskPlanner.plan("打开系统设置").action)
     }
 
     @Test fun emptyAndUnrelatedCommandsStayUnknown() {
