@@ -199,4 +199,28 @@ class ExecutionAuthorizationBrokerTest {
         assertTrue(broker.confirm(challengeId, true, root()) is AuthorizationResult.Granted)
     }
 
+    private fun rootSensitiveValidator(request: CapabilityRequest): CapabilityValidation {
+        val definition = CapabilityDefinition(
+            id = "test.root.sensitive",
+            route = CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC,
+            risk = CapabilityRisk.SENSITIVE_ACTION,
+            requiresRoot = true
+        )
+        return if (request.capabilityId == definition.id && request.arguments.isEmpty()) {
+            CapabilityValidation.Accepted(definition, emptyMap())
+        } else CapabilityValidation.Rejected(CapabilityValidation.Reason.UNKNOWN_CAPABILITY)
+    }
+
+    @Test fun failedRootPreflightDoesNotConsumeSensitiveChallenge() {
+        val broker = broker(validator = ::rootSensitiveValidator)
+        val req = request(capability = "test.root.sensitive")
+        val challenge = (broker.requestAuthorization(req, root())
+            as AuthorizationResult.RequiresUserConfirmation).challengeId
+
+        assertTrue(broker.confirm(challenge, true, root(RootProbeStatus.NOT_ROOT))
+            is AuthorizationResult.RootPermissionRequired)
+        assertTrue(broker.confirm(challenge, true, root())
+            is AuthorizationResult.Granted)
+    }
+
 }

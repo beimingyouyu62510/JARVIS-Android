@@ -112,14 +112,18 @@ internal class ExecutionAuthorizationBroker(
         approved: Boolean,
         rootEvidence: RootAccessProbeResult?
     ): AuthorizationResult {
-        val challenge = pending.remove(challengeId)
+        val challenge = pending[challengeId]
             ?: return AuthorizationResult.Denied(AuthorizationResult.Reason.CONTEXT_MISMATCH)
         if (nowMillis() >= challenge.expiresAtMillis) {
+            pending.remove(challengeId)
             return AuthorizationResult.Denied(AuthorizationResult.Reason.EXPIRED)
         }
         if (!approved) {
+            pending.remove(challengeId)
             return AuthorizationResult.Denied(AuthorizationResult.Reason.USER_DECLINED)
         }
+        // A failed or stale Root preflight must not silently consume the user's
+        // confirmation. Keep the challenge alive so the caller can retry with fresh evidence.
         if (challenge.requiresRoot && !hasFreshRootEvidence(rootEvidence)) {
             return AuthorizationResult.RootPermissionRequired
         }
@@ -133,8 +137,10 @@ internal class ExecutionAuthorizationBroker(
             accepted.definition.requiresRoot != challenge.requiresRoot ||
             digestArguments(accepted.arguments) != challenge.argumentsDigest
         ) {
+            pending.remove(challengeId)
             return AuthorizationResult.Denied(AuthorizationResult.Reason.CONTEXT_MISMATCH)
         }
+        pending.remove(challengeId)
         return issueGrant(
             challenge.request, challenge.argumentsDigest, challenge.risk, challenge.requiresRoot
         )
