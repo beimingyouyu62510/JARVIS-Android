@@ -34,6 +34,22 @@ class AuthorizedTaskCoordinatorTest {
         assertEquals("task-", result.task.taskId.substring(0, 5))
     }
 
+    @Test fun taskCapabilityMismatchIsRejectedAndCancelled() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("app.launch")
+        val result = coordinator.authorizeExisting(
+            pending,
+            command("android.settings.open"),
+            requestEvidence = null,
+            confirmationEvidence = null,
+            consumeEvidence = null,
+            approveSensitiveAction = false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("TASK_CAPABILITY_MISMATCH", result.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+    }
+
     @Test fun rootPreflightFailureCancelsTaskBeforeDispatch() {
         val (lifecycle, coordinator) = setup()
         val pending = lifecycle.createForAuthorization("root.status")

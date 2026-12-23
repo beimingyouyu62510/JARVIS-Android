@@ -47,6 +47,9 @@ internal class AuthorizedTaskCoordinator(
             capabilityId = command.definition.id,
             arguments = command.arguments
         )
+        if (task.capabilityId != command.definition.id) {
+            return reject(task.taskId, "TASK_CAPABILITY_MISMATCH")
+        }
         try {
             val requested = gate.request(command, context, requestEvidence)
             val grant = when (requested) {
