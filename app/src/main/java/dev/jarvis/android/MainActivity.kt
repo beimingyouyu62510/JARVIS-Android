@@ -243,6 +243,20 @@ class MainActivity : Activity() {
         }
         composer.addView(send, LinearLayout.LayoutParams(-2, dp(40)))
         content.addView(composer)
+        if (busy.get()) {
+            content.addView(space(8))
+            content.addView(actionButton(
+                SettingsStore.text("取消当前 Root 检测", "CANCEL ROOT DIAGNOSTIC")
+            ) {
+                val cancelled = RootCommandExecutor.cancelActive()
+                addChatMessage(false, if (cancelled) {
+                    SettingsStore.text("已发送取消请求，正在停止 Root 进程。", "Cancellation requested; stopping the Root process.")
+                } else {
+                    SettingsStore.text("当前尚无可取消的 Root 进程，请稍后重试。", "No active Root process can be cancelled yet. Please try again shortly.")
+                })
+                showHome()
+            })
+        }
         content.addView(space(18))
 
         val toolsCard = card().apply {
