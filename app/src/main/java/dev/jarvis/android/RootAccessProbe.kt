@@ -36,11 +36,7 @@ internal class SuRootAccessProbe(
 ) : RootAccessProbe {
     override fun probe(timeoutMillis: Long): RootAccessProbeResult {
         require(timeoutMillis > 0L)
-        val result = RootCommandExecutor.execute(
-            script = "id -u",
-            timeoutMillis = timeoutMillis,
-            maxOutputChars = 128
-        )
+        val result = RootCommandExecutor.executeRootPreflight(timeoutMillis)
         return RootAccessProbeClassifier.classify(result, nowMillis())
     }
 }

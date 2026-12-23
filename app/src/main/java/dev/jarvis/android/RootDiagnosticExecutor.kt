@@ -61,11 +61,25 @@ internal object RootDiagnosticScripts {
 
 /** Android's Root process boundary, isolated from the Activity/UI layer. */
 internal object RootCommandExecutor {
-    fun execute(
-        script: String,
+    fun executeDiagnostic(
+        capabilityId: String,
         timeoutMillis: Long = 20_000,
         maxOutputChars: Int = 14_000,
         onStarted: (() -> Unit)? = null
+    ): RootCommandResult {
+        val script = RootDiagnosticScripts.forCapability(capabilityId)
+            ?: return RootCommandResult.Failed("UnknownCapability", "No fixed Root script registered")
+        return executeFixedScript(script, timeoutMillis, maxOutputChars, onStarted)
+    }
+
+    fun executeRootPreflight(timeoutMillis: Long): RootCommandResult =
+        executeFixedScript("id -u", timeoutMillis, 128)
+
+    private fun executeFixedScript(
+        script: String,
+        timeoutMillis: Long,
+        maxOutputChars: Int,
+        onStarted: (() -> Unit)?
     ): RootCommandResult {
         var process: Process? = null
         return try {

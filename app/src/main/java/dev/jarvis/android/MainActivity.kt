@@ -613,8 +613,8 @@ class MainActivity : Activity() {
             val started = System.currentTimeMillis()
             val processStarted = AtomicBoolean(false)
             val rawResult = try {
-                RootCommandExecutor.execute(
-                    RootDiagnosticScripts.forCapability(capabilityId) ?: error("No script registered for capability"),
+                RootCommandExecutor.executeDiagnostic(
+                    capabilityId,
                     capability.timeoutMillis,
                     onStarted = {
                         processStarted.set(true)

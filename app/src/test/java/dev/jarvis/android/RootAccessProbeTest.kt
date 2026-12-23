@@ -14,7 +14,7 @@ class RootAccessProbeTest {
         assertEquals(
             RootProbeStatus.UNAVAILABLE,
             RootAccessProbeClassifier.classify(
-                RootCommandResult.Completed(0, "0\n", true), 123L
+                RootCommandResult.Completed(0, "0\\n", true), 123L
             ).status
         )
         assertEquals(
