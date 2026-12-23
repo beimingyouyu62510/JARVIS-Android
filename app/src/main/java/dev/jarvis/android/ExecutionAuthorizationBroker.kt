@@ -3,6 +3,7 @@ package dev.jarvis.android
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.UUID
+import android.os.SystemClock
 
 data class AuthorizationRequest(
     val taskId: String,
@@ -39,7 +40,7 @@ sealed class AuthorizationResult {
  * It does not replace Android permission checks or KernelSU's actual Root enforcement.
  */
 internal class ExecutionAuthorizationBroker(
-    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val nowMillis: () -> Long = SystemClock::elapsedRealtime,
     private val grantTtlMillis: Long = DEFAULT_GRANT_TTL_MILLIS,
     private val challengeTtlMillis: Long = DEFAULT_CHALLENGE_TTL_MILLIS,
     private val validateCapability: (CapabilityRequest) -> CapabilityValidation = CapabilityRegistry::validate

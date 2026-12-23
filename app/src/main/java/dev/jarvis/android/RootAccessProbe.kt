@@ -1,5 +1,7 @@
 package dev.jarvis.android
 
+import android.os.SystemClock
+
 /**
  * Root availability evidence produced by a real `su` preflight.
  * This is not a durable permission grant: KernelSU remains authoritative at execution time.
@@ -32,7 +34,7 @@ internal interface RootAccessProbe {
 
 /** Uses the same isolated process boundary as the fixed diagnostic executor. */
 internal class SuRootAccessProbe(
-    private val nowMillis: () -> Long = System::currentTimeMillis
+    private val nowMillis: () -> Long = SystemClock::elapsedRealtime
 ) : RootAccessProbe {
     override fun probe(timeoutMillis: Long): RootAccessProbeResult {
         require(timeoutMillis > 0L)
