@@ -1,9 +1,7 @@
 package dev.jarvis.android
 
-import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /** Fixed, code-owned read-only scripts. Never accepts caller-provided shell text. */
@@ -62,16 +60,10 @@ internal object RootDiagnosticScripts {
 
 /** Android's Root process boundary, isolated from the Activity/UI layer. */
 internal object RootCommandExecutor {
-    private val activeProcess = AtomicReference<Process?>(null)
-    private val cancellationRequested = AtomicBoolean(false)
+    private val invocationGate = RootInvocationGate()
 
-    /** Requests cancellation of the currently running Root diagnostic, if any. */
-    fun cancelActive(): Boolean {
-        val running = activeProcess.get() ?: return false
-        cancellationRequested.set(true)
-        running.destroy()
-        return true
-    }
+    /** Requests cancellation of the current Root operation, including the pre-start window. */
+    fun cancelActive(): Boolean = invocationGate.cancelActive()
 
     fun executeDiagnostic(
         capabilityId: String,
@@ -80,55 +72,104 @@ internal object RootCommandExecutor {
         onStarted: (() -> Unit)? = null,
         isCancellationRequested: () -> Boolean = { false }
     ): RootCommandResult {
-        cancellationRequested.set(false)
         val script = RootDiagnosticScripts.forCapability(capabilityId)
             ?: return RootCommandResult.Failed("UnknownCapability", "No fixed Root script registered")
-        return executeFixedScript(script, timeoutMillis, maxOutputChars, onStarted, isCancellationRequested)
+        return withInvocation { invocation ->
+            executeFixedScript(script, timeoutMillis, maxOutputChars, onStarted, isCancellationRequested, invocation)
+        }
     }
 
     fun executeRootPreflight(
         timeoutMillis: Long,
         isCancellationRequested: () -> Boolean = { false }
-    ): RootCommandResult =
-        executeFixedScript("id -u", timeoutMillis, 128, null, isCancellationRequested)
+    ): RootCommandResult = withInvocation { invocation ->
+        executeFixedScript("id -u", timeoutMillis, 128, null, isCancellationRequested, invocation)
+    }
+
+    private fun withInvocation(
+        block: (RootInvocationGate.Invocation) -> RootCommandResult
+    ): RootCommandResult {
+        val invocation = invocationGate.tryAcquire()
+            ?: return RootCommandResult.Failed("Busy", "Another Root operation is already active")
+        return try {
+            block(invocation)
+        } finally {
+            invocationGate.release(invocation)
+        }
+    }
 
     private fun executeFixedScript(
         script: String,
         timeoutMillis: Long,
         maxOutputChars: Int,
         onStarted: (() -> Unit)?,
-        isCancellationRequested: () -> Boolean = { false }
+        isCancellationRequested: () -> Boolean,
+        invocation: RootInvocationGate.Invocation
     ): RootCommandResult {
         var process: Process? = null
+        var reader: Thread? = null
+        val captured = StringBuilder()
+        val truncated = java.util.concurrent.atomic.AtomicBoolean(false)
+        val readerFailure = AtomicReference<Throwable?>(null)
+
+        fun output(): String = synchronized(captured) { captured.toString() }
+        fun stopProcess(running: Process) {
+            try {
+                running.destroy()
+                if (!running.waitFor(1, TimeUnit.SECONDS)) {
+                    running.destroyForcibly()
+                    running.waitFor(1, TimeUnit.SECONDS)
+                }
+            } catch (_: Exception) {
+                try { running.destroyForcibly() } catch (_: Exception) { }
+            }
+        }
+        fun closeReader(running: Process) {
+            try { running.inputStream.close() } catch (_: Exception) { }
+            reader?.let {
+                try { it.join(500) } catch (e: InterruptedException) { Thread.currentThread().interrupt() }
+            }
+        }
+
         return try {
-            if (isCancellationRequested()) return RootCommandResult.Cancelled()
+            if (invocation.isCancellationRequested() || isCancellationRequested()) {
+                return RootCommandResult.Cancelled()
+            }
             val runningProcess = ProcessBuilder("su", "-c", script)
                 .redirectErrorStream(true)
                 .start()
             process = runningProcess
-            activeProcess.set(runningProcess)
+            invocation.attachProcess(runningProcess)
+            if (invocation.isCancellationRequested() || isCancellationRequested()) {
+                stopProcess(runningProcess)
+                return RootCommandResult.Cancelled()
+            }
             onStarted?.invoke()
-            val captured = StringBuilder()
-            val truncated = AtomicBoolean(false)
-            val reader = Thread({
-                BufferedReader(InputStreamReader(runningProcess.inputStream)).use { stream ->
-                    while (true) {
-                        val line = stream.readLine() ?: break
-                        synchronized(captured) {
-                            val remaining = maxOutputChars - captured.length
-                            if (remaining > 0) {
-                                val value = line + '\n'
-                                captured.append(value.take(remaining))
-                                if (value.length > remaining) truncated.set(true)
-                            } else truncated.set(true)
+
+            reader = Thread({
+                try {
+                    InputStreamReader(runningProcess.inputStream).use { stream ->
+                        val buffer = CharArray(4096)
+                        while (true) {
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            synchronized(captured) {
+                                val remaining = (maxOutputChars - captured.length).coerceAtLeast(0)
+                                val accepted = minOf(count, remaining)
+                                if (accepted > 0) captured.append(buffer, 0, accepted)
+                                if (accepted < count) truncated.set(true)
+                            }
                         }
                     }
+                } catch (error: Throwable) {
+                    readerFailure.set(error)
                 }
             }, "JARVIS-RootOutput").apply { isDaemon = true }
-            reader.start()
-            val deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+            reader?.start()
+
+            val deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis.coerceAtLeast(1))
             var completed = false
-            while (!completed && !cancellationRequested.get() && !isCancellationRequested()) {
+            while (!completed && !invocation.isCancellationRequested() && !isCancellationRequested()) {
                 val remainingNanos = deadlineNanos - System.nanoTime()
                 if (remainingNanos <= 0L) break
                 completed = runningProcess.waitFor(
@@ -136,54 +177,55 @@ internal object RootCommandExecutor {
                     TimeUnit.MILLISECONDS
                 )
             }
-            if (cancellationRequested.get() || isCancellationRequested()) {
-                runningProcess.destroy()
-                if (!runningProcess.waitFor(1, TimeUnit.SECONDS)) runningProcess.destroyForcibly()
-                try { runningProcess.inputStream.close() } catch (_: Exception) { }
-                reader.join(500)
-                val partialOutput = synchronized(captured) { captured.toString() }
-                RootCommandResult.Cancelled(partialOutput)
+
+            if (invocation.isCancellationRequested() || isCancellationRequested()) {
+                stopProcess(runningProcess)
+                closeReader(runningProcess)
+                RootCommandResult.Cancelled(output())
             } else if (!completed) {
-                runningProcess.destroy()
-                if (!runningProcess.waitFor(1, TimeUnit.SECONDS)) runningProcess.destroyForcibly()
-                try { runningProcess.inputStream.close() } catch (_: Exception) { }
-                reader.join(500)
-                val partialOutput = synchronized(captured) { captured.toString() }
+                stopProcess(runningProcess)
+                closeReader(runningProcess)
                 AppLogger.warn("root_command_timeout", "Root command exceeded time limit", mapOf(
                     "timeout_ms" to timeoutMillis.toString(),
-                    "partial_output_chars" to partialOutput.length.toString()
+                    "partial_output_chars" to output().length.toString()
                 ))
-                RootCommandResult.TimedOut(timeoutMillis, partialOutput)
+                RootCommandResult.TimedOut(timeoutMillis, output())
             } else {
-                reader.join(1500)
-                if (reader.isAlive) {
-                    try { runningProcess.inputStream.close() } catch (_: Exception) { }
-                    reader.join(500)
+                reader?.join(1500)
+                if (reader?.isAlive == true) {
+                    truncated.set(true)
+                    closeReader(runningProcess)
                 }
-                val output = synchronized(captured) { captured.toString() }
-                val wasTruncated = truncated.get() || reader.isAlive
+                val resultOutput = output()
+                val wasTruncated = truncated.get() || readerFailure.get() != null || reader?.isAlive == true
                 val exitCode = runningProcess.exitValue()
                 AppLogger.info("root_command_completed", "Root command completed", mapOf(
                     "exit_code" to exitCode.toString(),
-                    "output_chars" to output.length.toString(),
+                    "output_chars" to resultOutput.length.toString(),
                     "output_truncated" to wasTruncated.toString()
                 ))
-                RootCommandResult.Completed(exitCode, output, wasTruncated)
+                if (readerFailure.get() != null) {
+                    AppLogger.warn("root_output_reader_failed", "Root output reader failed; result requires attention")
+                }
+                RootCommandResult.Completed(exitCode, resultOutput, wasTruncated)
             }
         } catch (e: InterruptedException) {
-            process?.destroyForcibly()
+            process?.let { stopProcess(it); closeReader(it) }
             Thread.currentThread().interrupt()
             AppLogger.warn("root_command_interrupted", "Root command was interrupted")
-            RootCommandResult.Interrupted()
+            RootCommandResult.Interrupted(output())
         } catch (e: Exception) {
-            process?.destroyForcibly()
+            process?.let { stopProcess(it); closeReader(it) }
             AppLogger.error("root_command_failed", "Root command failed", mapOf(
                 "exception" to e.javaClass.simpleName, "message" to (e.message ?: "no details")
             ))
             RootCommandResult.Failed(e.javaClass.simpleName, e.message ?: "no details")
         } finally {
-            activeProcess.set(null)
-            cancellationRequested.set(false)
+            process?.let {
+                if (it.isAlive) stopProcess(it)
+                closeReader(it)
+                invocation.detachProcess(it)
+            }
         }
     }
 }
