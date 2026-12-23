@@ -86,8 +86,11 @@ internal object RootCommandExecutor {
         return executeFixedScript(script, timeoutMillis, maxOutputChars, onStarted, isCancellationRequested)
     }
 
-    fun executeRootPreflight(timeoutMillis: Long): RootCommandResult =
-        executeFixedScript("id -u", timeoutMillis, 128, null)
+    fun executeRootPreflight(
+        timeoutMillis: Long,
+        isCancellationRequested: () -> Boolean = { false }
+    ): RootCommandResult =
+        executeFixedScript("id -u", timeoutMillis, 128, null, isCancellationRequested)
 
     private fun executeFixedScript(
         script: String,
