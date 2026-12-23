@@ -16,7 +16,7 @@ This file is the compact handoff record for future development sessions. Always 
 - Branch: main
 - Audit source baseline: `53314b69bade6523acfcc96feeb1ac78956465e6`
 - Android CI run #210 for the audit baseline: successful; Lint, JVM tests, Debug APK build and KernelSU ZIP checks passed.
-- Audit ledger update: `dd361e67a9a94d9210f903baa28194d8d8b8098f` (latest audit update; its CI run must be checked on next continuation).
+- Audit ledger update: `6106410974e2c62ef14bd281f50c6ae5c00f3989` (latest audit update; CI #218 is still running at handoff).
 - Product version: V0.5.0 (internal architecture work does not automatically change the app version).
 
 ## Implemented foundation
@@ -33,10 +33,10 @@ This file is the compact handoff record for future development sessions. Always 
 
 ## Current audit status
 
-- Project audit is in progress; see [PROJECT_AUDIT.md](PROJECT_AUDIT.md).
+- Static repository audit Phases 1–4 are complete; see [PROJECT_AUDIT.md](PROJECT_AUDIT.md). Physical OnePlus 9 Pro / crDroid 13 / Android 17 / KernelSU Next validation, AtomicFile process-death behavior, module lifecycle, APK signer continuity and battery/thermal measurements remain unverified release gates.
 - Phase 2 static source review is complete. It traced the diagnostic path and reviewed Root concurrency/cancellation/timeout/reader cleanup, authorization expiry/replay/identity/clock behavior, task transitions, snapshot codec/repository/store, logger retention/redaction/export, Android target SDK/edge-to-edge and package visibility.
 - Additional findings: RootCommandExecutor uses shared process/cancellation state without invocation isolation; output truncation occurs after `readLine()` allocates a whole line; reader cleanup is not deterministic on exceptional exits; the 500-line logcat capture is discarded when it exceeds the 14,000-character default; snapshot state/outcome/transition invariants are not enforced; UTF-8 decoding is not strict; Android 15+/17 edge-to-edge needs explicit handling; KernelSU status marker may be stale after disable.
-- CI #210, #211 and #212 passed. Phase 3 inventory: 23 production Kotlin files, 19 JVM test files, 124 declared JUnit test methods; no androidTest/UI/emulator/device tests, no real AtomicFile test, no Root process executor test, and no signed release build or module lifecycle test. A OnePlus 9 Pro / crDroid 13 / Android 17 / KernelSU Next manual test matrix is now recorded in PROJECT_AUDIT.md. Device/resource/thermal checks remain pending. New release risk: CI debug APK signing-key continuity across fresh hosted runners is not established.
+- CI #210–#214 passed. CI #215–#218 were still in progress at handoff. Phase 3 inventory: 23 production Kotlin files, 19 JVM test files, 124 declared JUnit test methods; no androidTest/UI/emulator/device tests, no real AtomicFile test, no Root process executor test, and no signed release build or module lifecycle test. A OnePlus 9 Pro / crDroid 13 / Android 17 / KernelSU Next manual test matrix is now recorded in PROJECT_AUDIT.md. Device/resource/thermal checks remain pending. New release risk: CI debug APK signing-key continuity across fresh hosted runners is not established.
 - First-pass review confirms no major change to the product's central theme, but the roadmap order has drifted from the previously agreed sequence.
 - High-priority issues include planner negation false positives, unused live confidence policy, unintegrated task persistence, Activity-scoped task/worker lifecycle, and verification evidence not bound to task identity.
 - Do not begin broad Accessibility, wake-word or skill-learning work until the audit is complete and the task lifecycle/reliability foundation is sound.
