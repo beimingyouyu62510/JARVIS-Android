@@ -721,7 +721,11 @@ class MainActivity : Activity() {
                     "outcome" to completed.outcome.name
                 ))
             } else {
-                taskCoordinator.recordExecutionFailure(managedTask.taskId)
+                if (diagnosticCancellationRequested.get()) {
+                    taskCoordinator.cancel(managedTask.taskId)
+                } else {
+                    taskCoordinator.recordExecutionFailure(managedTask.taskId)
+                }
             }
 
             val result = rawResult?.let {
