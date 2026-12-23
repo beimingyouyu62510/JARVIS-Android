@@ -50,7 +50,7 @@ class MainActivity : Activity() {
         currentLogFilter = SettingsStore.logLevel
         restoreConversation(savedInstanceState)
         AppLogger.initialize(applicationContext)
-        AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to BuildConfig.VERSION_NAME))
+        AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to (packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown")))
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             AppLogger.error("uncaught_exception", "Uncaught app exception", mapOf(
