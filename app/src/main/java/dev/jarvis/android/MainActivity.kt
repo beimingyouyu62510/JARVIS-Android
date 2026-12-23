@@ -18,10 +18,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity() {
@@ -555,7 +552,7 @@ class MainActivity : Activity() {
         worker.execute {
             val started = System.currentTimeMillis()
             val rawResult = try {
-                executeRoot(scriptFor(kind), capability.timeoutMillis)
+                RootCommandExecutor.execute(RootDiagnosticScripts.forCapability(capabilityId) ?: error("No script registered for capability"), capability.timeoutMillis)
             } catch (e: Exception) {
                 AppLogger.error("diagnostic_exception", "Diagnostic threw an exception", mapOf(
                     "type" to kind, "exception" to e.javaClass.simpleName
@@ -585,127 +582,6 @@ class MainActivity : Activity() {
                     if (currentTab == "home") showHome() else showLogs()
                 }
             }
-        }
-    }
-
-    private fun scriptFor(kind: String): String = when (kind) {
-        "root" -> "id; if command -v ksud >/dev/null 2>&1; then ksud -V 2>&1; else echo 'ksud not found in PATH'; fi"
-        "logcat" -> "logcat -b all -d -t 500 -v threadtime"
-        "module" -> """
-            echo '=== KERNELSU MODULES ==='
-            if [ -d /data/adb/modules ]; then
-              for d in /data/adb/modules/*; do
-                [ -d "${'$'}d" ] || continue
-                name=$(basename "${'$'}d")
-                state=enabled
-                [ -e "${'$'}d/disable" ] && state=disabled
-                [ -e "${'$'}d/remove" ] && state=pending-remove
-                prop="${'$'}d/module.prop"
-                title=$(sed -n 's/^name=//p' "${'$'}prop" 2>/dev/null | head -n 1)
-                [ -n "${'$'}title" ] || title="${'$'}name"
-                echo "${'$'}title [${'$'}name]: ${'$'}state"
-              done
-            else
-              echo 'KernelSU module directory unavailable'
-            fi
-            echo '=== JARVIS MODULE STATUS ==='
-            if [ -r /data/adb/jarvis/module-status.txt ]; then cat /data/adb/jarvis/module-status.txt; else echo 'No JARVIS module status marker'; fi
-        """.trimIndent()
-        else -> """
-            echo '=== DEVICE ==='
-            getprop ro.product.model
-            getprop ro.build.version.release
-            echo '=== KERNEL ==='
-            uname -a
-            echo '=== BATTERY SUPPLIES ==='
-            found=0
-            for d in /sys/class/power_supply/*; do
-              [ -r "${'$'}d/type" ] || continue
-              type=$(cat "${'$'}d/type" 2>/dev/null)
-              [ "${'$'}type" = Battery ] || continue
-              found=1
-              echo "[$(basename "${'$'}d")]"
-              for f in capacity voltage_now current_now temp charge_counter charge_full charge_full_design cycle_count status health; do
-                p="${'$'}d/${'$'}f"
-                if [ -r "${'$'}p" ]; then echo "${'$'}f=$(cat "${'$'}p" 2>/dev/null)"; fi
-              done
-            done
-            [ "${'$'}found" = 1 ] || echo 'No readable battery supply node found'
-            echo '=== MEMORY ==='
-            head -n 8 /proc/meminfo
-            echo '=== STORAGE ==='
-            df -h /data
-        """.trimIndent()
-    }
-
-    private fun executeRoot(
-        script: String,
-        timeoutMillis: Long = 20_000,
-        maxOutputChars: Int = 14_000
-    ): String {
-        var process: Process? = null
-        return try {
-            val runningProcess = ProcessBuilder("su", "-c", script)
-                .redirectErrorStream(true)
-                .start()
-            process = runningProcess
-            val captured = StringBuilder()
-            val truncated = java.util.concurrent.atomic.AtomicBoolean(false)
-            val reader = Thread({
-                BufferedReader(InputStreamReader(runningProcess.inputStream)).use { stream ->
-                    while (true) {
-                        val line = stream.readLine() ?: break
-                        synchronized(captured) {
-                            val remaining = maxOutputChars - captured.length
-                            if (remaining > 0) {
-                                val value = line + '\n'
-                                captured.append(value.take(remaining))
-                                if (value.length > remaining) truncated.set(true)
-                            } else {
-                                truncated.set(true)
-                            }
-                        }
-                    }
-                }
-            }, "JARVIS-RootOutput").apply { isDaemon = true }
-            reader.start()
-            val completed = runningProcess.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)
-            if (!completed) {
-                runningProcess.destroy()
-                if (!runningProcess.waitFor(1, TimeUnit.SECONDS)) runningProcess.destroyForcibly()
-                try { runningProcess.inputStream.close() } catch (_: Exception) { }
-                reader.join(500)
-                AppLogger.warn("root_command_timeout", "Root command exceeded time limit", mapOf(
-                    "timeout_ms" to timeoutMillis.toString()
-                ))
-                "Root command timed out after ${timeoutMillis / 1000} seconds. Check KernelSU authorization or command availability."
-            } else {
-                reader.join(1500)
-                if (reader.isAlive) {
-                    try { runningProcess.inputStream.close() } catch (_: Exception) { }
-                    reader.join(500)
-                }
-                val output = synchronized(captured) { captured.toString() }
-                val wasTruncated = truncated.get() || reader.isAlive
-                AppLogger.info("root_command_completed", "Root command completed", mapOf(
-                    "exit_code" to runningProcess.exitValue().toString(),
-                    "output_chars" to output.length.toString(),
-                    "output_truncated" to wasTruncated.toString()
-                ))
-                "exit=${runningProcess.exitValue()}\n\n$output" +
-                    if (wasTruncated) "\n[Output truncated]" else ""
-            }
-        } catch (e: InterruptedException) {
-            process?.destroyForcibly()
-            Thread.currentThread().interrupt()
-            AppLogger.warn("root_command_interrupted", "Root command was interrupted")
-            "Diagnostic cancelled."
-        } catch (e: Exception) {
-            process?.destroyForcibly()
-            AppLogger.error("root_command_failed", "Root command failed", mapOf(
-                "exception" to e.javaClass.simpleName, "message" to (e.message ?: "no details")
-            ))
-            "Root command failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}\n\nCheck KernelSU Next authorization."
         }
     }
 
