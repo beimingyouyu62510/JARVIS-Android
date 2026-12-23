@@ -660,12 +660,12 @@ class MainActivity : Activity() {
             var failureMessage: String? = null
             try {
                 // su may display a KernelSU prompt; never run this on the UI thread.
-                val requestEvidence = probe.probe(timeoutMillis = 30_000L)
+                val requestEvidence = probe.probe(timeoutMillis = 30_000L, isCancellationRequested = { diagnosticCancellationRequested.get() })
                 check(!diagnosticCancellationRequested.get()) { "Task cancelled during Root authorization preflight" }
-                val confirmationEvidence = if (explicitUserConfirmation) probe.probe() else null
+                val confirmationEvidence = if (explicitUserConfirmation) probe.probe(isCancellationRequested = { diagnosticCancellationRequested.get() }) else null
                 check(!diagnosticCancellationRequested.get()) { "Task cancelled during Root confirmation preflight" }
                 // Re-probe immediately before consuming the one-shot grant.
-                val consumeEvidence = probe.probe()
+                val consumeEvidence = probe.probe(isCancellationRequested = { diagnosticCancellationRequested.get() })
                 check(!diagnosticCancellationRequested.get()) { "Task cancelled before authorization consumption" }
                 when (val authorization = authorizedTaskCoordinator.authorizeExisting(
                     taskId = managedTask.taskId,
