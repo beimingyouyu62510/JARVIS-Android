@@ -26,7 +26,10 @@ internal data class RootAccessProbeResult(
  * never from the Android main/UI thread.
  */
 internal interface RootAccessProbe {
-    fun probe(timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS): RootAccessProbeResult
+    fun probe(
+        timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
+        isCancellationRequested: () -> Boolean = { false }
+    ): RootAccessProbeResult
 
     companion object {
         const val DEFAULT_TIMEOUT_MILLIS = 3_000L
@@ -37,9 +40,12 @@ internal interface RootAccessProbe {
 internal class SuRootAccessProbe(
     private val nowMillis: () -> Long = SystemClock::elapsedRealtime
 ) : RootAccessProbe {
-    override fun probe(timeoutMillis: Long): RootAccessProbeResult {
+    override fun probe(
+        timeoutMillis: Long,
+        isCancellationRequested: () -> Boolean
+    ): RootAccessProbeResult {
         require(timeoutMillis > 0L)
-        val result = RootCommandExecutor.executeRootPreflight(timeoutMillis)
+        val result = RootCommandExecutor.executeRootPreflight(timeoutMillis, isCancellationRequested)
         return RootAccessProbeClassifier.classify(result, nowMillis())
     }
 }
