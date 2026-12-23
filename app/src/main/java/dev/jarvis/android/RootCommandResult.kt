@@ -5,6 +5,7 @@ internal sealed class RootCommandResult {
     data class Completed(val exitCode: Int, val output: String, val outputTruncated: Boolean) : RootCommandResult()
     data class TimedOut(val timeoutMillis: Long, val partialOutput: String) : RootCommandResult()
     data class Interrupted(val partialOutput: String = "") : RootCommandResult()
+    data class Cancelled(val partialOutput: String = "") : RootCommandResult()
     data class Failed(val exceptionType: String, val message: String) : RootCommandResult()
 
     fun verificationResult(): TaskVerificationResult = when (this) {
@@ -13,6 +14,7 @@ internal sealed class RootCommandResult {
             outputTruncated -> TaskVerificationResult.NEEDS_ATTENTION
             else -> TaskVerificationResult.VERIFIED
         }
+        is Cancelled -> TaskVerificationResult.CANCELLED
         is TimedOut, is Interrupted -> TaskVerificationResult.NEEDS_ATTENTION
         is Failed -> TaskVerificationResult.FAILED
     }
@@ -27,6 +29,9 @@ internal object RootCommandResultFormatter {
             "Root command timed out after ${result.timeoutMillis / 1000} seconds. Check KernelSU authorization or command availability." +
                 result.partialOutput.takeIf { it.isNotBlank() }?.let { "\n\nPartial output:\n$it" }.orEmpty()
         is RootCommandResult.Interrupted ->
+            "Diagnostic interrupted." +
+                result.partialOutput.takeIf { it.isNotBlank() }?.let { "\n\nPartial output:\n$it" }.orEmpty()
+        is RootCommandResult.Cancelled ->
             "Diagnostic cancelled." +
                 result.partialOutput.takeIf { it.isNotBlank() }?.let { "\n\nPartial output:\n$it" }.orEmpty()
         is RootCommandResult.Failed ->
