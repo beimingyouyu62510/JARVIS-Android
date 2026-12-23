@@ -350,16 +350,25 @@ class MainActivity : Activity() {
     }
 
     private fun executeCapability(command: LocalTaskCommand.InvokeCapability) {
-        val definition = command.definition
-        when (definition.route) {
-            CapabilityRoute.ANDROID_SETTINGS_INTENT ->
-                handleAndroidCapabilityResult(platformAdapter.openSettings())
-            CapabilityRoute.INSTALLED_APP_LAUNCHER ->
-                handleAndroidCapabilityResult(
-                    platformAdapter.launchInstalledApp(command.arguments.getValue("label"))
-                )
-            CapabilityRoute.DEVICE_DIAGNOSTIC,
-            CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC -> runDiagnostic(definition.id)
+        when (val resolution = CapabilityExecutionRouter.resolve(command)) {
+            is CapabilityRoutingResult.Ready -> when (val target = resolution.target) {
+                CapabilityExecutionTarget.OpenSystemSettings ->
+                    handleAndroidCapabilityResult(platformAdapter.openSettings())
+                is CapabilityExecutionTarget.LaunchInstalledApp ->
+                    handleAndroidCapabilityResult(platformAdapter.launchInstalledApp(target.label))
+                is CapabilityExecutionTarget.RunRootDiagnostic ->
+                    runDiagnostic(target.capabilityId)
+            }
+            is CapabilityRoutingResult.Rejected -> {
+                AppLogger.warn("capability_execution_rejected", "Capability invocation failed execution-time validation", mapOf(
+                    "reason" to resolution.reason.name
+                ))
+                addChatMessage(false, SettingsStore.text(
+                    "该操作未通过执行前安全校验，已停止。",
+                    "The operation did not pass execution-time safety validation and was blocked."
+                ))
+                showHome()
+            }
         }
     }
 
