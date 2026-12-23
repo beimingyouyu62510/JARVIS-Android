@@ -112,7 +112,8 @@ class TaskOrchestratorTest {
 
         orchestrator.recordExecutionFailure("active-2")
         assertEquals(TaskState.RUNNING, orchestrator.get("active-1")?.state)
-        assertEquals(TaskState.FAILED, orchestrator.get("active-2")?.state)
+        // The terminal entry is eligible for eviction; the still-running task is not.
+        assertEquals(null, orchestrator.get("active-2"))
     }
 
     @Test fun taskHistoryLimitMustBePositive() {
