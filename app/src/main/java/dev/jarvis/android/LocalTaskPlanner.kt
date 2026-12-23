@@ -47,7 +47,7 @@ object LocalTaskPlanner {
         if (prefix != null) {
             val target = text.removePrefix(prefix).trim().removeSuffix("应用").removeSuffix("app").trim()
             if (target.length in 2..32 && !target.any { it.isWhitespace() } &&
-                target !in setOf("设置", "电池", "系统设置", "手机设置")) {
+                target !in setOf("设置", "电池", "电池设置", "系统设置", "手机设置")) {
                 return LocalTaskPlan(LocalTaskAction.OPEN_APP, "open_app", target)
             }
         }
