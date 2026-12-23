@@ -14,8 +14,9 @@ This file is the compact handoff record for future development sessions. Always 
 ## Verified baseline
 
 - Branch: main
-- Commit: c3524832ed357e4689196d035614d1298ca027e6
-- Android CI run #209: successful.
+- Audit source baseline: `53314b69bade6523acfcc96feeb1ac78956465e6`
+- Android CI run #210 for the audit baseline: successful; Lint, JVM tests, Debug APK build and KernelSU ZIP checks passed.
+- Audit ledger update: `9f3cea871b4cb6b9d6ca6ec35b7f10e604a5c51f` (CI status must be checked for this documentation-only commit before the next handoff).
 - Product version: V0.5.0 (internal architecture work does not automatically change the app version).
 
 ## Implemented foundation
@@ -33,6 +34,9 @@ This file is the compact handoff record for future development sessions. Always 
 ## Current audit status
 
 - Project audit is in progress; see [PROJECT_AUDIT.md](PROJECT_AUDIT.md).
+- Phase 2 has traced the current diagnostic execution path and reviewed Root executor concurrency/cancellation, authorization expiry/replay, snapshot invariants/codec, logger retention/redaction, Android target SDK and package visibility.
+- Additional findings: RootCommandExecutor uses shared process/cancellation state without invocation isolation; output truncation occurs after `readLine()` allocates a whole line; snapshot state/outcome/transition invariants are not enforced; UTF-8 decoding is not strict; Android 15+/17 edge-to-edge needs explicit handling.
+- CI #210 passed, but no device, instrumentation, Root concurrency or process-death test is included.
 - First-pass review confirms no major change to the product's central theme, but the roadmap order has drifted from the previously agreed sequence.
 - High-priority issues include planner negation false positives, unused live confidence policy, unintegrated task persistence, Activity-scoped task/worker lifecycle, and verification evidence not bound to task identity.
 - Do not begin broad Accessibility, wake-word or skill-learning work until the audit is complete and the task lifecycle/reliability foundation is sound.
