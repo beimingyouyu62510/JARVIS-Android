@@ -19,7 +19,7 @@ internal object TaskSnapshotCodec {
         require(snapshots.size <= MAX_SNAPSHOTS) { "Too many task snapshots" }
         require(snapshots.map { it.taskId }.toSet().size == snapshots.size) { "Duplicate task IDs are not allowed" }
         val lines = ArrayList<String>(snapshots.size + 1)
-        lines += "$HEADER\t$VERSION\t\${snapshots.size}"
+        lines += "$HEADER\t$VERSION\t" + snapshots.size
         snapshots.forEach { snapshot ->
             require(snapshot.schemaVersion == VERSION) { "Unsupported snapshot schema" }
             val dispatch = snapshot.dispatchStartedAtMillis?.toString() ?: "-"
