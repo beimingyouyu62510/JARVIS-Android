@@ -594,9 +594,14 @@ class MainActivity : Activity() {
             val result = if (kind == "report") {
                 DiagnosticOutputFormatter.formatDeviceReport(rawResult)
             } else rawResult
-            if (processStarted.get()) {
+            if (!processStarted.get()) {
+                val failed = taskOrchestrator.recordExecutionFailure(taskId)
+                AppLogger.warn("task_execution_failed", "Root process did not start", mapOf(
+                    "task_id" to taskId, "task_state" to failed.state.name
+                ))
+            } else {
                 val verification = when {
-                    rawResult.startsWith("exit=0\\n") -> TaskVerificationResult.VERIFIED
+                    rawResult.startsWith("exit=0\n") -> TaskVerificationResult.VERIFIED
                     rawResult.startsWith("Root command timed out") ||
                         rawResult.startsWith("Diagnostic cancelled") ->
                         TaskVerificationResult.NEEDS_ATTENTION
@@ -609,8 +614,8 @@ class MainActivity : Activity() {
                     "outcome" to completed.outcome.name
                 ))
             }
-            if (kind == "logcat" && rawResult.startsWith("exit=0\\n")) {
-                AppLogger.saveSystemSnapshot(rawResult.substringAfter("\\n\\n", ""))
+            if (kind == "logcat" && rawResult.startsWith("exit=0\n")) {
+                AppLogger.saveSystemSnapshot(rawResult.substringAfter("\n\n", ""))
             }
             val elapsed = System.currentTimeMillis() - started
             AppLogger.info("diagnostic_finished", "Diagnostic finished", mapOf(
@@ -623,7 +628,7 @@ class MainActivity : Activity() {
                 busy.set(false)
                 latestDiagnostic = result
                 if (replyToChat) {
-                    addChatMessage(false, SettingsStore.text("检测已结束。以下是实际命令输出：\\n", "Diagnostic finished. Here is the command output:\\n") + result)
+                    addChatMessage(false, SettingsStore.text("检测已结束。以下是实际命令输出：\n", "Diagnostic finished. Here is the command output:\n") + result)
                     AppLogger.info("task_result_returned", "Diagnostic result returned to conversation", mapOf("type" to kind))
                 }
                 if (!isFinishing && !isDestroyed) {
