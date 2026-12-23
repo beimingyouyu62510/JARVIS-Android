@@ -42,8 +42,9 @@ class AuthorizedCapabilityGateTest {
                 as CapabilityAuthorizationDecision.Rejected).reason)
         assertTrue(gate.consume(command, mismatched, requested.grant.grantId, null)
             is CapabilityAuthorizationDecision.Ready)
-        assertTrue(gate.consume(command, context(), requested.grant.grantId, null)
-            is CapabilityAuthorizationDecision.Ready)
+        assertEquals("REPLAYED",
+            (gate.consume(command, context(), requested.grant.grantId, null)
+                as CapabilityAuthorizationDecision.Rejected).reason)
     }
 
     @Test fun rootCapabilityRequiresFreshEvidenceAtRequestAndConsumption() {
