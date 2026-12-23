@@ -2,15 +2,17 @@
 
 ## Scope
 
-The pure-Kotlin recovery policy and a bounded snapshot codec are implemented. An Android-private AtomicFile store now provides crash-safe whole-file replacement. **The store is not yet connected to task lifecycle changes or application startup**, so the app does not yet claim durable task history or automatic startup recovery.
+The pure-Kotlin recovery policy, bounded snapshot codec, Android-private AtomicFile adapter and transactional metadata repository are implemented. The repository is not yet connected to TaskLifecycleCoordinator or application startup, so the app does not yet claim durable task history or automatic startup recovery.
 
 ## Snapshot contract
 
 A versioned TaskRecoverySnapshot contains only task identity, capability ID, lifecycle state, outcome, revision and timestamps (including optional dispatch-start time). It deliberately excludes capability arguments, conversation text, raw Root output, authorization challenges and grants.
 
-The on-disk codec is strict and bounded: schema version 1, at most 100 records and 64 KiB total. Invalid headers, versions, enum values, duplicate task IDs, malformed rows, invalid timestamps and oversized data are rejected. Corrupt or unsupported data must be surfaced as a recovery problem; it must never be silently treated as an empty history.
+The on-disk codec is strict and bounded: schema version 1, at most 100 records and 64 KiB total. Invalid headers, versions, enum values, duplicate task IDs, malformed rows, invalid timestamps and oversized data are rejected. Corrupt or unsupported data must be surfaced; it must never be silently treated as an empty history.
 
 AtomicFileTaskSnapshotStore writes a complete replacement through Android AtomicFile, flushes and syncs the file descriptor, and calls finishWrite only after the bytes are durable. On failure it calls failWrite. The store is app-private and synchronized within the process.
+
+TaskSnapshotRepository recovers snapshots once at initialization. It persists the recovered replacement before making it visible to callers. Later inserts/updates are also saved before the repository publishes the new in-memory state. Failed writes leave the prior in-memory state intact. History is bounded and only the oldest terminal entry may be evicted; active tasks are never evicted.
 
 Authorization grants and pending challenges are ephemeral. They must never be persisted or restored. Recovery never calls a capability adapter and never replays a Root command.
 
@@ -25,10 +27,10 @@ Authorization grants and pending challenges are ephemeral. They must never be pe
 | NEEDS_ATTENTION | NEEDS_ATTENTION | Preserve unresolved work |
 | SUCCEEDED, FAILED, CANCELLED, BLOCKED | unchanged | Preserve terminal history |
 
-A task in NEEDS_ATTENTION may only continue through a fresh validation and a new authorization flow. This policy does not itself resume it.
+A task in NEEDS_ATTENTION may only continue through fresh validation and a new authorization flow. This policy does not itself resume it.
 
-## Implementation boundary
+## Integration boundary
 
-TaskRecoveryPolicy is pure Kotlin and deterministic for a supplied recovery timestamp. TaskSnapshotCodec is also pure Kotlin and covered by unit tests. The Android AtomicFile adapter is implemented but is not yet lifecycle-integrated.
+TaskSnapshotRepository and AtomicFileTaskSnapshotStore are implemented and unit-tested at the repository contract level using a fake store. The Android AtomicFile adapter itself still requires instrumentation testing. The repository is not yet integrated with task lifecycle changes or process startup.
 
-Still pending: durable lifecycle write ordering, startup scanning/restoration, persisted-history retention/eviction, schema migration beyond version 1, storage corruption UX and process-level initialization. No capability may be dispatched unless its pre-dispatch state has been durably committed; an Activity recreation must not be treated as process death.
+The next integration must save RUNNING durably before any side effect, persist each lifecycle update, and initialize once per process so Activity recreation cannot reset task history. A storage error must prevent dispatch. No grant or challenge may survive process death.

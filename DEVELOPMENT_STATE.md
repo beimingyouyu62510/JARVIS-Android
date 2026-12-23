@@ -14,8 +14,8 @@ This file is the compact handoff record for future development sessions. Always 
 ## Verified baseline
 
 - Branch: main
-- Commit: 914bcd0bab22ec10cbd8aa1e4bab594406d30623
-- Android CI run #204: successful.
+- Commit: 4c84fbb87fff60bd0e2153f04dd9fc908c09cf6a
+- Android CI run #207: successful.
 - Product version: V0.5.0 (internal architecture work does not automatically change the app version).
 
 ## Implemented foundation
@@ -26,24 +26,25 @@ This file is the compact handoff record for future development sessions. Always 
 - Task lifecycle orchestration and authorized task coordination.
 - Root execution with typed results, timeout, bounded output and cancellation.
 - Route-bound unified verification: complete successful Root results can verify read-only diagnostics; Android Intent acceptance remains unverified.
-- Pure Kotlin process-death recovery policy and tests.
-- Strict bounded task snapshot codec and Android-private AtomicFile storage adapter; codec has JVM unit tests.
+- Pure Kotlin process-death recovery policy and strict bounded snapshot codec.
+- Android-private AtomicFile storage adapter with whole-file replacement and sync.
+- Transactional TaskSnapshotRepository: startup recovery is persisted before publication; task updates save before in-memory publication; failed writes leave repository state unchanged.
 
 ## Current limitations
 
-- AtomicFile storage is not yet wired to task lifecycle changes or process startup.
+- TaskSnapshotRepository and AtomicFileTaskSnapshotStore are not yet connected to TaskLifecycleCoordinator or process startup.
 - No grants/challenges, arguments, conversations or Root output are stored in snapshots.
-- Startup recovery must never replay operations. RUNNING/VERIFYING and uncertain VALIDATING work become NEEDS_ATTENTION.
-- Storage write failure must block dispatch; a capability must not execute before its pre-dispatch state has been durably committed.
-- Activity recreation must not be mistaken for process death.
+- Startup recovery never resumes operations. RUNNING/VERIFYING and uncertain VALIDATING work become NEEDS_ATTENTION.
+- The next integration must durably persist RUNNING before any platform side effect and initialize once per process, not once per Activity recreation.
 - Storage corruption/unsupported schema must be surfaced, not silently treated as empty history.
+- Android AtomicFile behavior and process-death recovery still need device/instrumentation testing.
 
 ## Next priorities
 
-1. Verify CI for the latest exact commit; repair failures before adding more work.
-2. Design and implement a serialized task repository that commits snapshots before side effects and after every lifecycle transition.
-3. Initialize recovery once per process, not once per Activity recreation; recover metadata only and require fresh validation/authorization.
-4. Add storage adapter tests (instrumented or Robolectric) and process-death integration tests.
+1. Integrate the repository with TaskLifecycleCoordinator using persist-before-dispatch ordering.
+2. Initialize recovery once per process and share the coordinator across Activity recreation.
+3. Ensure storage write failure blocks execution and never replays grants/challenges.
+4. Add Android storage instrumentation/process-death tests.
 5. Continue extracting MainActivity responsibilities and add target-device tests.
 6. Keep README, ARCHITECTURE, SECURITY and PRODUCT_GAPS aligned with actual implementation.
 
