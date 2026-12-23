@@ -7,6 +7,7 @@ package dev.jarvis.android
 enum class LocalTaskAction {
     OPEN_SETTINGS,
     OPEN_BATTERY_SETTINGS,
+    OPEN_APP,
     DEVICE_REPORT,
     ROOT_CHECK,
     MODULE_CHECK,
@@ -15,7 +16,8 @@ enum class LocalTaskAction {
 
 data class LocalTaskPlan(
     val action: LocalTaskAction,
-    val displayName: String
+    val displayName: String,
+    val target: String? = null
 )
 
 object LocalTaskPlanner {
@@ -41,7 +43,18 @@ object LocalTaskPlanner {
                 LocalTaskAction.DEVICE_REPORT
             else -> LocalTaskAction.UNKNOWN
         }
-        return LocalTaskPlan(action, action.name.lowercase())
+        if (action != LocalTaskAction.UNKNOWN) return LocalTaskPlan(action, action.name.lowercase())
+
+        val prefixes = listOf("请帮我打开", "帮我打开", "请打开", "打开", "启动", "open ")
+        val prefix = prefixes.firstOrNull { text.startsWith(it) }
+        if (prefix != null) {
+            val target = text.removePrefix(prefix).trim().removeSuffix("应用").removeSuffix("app").trim()
+            if (target.length in 2..32 && !target.any { it.isWhitespace() } &&
+                target !in setOf("设置", "电池", "系统设置", "手机设置")) {
+                return LocalTaskPlan(LocalTaskAction.OPEN_APP, "open_app", target)
+            }
+        }
+        return LocalTaskPlan(LocalTaskAction.UNKNOWN, "unknown")
     }
 
     private fun containsAny(text: String, vararg phrases: String): Boolean =
