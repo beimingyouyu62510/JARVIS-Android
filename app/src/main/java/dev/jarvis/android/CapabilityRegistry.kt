@@ -62,7 +62,8 @@ object CapabilityRegistry {
         CapabilityDefinition(
             id = "device.report",
             route = CapabilityRoute.DEVICE_DIAGNOSTIC,
-            risk = CapabilityRisk.READ_ONLY
+            risk = CapabilityRisk.READ_ONLY,
+            requiresRoot = true
         ),
         CapabilityDefinition(
             id = "root.status",
@@ -75,6 +76,13 @@ object CapabilityRegistry {
             route = CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC,
             risk = CapabilityRisk.READ_ONLY,
             requiresRoot = true
+        ),
+        CapabilityDefinition(
+            id = "system.logcat.capture",
+            route = CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC,
+            risk = CapabilityRisk.READ_ONLY,
+            requiresRoot = true,
+            timeoutMillis = 120_000L
         )
     ).associateBy { it.id }
 

@@ -33,6 +33,18 @@ class LocalTaskDispatcherTest {
         )
     }
 
+    @Test fun logCaptureRequiresExplicitUserConfirmationAndUsesRegisteredCapability() {
+        val plan = LocalTaskPlan(LocalTaskAction.CAPTURE_SYSTEM_LOG, "capture_system_log")
+        assertEquals(
+            LocalTaskCommand.Unsupported,
+            LocalTaskDispatcher.dispatch(plan)
+        )
+        assertEquals(
+            LocalTaskCommand.RunDiagnostic("logcat"),
+            LocalTaskDispatcher.dispatch(plan, DispatchApproval.EXPLICIT_USER_CONFIRMATION)
+        )
+    }
+
     @Test fun refusesUnknownOrMalformedPlans() {
         assertEquals(
             LocalTaskCommand.Unsupported,

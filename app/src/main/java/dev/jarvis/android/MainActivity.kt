@@ -479,6 +479,31 @@ class MainActivity : Activity() {
     }
 
     private fun runDiagnostic(kind: String) {
+        val capabilityId = when (kind) {
+            "report" -> "device.report"
+            "root" -> "root.status"
+            "module" -> "kernelsu.modules"
+            "logcat" -> "system.logcat.capture"
+            else -> null
+        }
+        val capability = capabilityId?.let(CapabilityRegistry::find)
+        if (capability == null ||
+            capability.route !in setOf(
+                CapabilityRoute.DEVICE_DIAGNOSTIC,
+                CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC
+            ) ||
+            !capability.requiresRoot
+        ) {
+            AppLogger.warn("diagnostic_blocked", "Unregistered or non-Root diagnostic rejected", mapOf(
+                "type" to kind
+            ))
+            if (chatDiagnosticPending) {
+                chatDiagnosticPending = false
+                addChatMessage(false, SettingsStore.text("该诊断能力未注册，已安全拒绝。", "This diagnostic capability is not registered and was blocked."))
+                showHome()
+            }
+            return
+        }
         if (!busy.compareAndSet(false, true)) {
             if (chatDiagnosticPending) {
                 chatDiagnosticPending = false
@@ -496,7 +521,7 @@ class MainActivity : Activity() {
         worker.execute {
             val started = System.currentTimeMillis()
             val rawResult = try {
-                executeRoot(scriptFor(kind), if (kind == "logcat") 120_000L else 14_000L)
+                executeRoot(scriptFor(kind), capability.timeoutMillis)
             } catch (e: Exception) {
                 AppLogger.error("diagnostic_exception", "Diagnostic threw an exception", mapOf(
                     "type" to kind, "exception" to e.javaClass.simpleName
@@ -655,7 +680,22 @@ class MainActivity : Activity() {
             .setTitle(SettingsStore.text("采集 Android 系统日志？","Capture Android system log?"))
             .setMessage(SettingsStore.text("将通过 Root 读取最近 500 行 Android logcat 并保存在本机。系统日志可能包含应用名称、网络详情或个人信息，分享前请先检查。","This reads the latest 500 Android logcat lines through Root and stores them locally. System logs may contain app names, network details or personal information. Review before sharing."))
             .setNegativeButton(SettingsStore.text("取消","CANCEL"), null)
-            .setPositiveButton(SettingsStore.text("采集","CAPTURE")) { _, _ -> runDiagnostic("logcat") }
+            .setPositiveButton(SettingsStore.text("采集","CAPTURE")) { _, _ ->
+                val plan = LocalTaskPlan(LocalTaskAction.CAPTURE_SYSTEM_LOG, "capture_system_log")
+                when (val command = LocalTaskDispatcher.dispatch(
+                    plan,
+                    DispatchApproval.EXPLICIT_USER_CONFIRMATION
+                )) {
+                    is LocalTaskCommand.RunDiagnostic -> runDiagnostic(command.kind)
+                    else -> {
+                        AppLogger.warn("system_log_capture_blocked", "Confirmed log capture was not registered")
+                        AlertDialog.Builder(this)
+                            .setMessage(SettingsStore.text("系统日志采集能力不可用。", "System log capture is unavailable."))
+                            .setPositiveButton(SettingsStore.text("确定","OK"), null)
+                            .show()
+                    }
+                }
+            }
             .show()
     }
 

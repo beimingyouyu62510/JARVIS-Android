@@ -10,6 +10,7 @@ enum class LocalTaskAction {
     DEVICE_REPORT,
     ROOT_CHECK,
     MODULE_CHECK,
+    CAPTURE_SYSTEM_LOG,
     UNKNOWN
 }
 

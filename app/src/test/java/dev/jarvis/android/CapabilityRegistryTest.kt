@@ -9,7 +9,7 @@ import org.junit.Test
 class CapabilityRegistryTest {
     @Test fun registryContainsOnlyExplicitTypedCapabilities() {
         val definitions = CapabilityRegistry.all()
-        assertEquals(5, definitions.size)
+        assertEquals(6, definitions.size)
         assertTrue(definitions.all { it.risk == CapabilityRisk.READ_ONLY })
         assertFalse(definitions.any { it.id.contains("shell", ignoreCase = true) })
     }
@@ -49,6 +49,9 @@ class CapabilityRegistryTest {
     @Test fun rootCapabilitiesAreExplicitlyMarked() {
         assertTrue(CapabilityRegistry.find("root.status")!!.requiresRoot)
         assertTrue(CapabilityRegistry.find("kernelsu.modules")!!.requiresRoot)
-        assertFalse(CapabilityRegistry.find("device.report")!!.requiresRoot)
+        assertTrue(CapabilityRegistry.find("device.report")!!.requiresRoot)
+        val logcat = CapabilityRegistry.find("system.logcat.capture")!!
+        assertTrue(logcat.requiresRoot)
+        assertEquals(120_000L, logcat.timeoutMillis)
     }
 }
