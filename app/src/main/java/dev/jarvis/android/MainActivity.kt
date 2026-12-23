@@ -351,7 +351,10 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun executeCapability(command: LocalTaskCommand.InvokeCapability) {
+    private fun executeCapability(
+        command: LocalTaskCommand.InvokeCapability,
+        explicitUserConfirmation: Boolean = false
+    ) {
         when (val resolution = CapabilityExecutionRouter.resolve(command)) {
             is CapabilityRoutingResult.Ready -> when (val target = resolution.target) {
                 CapabilityExecutionTarget.OpenSystemSettings ->
@@ -363,7 +366,7 @@ class MainActivity : Activity() {
                         platformAdapter.launchInstalledApp(target.label)
                     }
                 is CapabilityExecutionTarget.RunRootDiagnostic ->
-                    runDiagnostic(target.capabilityId)
+                    runDiagnostic(command, explicitUserConfirmation)
             }
             is CapabilityRoutingResult.Rejected -> {
                 AppLogger.warn("capability_execution_rejected", "Capability invocation failed execution-time validation", mapOf(
@@ -604,9 +607,13 @@ class MainActivity : Activity() {
         content.addView(space(6))
     }
 
-    private fun runDiagnostic(capabilityId: String) {
+    private fun runDiagnostic(
+        command: LocalTaskCommand.InvokeCapability,
+        explicitUserConfirmation: Boolean
+    ) {
+        val capabilityId = command.definition.id
         val capability = when (val validation = CapabilityRegistry.validate(
-            CapabilityRequest(capabilityId)
+            CapabilityRequest(capabilityId, command.arguments)
         )) {
             is CapabilityValidation.Accepted -> validation.definition
             is CapabilityValidation.Rejected -> null
@@ -622,8 +629,7 @@ class MainActivity : Activity() {
             capability.route !in setOf(
                 CapabilityRoute.DEVICE_DIAGNOSTIC,
                 CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC
-            ) ||
-            !capability.requiresRoot
+            ) || !capability.requiresRoot
         ) {
             AppLogger.warn("diagnostic_blocked", "Unregistered or non-Root diagnostic rejected", mapOf(
                 "type" to (kind ?: "unknown")
@@ -644,10 +650,10 @@ class MainActivity : Activity() {
             return
         }
         val managedTask = try {
-            taskCoordinator.start(capabilityId)
+            taskCoordinator.createForAuthorization(capabilityId)
         } catch (e: Exception) {
             busy.set(false)
-            AppLogger.error("task_lifecycle_rejected", "Diagnostic task could not enter execution", mapOf(
+            AppLogger.error("task_lifecycle_rejected", "Diagnostic task could not be created", mapOf(
                 "capability" to capabilityId, "exception" to e.javaClass.simpleName
             ))
             addChatMessage(false, SettingsStore.text("任务未能通过生命周期校验，已停止。", "The task failed lifecycle validation and was stopped."))
@@ -657,57 +663,108 @@ class MainActivity : Activity() {
         val replyToChat = chatDiagnosticPending
         chatDiagnosticPending = false
         diagnosticButtons.forEach { it.isEnabled = false }
-        latestDiagnostic = "Running $kind diagnostic…"
-        AppLogger.info("diagnostic_started", "Read-only diagnostic started", mapOf(
-            "type" to kind, "task_id" to managedTask.taskId, "task_state" to managedTask.state.name
+        latestDiagnostic = "Authorizing $kind diagnostic…"
+        AppLogger.info("diagnostic_authorization_started", "Root diagnostic authorization started", mapOf(
+            "type" to kind, "task_id" to managedTask.taskId
         ))
         if (currentTab == "home") showHome()
+
         worker.execute {
             val started = System.currentTimeMillis()
-            val processStarted = AtomicBoolean(false)
-            val rawResult = try {
-                RootCommandExecutor.executeDiagnostic(
+            val context = CapabilityAuthorizationContext(
+                taskId = managedTask.taskId,
+                stepId = "step-1",
+                capabilityId = capabilityId,
+                arguments = command.arguments
+            )
+            val probe = SuRootAccessProbe()
+            var processStarted = false
+            var rawResult: RootCommandResult? = null
+            var failureMessage: String? = null
+            try {
+                // su may display a KernelSU prompt; never run this on the UI thread.
+                val requestEvidence = probe.probe()
+                val requested = authorizationGate.request(command, context, requestEvidence)
+                val grant = when (requested) {
+                    is CapabilityAuthorizationDecision.Ready -> requested.grant
+                    is CapabilityAuthorizationDecision.RequiresConfirmation -> {
+                        if (!explicitUserConfirmation) {
+                            throw SecurityException("Explicit confirmation is required")
+                        }
+                        when (val confirmed = authorizationGate.confirm(
+                            requested.challengeId, true, probe.probe()
+                        )) {
+                            is AuthorizationResult.Granted -> confirmed.grant
+                            else -> throw SecurityException("Sensitive action confirmation could not be authorized")
+                        }
+                    }
+                    is CapabilityAuthorizationDecision.RootPermissionRequired ->
+                        throw SecurityException("Root permission is unavailable or not fresh")
+                    is CapabilityAuthorizationDecision.Rejected ->
+                        throw SecurityException("Authorization rejected: ${requested.reason}")
+                }
+
+                // Re-probe immediately before consuming the one-shot grant.
+                val consumeEvidence = probe.probe()
+                when (authorizationGate.consume(command, context, grant.grantId, consumeEvidence)) {
+                    is CapabilityAuthorizationDecision.Ready -> Unit
+                    else -> throw SecurityException("Authorization grant expired or no longer matches")
+                }
+                taskCoordinator.beginAuthorizedExecution(managedTask.taskId)
+
+                rawResult = RootCommandExecutor.executeDiagnostic(
                     capabilityId,
                     capability.timeoutMillis,
                     onStarted = {
-                        processStarted.set(true)
+                        processStarted = true
                         val dispatched = taskCoordinator.recordDispatched(managedTask.taskId)
-                        AppLogger.info("task_dispatched", "Root process started; verification pending", mapOf(
+                        AppLogger.info("task_dispatched", "Authorized Root process started; verification pending", mapOf(
                             "task_id" to managedTask.taskId, "task_state" to dispatched.state.name
                         ))
                     }
                 )
             } catch (e: Exception) {
-                AppLogger.error("diagnostic_exception", "Diagnostic threw an exception", mapOf(
+                failureMessage = e.message ?: e.javaClass.simpleName
+                AppLogger.error("diagnostic_authorization_or_execution_failed", "Root diagnostic did not complete", mapOf(
                     "type" to kind, "exception" to e.javaClass.simpleName
                 ))
-                RootCommandResult.Failed(e.javaClass.simpleName, e.message ?: "no details")
             }
-            val rawDisplay = RootCommandResultFormatter.format(rawResult)
-            val result = if (kind == "report") {
-                DiagnosticOutputFormatter.formatDeviceReport(rawDisplay)
-            } else rawDisplay
-            if (!processStarted.get()) {
-                val failed = taskCoordinator.recordExecutionFailure(managedTask.taskId)
-                AppLogger.warn("task_execution_failed", "Root process did not start", mapOf(
-                    "task_id" to managedTask.taskId, "task_state" to failed.state.name
-                ))
-            } else {
-                val completed = taskCoordinator.recordVerification(managedTask.taskId, rawResult.verificationResult())
+
+            if (rawResult == null) {
+                val current = taskCoordinator.get(managedTask.taskId)
+                if (current?.state == TaskState.VALIDATING) {
+                    taskCoordinator.cancel(managedTask.taskId)
+                } else if (current?.state == TaskState.RUNNING) {
+                    taskCoordinator.recordExecutionFailure(managedTask.taskId)
+                }
+            } else if (processStarted) {
+                val completed = taskCoordinator.recordVerification(
+                    managedTask.taskId, rawResult!!.verificationResult()
+                )
                 AppLogger.info("task_verification_recorded", "Diagnostic execution result classified", mapOf(
                     "task_id" to managedTask.taskId,
                     "task_state" to completed.state.name,
                     "outcome" to completed.outcome.name
                 ))
+            } else {
+                taskCoordinator.recordExecutionFailure(managedTask.taskId)
             }
+
+            val result = rawResult?.let {
+                val display = RootCommandResultFormatter.format(it)
+                if (kind == "report") DiagnosticOutputFormatter.formatDeviceReport(display) else display
+            } ?: SettingsStore.text(
+                "授权或执行失败：${failureMessage ?: "未知错误"}",
+                "Authorization or execution failed: ${failureMessage ?: "unknown error"}"
+            )
             if (kind == "logcat" && rawResult is RootCommandResult.Completed &&
-                rawResult.exitCode == 0 && !rawResult.outputTruncated
+                rawResult!!.exitCode == 0 && !rawResult!!.outputTruncated
             ) {
-                AppLogger.saveSystemSnapshot(rawResult.output)
+                AppLogger.saveSystemSnapshot(rawResult!!.output)
             }
-            val elapsed = System.currentTimeMillis() - started
             AppLogger.info("diagnostic_finished", "Diagnostic finished", mapOf(
-                "type" to kind, "elapsed_ms" to elapsed.toString(),
+                "type" to kind,
+                "elapsed_ms" to (System.currentTimeMillis() - started).toString(),
                 "result_chars" to result.length.toString(),
                 "task_id" to managedTask.taskId,
                 "task_state" to (taskCoordinator.get(managedTask.taskId)?.state?.name ?: "unknown")
@@ -716,8 +773,7 @@ class MainActivity : Activity() {
                 busy.set(false)
                 latestDiagnostic = result
                 if (replyToChat) {
-                    addChatMessage(false, SettingsStore.text("检测已结束。以下是实际命令输出：\n", "Diagnostic finished. Here is the command output:\n") + result)
-                    AppLogger.info("task_result_returned", "Diagnostic result returned to conversation", mapOf("type" to kind))
+                    addChatMessage(false, SettingsStore.text("检测已结束。以下是实际结果：\n", "Diagnostic finished. Here is the result:\n") + result)
                 }
                 if (!isFinishing && !isDestroyed) {
                     diagnosticButtons.forEach { it.isEnabled = true }
@@ -738,7 +794,7 @@ class MainActivity : Activity() {
                     plan,
                     DispatchApproval.EXPLICIT_USER_CONFIRMATION
                 )) {
-                    is LocalTaskCommand.InvokeCapability -> executeCapability(command)
+                    is LocalTaskCommand.InvokeCapability -> executeCapability(command, explicitUserConfirmation = true)
                     else -> {
                         AppLogger.warn("system_log_capture_blocked", "Confirmed log capture was not registered")
                         AlertDialog.Builder(this)
