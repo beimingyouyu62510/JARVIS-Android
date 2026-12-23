@@ -1,5 +1,9 @@
 package dev.jarvis.android
 
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.util.concurrent.TimeUnit
+
 /** Fixed, code-owned read-only scripts. Never accepts caller-provided shell text. */
 internal object RootDiagnosticScripts {
     fun forCapability(capabilityId: String): String? = when (capabilityId) {
