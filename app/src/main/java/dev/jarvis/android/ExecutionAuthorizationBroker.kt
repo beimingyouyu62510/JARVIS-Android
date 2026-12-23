@@ -13,7 +13,7 @@ data class AuthorizationRequest(
     val arguments: Map<String, String> = emptyMap()
 )
 
-data class AuthorizationGrant internal constructor(
+class AuthorizationGrant internal constructor(
     val grantId: String,
     val taskId: String,
     val stepId: String,
@@ -151,16 +151,19 @@ internal class ExecutionAuthorizationBroker(
             issued.remove(grantId)
             return AuthorizationResult.Denied(AuthorizationResult.Reason.EXPIRED)
         }
+        if (request.taskId != grant.taskId ||
+            request.stepId != grant.stepId ||
+            request.capabilityId != grant.capabilityId
+        ) {
+            return AuthorizationResult.Denied(AuthorizationResult.Reason.CONTEXT_MISMATCH)
+        }
         val accepted = CapabilityRegistry.validate(
             CapabilityRequest(request.capabilityId, request.arguments)
         ) as? CapabilityValidation.Accepted
             ?: return AuthorizationResult.Denied(
-                AuthorizationResult.Reason.UNKNOWN_OR_INVALID_CAPABILITY
+                AuthorizationResult.Reason.CONTEXT_MISMATCH
             )
-        if (request.taskId != grant.taskId ||
-            request.stepId != grant.stepId ||
-            request.capabilityId != grant.capabilityId ||
-            digestArguments(accepted.arguments) != grant.argumentsDigest ||
+        if (digestArguments(accepted.arguments) != grant.argumentsDigest ||
             accepted.definition.risk != grant.risk ||
             accepted.definition.requiresRoot != grant.requiresRoot
         ) {
