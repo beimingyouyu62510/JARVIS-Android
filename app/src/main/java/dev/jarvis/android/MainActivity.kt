@@ -599,7 +599,7 @@ class MainActivity : Activity() {
                         synchronized(captured) {
                             val remaining = maxOutputChars - captured.length
                             if (remaining > 0) {
-                                val value = line + '\\n'
+                                val value = line + '\n'
                                 captured.append(value.take(remaining))
                                 if (value.length > remaining) truncated.set(true)
                             } else {
@@ -633,8 +633,8 @@ class MainActivity : Activity() {
                     "output_chars" to output.length.toString(),
                     "output_truncated" to wasTruncated.toString()
                 ))
-                "exit=${runningProcess.exitValue()}\\n\\n$output" +
-                    if (wasTruncated) "\\n[Output truncated]" else ""
+                "exit=${runningProcess.exitValue()}\n\n$output" +
+                    if (wasTruncated) "\n[Output truncated]" else ""
             }
         } catch (e: InterruptedException) {
             process?.destroyForcibly()
@@ -646,7 +646,7 @@ class MainActivity : Activity() {
             AppLogger.error("root_command_failed", "Root command failed", mapOf(
                 "exception" to e.javaClass.simpleName, "message" to (e.message ?: "no details")
             ))
-            "Root command failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}\\n\\nCheck KernelSU Next authorization."
+            "Root command failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}\n\nCheck KernelSU Next authorization."
         }
     }
 
