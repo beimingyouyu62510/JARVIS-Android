@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private val busy = AtomicBoolean(false)
     private val taskCoordinator = TaskLifecycleCoordinator()
+    private val authorizationGate = AuthorizedCapabilityGate()
     private val worker = Executors.newSingleThreadExecutor()
     private val platformAdapter by lazy { AndroidCapabilityAdapter(this) }
     private val diagnosticButtons = mutableListOf<Button>()
@@ -354,11 +355,11 @@ class MainActivity : Activity() {
         when (val resolution = CapabilityExecutionRouter.resolve(command)) {
             is CapabilityRoutingResult.Ready -> when (val target = resolution.target) {
                 CapabilityExecutionTarget.OpenSystemSettings ->
-                    executeAndroidCapability("android.settings.open") {
+                    executeAuthorizedAndroidCapability(command, "android.settings.open") {
                         platformAdapter.openSettings()
                     }
                 is CapabilityExecutionTarget.LaunchInstalledApp ->
-                    executeAndroidCapability("app.launch") {
+                    executeAuthorizedAndroidCapability(command, "app.launch") {
                         platformAdapter.launchInstalledApp(target.label)
                     }
                 is CapabilityExecutionTarget.RunRootDiagnostic ->
@@ -377,25 +378,77 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun executeAndroidCapability(
+    /**
+     * Settings and app-launch intents use the same one-shot authorization broker as
+     * future agent actions. The grant is consumed immediately before dispatch.
+     */
+    private fun executeAuthorizedAndroidCapability(
+        command: LocalTaskCommand.InvokeCapability,
         capabilityId: String,
         dispatch: () -> AndroidCapabilityResult
     ) {
         val task = try {
-            taskCoordinator.start(capabilityId)
+            taskCoordinator.createForAuthorization(capabilityId)
         } catch (e: Exception) {
-            AppLogger.error("task_lifecycle_rejected", "Android task could not enter execution", mapOf(
+            AppLogger.error("task_lifecycle_rejected", "Android task could not be created", mapOf(
                 "capability" to capabilityId,
                 "exception" to e.javaClass.simpleName
             ))
-            addChatMessage(false, SettingsStore.text(
-                "任务未能通过生命周期校验，已停止。",
-                "The task failed lifecycle validation and was stopped."
-            ))
+            addChatMessage(false, SettingsStore.text("任务创建失败，操作已停止。", "Task creation failed; the operation was stopped."))
             showHome()
             return
         }
+        val context = CapabilityAuthorizationContext(
+            taskId = task.taskId,
+            stepId = "step-1",
+            capabilityId = capabilityId,
+            arguments = command.arguments
+        )
+        val requested = authorizationGate.request(command, context, null)
+        val grant = when (requested) {
+            is CapabilityAuthorizationDecision.Ready -> requested.grant
+            else -> {
+                taskCoordinator.cancel(task.taskId)
+                AppLogger.warn("capability_authorization_rejected", "Android capability authorization was not granted", mapOf(
+                    "capability" to capabilityId,
+                    "decision" to requested.javaClass.simpleName
+                ))
+                addChatMessage(false, SettingsStore.text("操作未获得有效授权，已停止。", "The operation did not receive valid authorization and was stopped."))
+                showHome()
+                return
+            }
+        }
+        val consumed = authorizationGate.consume(command, context, grant.grantId, null)
+        if (consumed !is CapabilityAuthorizationDecision.Ready) {
+            taskCoordinator.cancel(task.taskId)
+            AppLogger.warn("capability_grant_rejected", "Android capability grant could not be consumed", mapOf(
+                "capability" to capabilityId,
+                "decision" to consumed.javaClass.simpleName
+            ))
+            addChatMessage(false, SettingsStore.text("授权已失效或不匹配，操作未执行。", "Authorization expired or did not match; nothing was executed."))
+            showHome()
+            return
+        }
+        try {
+            taskCoordinator.beginAuthorizedExecution(task.taskId)
+        } catch (e: Exception) {
+            taskCoordinator.cancel(task.taskId)
+            AppLogger.error("task_lifecycle_rejected", "Authorized Android task could not enter execution", mapOf(
+                "capability" to capabilityId,
+                "exception" to e.javaClass.simpleName
+            ))
+            addChatMessage(false, SettingsStore.text("任务状态校验失败，操作已停止。", "Task state validation failed; the operation was stopped."))
+            showHome()
+            return
+        }
+        executeAndroidCapabilityWithTask(capabilityId, task.taskId, dispatch)
+    }
 
+    private fun executeAndroidCapabilityWithTask(
+        capabilityId: String,
+        taskId: String,
+        dispatch: () -> AndroidCapabilityResult
+    ) {
         val result = try {
             dispatch()
         } catch (e: Exception) {
@@ -408,14 +461,14 @@ class MainActivity : Activity() {
         val finalTask = when (result) {
             AndroidCapabilityResult.SettingsDispatched,
             is AndroidCapabilityResult.AppLaunched -> {
-                taskCoordinator.recordDispatched(task.taskId)
+                taskCoordinator.recordDispatched(taskId)
                 // Android accepted the Intent, but the destination state is not observable yet.
-                taskCoordinator.recordVerification(task.taskId, TaskVerificationResult.NEEDS_ATTENTION)
+                taskCoordinator.recordVerification(taskId, TaskVerificationResult.NEEDS_ATTENTION)
             }
-            else -> taskCoordinator.recordExecutionFailure(task.taskId)
+            else -> taskCoordinator.recordExecutionFailure(taskId)
         }
         AppLogger.info("android_task_lifecycle_finished", "Android capability dispatch classified", mapOf(
-            "task_id" to task.taskId,
+            "task_id" to taskId,
             "capability" to capabilityId,
             "task_state" to finalTask.state.name,
             "outcome" to finalTask.outcome.name
