@@ -14,6 +14,7 @@ internal class TaskSnapshotRepository(
 ) {
     private val snapshots = LinkedHashMap<String, TaskRecoverySnapshot>()
     private var initialized = false
+    private var initialRecoveryResults: List<TaskRecoveryResult> = emptyList()
 
     init {
         require(maxSnapshots in 1..TaskSnapshotCodec.MAX_SNAPSHOTS) {
@@ -27,11 +28,7 @@ internal class TaskSnapshotRepository(
      */
     @Synchronized
     fun initialize(): List<TaskRecoveryResult> {
-        if (initialized) {
-            return snapshots.values.map {
-                TaskRecoveryResult(it, dispositionForExisting(it))
-            }
-        }
+        if (initialized) return initialRecoveryResults.toList()
 
         val loaded = store.load()
         require(loaded.size <= maxSnapshots) { "Persisted task history exceeds repository capacity" }
@@ -48,8 +45,9 @@ internal class TaskSnapshotRepository(
 
         snapshots.clear()
         replacement.forEach { snapshots[it.taskId] = it }
+        initialRecoveryResults = recovered.toList()
         initialized = true
-        return recovered
+        return initialRecoveryResults.toList()
     }
 
     /**
@@ -62,7 +60,7 @@ internal class TaskSnapshotRepository(
         val previous = snapshots[snapshot.taskId]
         if (previous == null) {
             require(snapshot.revision == 0L) { "A new task must start at revision zero" }
-            require(snapshots.size < maxSnapshots || hasEvictableTerminal()) {
+            check(snapshots.size < maxSnapshots || hasEvictableTerminal()) {
                 "Task snapshot capacity reached; active tasks cannot be evicted"
             }
         } else {

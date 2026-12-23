@@ -107,7 +107,7 @@ class TaskSnapshotRepositoryTest {
         repository.initialize()
         repository.put(snapshot("active", TaskState.RUNNING))
 
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(IllegalStateException::class.java) {
             repository.put(snapshot("new"))
         }
         assertFalse(repository.get("active") == null)
