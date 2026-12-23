@@ -8,8 +8,8 @@ JARVIS is an early-stage assistant. The AI provider, voice interaction, Accessib
 
 ### Implemented
 - Read-only device, battery, Root and KernelSU module diagnostics.
-- Local task routing for Android Settings, battery settings, device reports, Root checks and KernelSU module listings.
-- Installed-app launching by exact launcher label; ambiguous matches are rejected rather than guessed.
+- Local task routing for Android Settings, installed-app launching, device reports, Root checks and KernelSU module listings.
+- Installed-app launching by exact launcher label; ambiguous matches are rejected rather than guessed. Battery health remains part of device diagnostics; opening a dedicated battery-settings screen is not exposed as a JARVIS capability.
 - Local settings and bounded JSONL event logs, with opt-in system logcat snapshots and manual export.
 - Battery metric formatting that preserves raw diagnostic output and leaves ambiguous units unconverted.
 - Platform-independent task execution contracts: task lifecycle transitions, uncertainty handoff decisions, permission/capability gates, and compact skill-experience confidence metadata.

@@ -319,7 +319,6 @@ class MainActivity : Activity() {
         ))
         when (val command = LocalTaskDispatcher.dispatch(plan)) {
             LocalTaskCommand.OpenSettings -> launchSystemIntent(Intent(Settings.ACTION_SETTINGS))
-            LocalTaskCommand.OpenBatterySettings -> launchSystemIntent(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
             is LocalTaskCommand.LaunchInstalledApp -> launchInstalledApp(command.requestedName)
             is LocalTaskCommand.RunDiagnostic -> {
                 chatDiagnosticPending = true
@@ -327,8 +326,8 @@ class MainActivity : Activity() {
             }
             LocalTaskCommand.Unsupported -> {
                 addChatMessage(false, SettingsStore.text(
-                    "我还不能可靠地执行这条指令。目前可执行：打开系统设置、打开电池设置、查看设备/电池报告、检查 Root、查看 KernelSU 模块。暂时不会猜测或执行不认识的操作。",
-                    "I can't safely execute that request yet. Supported commands: open Android Settings or an installed app by its exact launcher name, open battery settings, show the device/battery report, check Root, or list KernelSU modules. I won't guess or execute unknown actions."
+                    "我还不能可靠地执行这条指令。目前可执行：打开系统设置和已安装应用、查看设备/电池报告、检查 Root、查看 KernelSU 模块。暂时不会猜测或执行不认识的操作。",
+                    "I can't safely execute that request yet. Supported commands: open Android Settings or an installed app by its exact launcher name, show the device/battery report, check Root, or list KernelSU modules. I won't guess or execute unknown actions."
                 ))
                 AppLogger.warn("task_not_supported", "Local planner did not match a supported action")
                 showHome()
@@ -497,7 +496,7 @@ class MainActivity : Activity() {
         worker.execute {
             val started = System.currentTimeMillis()
             val rawResult = try {
-                executeRoot(scriptFor(kind), if (kind == "logcat") 120_000 else 14_000)
+                executeRoot(scriptFor(kind), if (kind == "logcat") 120_000L else 14_000L)
             } catch (e: Exception) {
                 AppLogger.error("diagnostic_exception", "Diagnostic threw an exception", mapOf(
                     "type" to kind, "exception" to e.javaClass.simpleName
@@ -580,7 +579,11 @@ class MainActivity : Activity() {
         """.trimIndent()
     }
 
-    private fun executeRoot(script: String, maxOutputChars: Int = 14_000): String {
+    private fun executeRoot(
+        script: String,
+        timeoutMillis: Long = 20_000,
+        maxOutputChars: Int = 14_000
+    ): String {
         var process: Process? = null
         return try {
             val runningProcess = ProcessBuilder("su", "-c", script)
@@ -588,30 +591,50 @@ class MainActivity : Activity() {
                 .start()
             process = runningProcess
             val captured = StringBuilder()
-            val reader = Thread {
+            val truncated = java.util.concurrent.atomic.AtomicBoolean(false)
+            val reader = Thread({
                 BufferedReader(InputStreamReader(runningProcess.inputStream)).use { stream ->
                     while (true) {
                         val line = stream.readLine() ?: break
-                        if (captured.length < maxOutputChars) captured.append(line).append('\n')
+                        synchronized(captured) {
+                            val remaining = maxOutputChars - captured.length
+                            if (remaining > 0) {
+                                val value = line + '\\n'
+                                captured.append(value.take(remaining))
+                                if (value.length > remaining) truncated.set(true)
+                            } else {
+                                truncated.set(true)
+                            }
+                        }
                     }
                 }
-            }
+            }, "JARVIS-RootOutput").apply { isDaemon = true }
             reader.start()
-            val completed = runningProcess.waitFor(20, TimeUnit.SECONDS)
+            val completed = runningProcess.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)
             if (!completed) {
                 runningProcess.destroy()
                 if (!runningProcess.waitFor(1, TimeUnit.SECONDS)) runningProcess.destroyForcibly()
-                reader.join(1000)
-                AppLogger.warn("root_command_timeout", "Root command exceeded time limit")
-                "Root command timed out after 20 seconds. Check KernelSU authorization or command availability."
+                try { runningProcess.inputStream.close() } catch (_: Exception) { }
+                reader.join(500)
+                AppLogger.warn("root_command_timeout", "Root command exceeded time limit", mapOf(
+                    "timeout_ms" to timeoutMillis.toString()
+                ))
+                "Root command timed out after ${timeoutMillis / 1000} seconds. Check KernelSU authorization or command availability."
             } else {
-                reader.join(1000)
-                val output = captured.toString().take(maxOutputChars)
+                reader.join(1500)
+                if (reader.isAlive) {
+                    try { runningProcess.inputStream.close() } catch (_: Exception) { }
+                    reader.join(500)
+                }
+                val output = synchronized(captured) { captured.toString() }
+                val wasTruncated = truncated.get() || reader.isAlive
                 AppLogger.info("root_command_completed", "Root command completed", mapOf(
                     "exit_code" to runningProcess.exitValue().toString(),
-                    "output_chars" to output.length.toString()
+                    "output_chars" to output.length.toString(),
+                    "output_truncated" to wasTruncated.toString()
                 ))
-                "exit=${runningProcess.exitValue()}\n\n$output"
+                "exit=${runningProcess.exitValue()}\\n\\n$output" +
+                    if (wasTruncated) "\\n[Output truncated]" else ""
             }
         } catch (e: InterruptedException) {
             process?.destroyForcibly()
@@ -623,7 +646,7 @@ class MainActivity : Activity() {
             AppLogger.error("root_command_failed", "Root command failed", mapOf(
                 "exception" to e.javaClass.simpleName, "message" to (e.message ?: "no details")
             ))
-            "Root command failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}\n\nCheck KernelSU Next authorization."
+            "Root command failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}\\n\\nCheck KernelSU Next authorization."
         }
     }
 

@@ -11,13 +11,6 @@ class LocalTaskDispatcherTest {
         )
     }
 
-    @Test fun routesBatterySettingsSeparately() {
-        assertEquals(
-            LocalTaskCommand.OpenBatterySettings,
-            LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("打开电池设置"))
-        )
-    }
-
     @Test fun routesInstalledAppByRequestedName() {
         assertEquals(
             LocalTaskCommand.LaunchInstalledApp("微信"),

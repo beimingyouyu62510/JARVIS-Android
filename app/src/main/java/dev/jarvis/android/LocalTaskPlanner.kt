@@ -6,7 +6,6 @@ package dev.jarvis.android
  */
 enum class LocalTaskAction {
     OPEN_SETTINGS,
-    OPEN_BATTERY_SETTINGS,
     OPEN_APP,
     DEVICE_REPORT,
     ROOT_CHECK,

@@ -6,7 +6,6 @@ package dev.jarvis.android
  */
 sealed class LocalTaskCommand {
     object OpenSettings : LocalTaskCommand()
-    object OpenBatterySettings : LocalTaskCommand()
     data class LaunchInstalledApp(val requestedName: String) : LocalTaskCommand()
     data class RunDiagnostic(val kind: String) : LocalTaskCommand()
     object Unsupported : LocalTaskCommand()
@@ -15,7 +14,6 @@ sealed class LocalTaskCommand {
 object LocalTaskDispatcher {
     fun dispatch(plan: LocalTaskPlan): LocalTaskCommand = when (plan.action) {
         LocalTaskAction.OPEN_SETTINGS -> LocalTaskCommand.OpenSettings
-        LocalTaskAction.OPEN_BATTERY_SETTINGS -> LocalTaskCommand.OpenBatterySettings
         LocalTaskAction.OPEN_APP -> plan.target
             ?.takeIf { it.isNotBlank() }
             ?.let(LocalTaskCommand::LaunchInstalledApp)
