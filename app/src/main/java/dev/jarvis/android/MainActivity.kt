@@ -705,13 +705,12 @@ class MainActivity : Activity() {
 
     private fun restoreConversation(state: Bundle?) {
         if (state == null) return
+        latestDiagnostic = state.getString("jarvis_latest_diagnostic") ?: latestDiagnostic
         val texts = state.getStringArrayList("jarvis_chat_texts") ?: return
         val flags = state.getBooleanArray("jarvis_chat_senders") ?: return
         for (index in 0 until minOf(texts.size, flags.size, 40)) {
             addChatMessage(flags[index], texts[index] ?: continue)
         }
-        latestDiagnostic = state.getString("jarvis_latest_diagnostic")
-            ?: latestDiagnostic
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
