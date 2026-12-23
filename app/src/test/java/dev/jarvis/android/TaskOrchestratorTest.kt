@@ -132,6 +132,17 @@ class TaskOrchestratorTest {
         }
     }
 
+    @Test fun cancellationAfterDispatchIsTerminalAndDistinctFromFailure() {
+        val orchestrator = TaskOrchestrator()
+        newRunningTask(orchestrator)
+        orchestrator.recordDispatched("task-1")
+        val cancelled = orchestrator.recordVerification(
+            "task-1", TaskVerificationResult.CANCELLED
+        )
+        assertEquals(TaskState.CANCELLED, cancelled.state)
+        assertEquals(TaskExecutionOutcome.CANCELLED, cancelled.outcome)
+    }
+
     @Test fun cancellationAndUnknownTaskAreHandledSafely() {
         val orchestrator = TaskOrchestrator()
         orchestrator.create("task-1", "root.status")
