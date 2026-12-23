@@ -58,7 +58,7 @@ JARVIS Android 是一个正在开发中的 Android 智能助手项目。它的�
 
 以下是项目希望逐步实现的目标架构，不代表当前版本已经具备全部能力：
 
-\`\`\`text
+```text
 用户表达目标
     ↓
 理解意图 / 获取必要上下文
@@ -79,7 +79,7 @@ JARVIS Android 是一个正在开发中的 Android 智能助手项目。它的�
                          重新验证并继续
     ↓
 报告真实结果
-\`\`\`
+```
 
 核心要求：**模型只能提出能力调用请求，不能自行授予权限，也不能把模型生成的文本直接当作 Shell 命令执行。**
 
@@ -100,7 +100,7 @@ JARVIS Android 是一个正在开发中的 Android 智能助手项目。它的�
 
 首要开发目标设备：
 
-- OnePlus 9 Pro（设备代号：\`lemonadep\`）
+- OnePlus 9 Pro（设备代号：`lemonadep`）
 - crDroid 13 / Android 17
 - KernelSU Next
 
@@ -128,18 +128,18 @@ JARVIS Android 是一个正在开发中的 Android 智能助手项目。它的�
 
 当前版本可尝试的指令示例：
 
-- \`打开系统设置\`
-- \`打开微信\`（设备已安装且应用名称匹配唯一时）
-- \`查看设备信息\`
-- \`查看电池健康\`
-- \`检查 Root\`
-- \`列出 KernelSU 模块\`
+- `打开系统设置`
+- `打开微信`（设备已安装且应用名称匹配唯一时）
+- `查看设备信息`
+- `查看电池健康`
+- `检查 Root`
+- `列出 KernelSU 模块`
 
 本地规划器只支持有限的明确表达。无法识别的请求会被拒绝，不代表 AI 理解能力已经上线。
 
 ### KernelSU 模块（可选）
 
-仓库中的 \`ksu-module/\` 提供一个可选的诊断辅助模块（当前版本 V0.1.1）：
+仓库中的 `ksu-module/` 提供一个可选的诊断辅助模块（当前版本 V0.1.1）：
 
 - 启动服务仅写入一个最小状态标记文件。
 - 手动 Action 提供只读的内核、Android、设备型号和电池节点信息。
@@ -159,15 +159,15 @@ CI 会单独生成可安装的 KernelSU 模块 ZIP。不要把模块 ZIP 当作 
 - Gradle 8.9
 - Android Gradle Plugin 8.7.3
 
-仓库当前没有提交 Gradle Wrapper，因此请使用本机已安装的 Gradle 8.9。Windows PowerShell 可使用 \`gradle.bat\`，macOS/Linux 可使用 \`gradle\`。
+仓库当前没有提交 Gradle Wrapper，因此请使用本机已安装的 Gradle 8.9。Windows PowerShell 可使用 `gradle.bat`，macOS/Linux 可使用 `gradle`。
 
-\`\`\`bash
+```bash
 git clone https://github.com/beimingyouyu62510/JARVIS-Android.git
 cd JARVIS-Android
 gradle lintDebug testDebugUnitTest assembleDebug
-\`\`\`
+```
 
-APK 输出位置：\`app/build/outputs/apk/debug/app-debug.apk\`
+APK 输出位置：`app/build/outputs/apk/debug/app-debug.apk`
 
 ### CI 与测试
 
@@ -278,7 +278,7 @@ The repository currently contains an early local-assistant prototype and agent f
 
 The following describes the target architecture. It does not mean that all stages are available in the current build.
 
-\`\`\`text
+```text
 User describes a goal
         ↓
 Understand intent / gather required context
@@ -299,7 +299,7 @@ Observe and verify the result
                                       Revalidate and resume
         ↓
 Report the actual outcome
-\`\`\`
+```
 
 The central rule is: **a model may propose a capability request, but it cannot grant itself privileges or turn generated text directly into a shell command.**
 
@@ -320,7 +320,7 @@ See [SECURITY.md](SECURITY.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Primary development target:
 
-- OnePlus 9 Pro (device codename: \`lemonadep\`)
+- OnePlus 9 Pro (device codename: `lemonadep`)
 - crDroid 13 / Android 17
 - KernelSU Next
 
@@ -348,18 +348,18 @@ This is a CI-generated Debug APK, not a signed production Release build. Android
 
 Example commands supported by the current prototype:
 
-- \`Open settings\`
-- \`Open WeChat\` (the app must be installed and the label must match uniquely)
-- \`Device information\`
-- \`Battery health\`
-- \`Check Root\`
-- \`List KernelSU modules\`
+- `Open settings`
+- `Open WeChat` (the app must be installed and the label must match uniquely)
+- `Device information`
+- `Battery health`
+- `Check Root`
+- `List KernelSU modules`
 
 The local planner recognizes only a limited set of explicit phrases. An unsupported request is rejected; this is not evidence that AI understanding is available.
 
 ### Optional KernelSU module
 
-The \`ksu-module/\` directory contains an optional diagnostic helper module (currently V0.1.1):
+The `ksu-module/` directory contains an optional diagnostic helper module (currently V0.1.1):
 
 - Its boot service writes only a minimal status marker.
 - Its manual Action prints read-only kernel, Android, device-model, and battery-node information.
@@ -379,15 +379,15 @@ Requirements:
 - Gradle 8.9
 - Android Gradle Plugin 8.7.3
 
-The repository does not currently include the Gradle Wrapper. Use a locally installed Gradle 8.9. On Windows PowerShell, use \`gradle.bat\`; on macOS/Linux, use \`gradle\`.
+The repository does not currently include the Gradle Wrapper. Use a locally installed Gradle 8.9. On Windows PowerShell, use `gradle.bat`; on macOS/Linux, use `gradle`.
 
-\`\`\`bash
+```bash
 git clone https://github.com/beimingyouyu62510/JARVIS-Android.git
 cd JARVIS-Android
 gradle lintDebug testDebugUnitTest assembleDebug
-\`\`\`
+```
 
-APK output: \`app/build/outputs/apk/debug/app-debug.apk\`
+APK output: `app/build/outputs/apk/debug/app-debug.apk`
 
 ### CI and tests
 
