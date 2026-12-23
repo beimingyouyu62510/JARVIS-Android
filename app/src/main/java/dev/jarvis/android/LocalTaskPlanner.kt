@@ -51,11 +51,11 @@ object LocalTaskPlanner {
             startsWithAny(command, "检查root", "检查 root", "查看root", "查看 root",
                 "root状态", "root 状态", "root检测", "root 检测", "root权限", "root 权限",
                 "root status", "check root") -> LocalTaskAction.ROOT_CHECK
-            startsWithAny(command, "查看模块", "列出模块", "检查模块", "kernelsu模块",
+            startsWithAny(command, "查看模块", "列出模块", "检查模块", "查看kernelsu", "查看 kernelsu", "查看 kernel su", "kernelsu模块",
                 "kernelsu 模块", "kernel su 模块", "kernel su modules", "kernelsu modules",
                 "list modules", "show modules") -> LocalTaskAction.MODULE_CHECK
             startsWithAny(command, "电池信息", "电池健康", "电池情况", "电池报告", "查看电池",
-                "设备报告", "设备信息", "手机信息", "手机型号", "battery information",
+                "设备报告", "设备信息", "手机信息", "手机型号", "查看设备", "查看手机", "battery information",
                 "battery health", "battery report", "device report", "device information") ->
                 LocalTaskAction.DEVICE_REPORT
             else -> LocalTaskAction.UNKNOWN

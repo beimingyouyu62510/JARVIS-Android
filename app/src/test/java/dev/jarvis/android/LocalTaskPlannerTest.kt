@@ -30,6 +30,7 @@ class LocalTaskPlannerTest {
         assertEquals(LocalTaskAction.OPEN_SETTINGS, LocalTaskPlanner.plan("请打开手机设置").action)
         assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("打开电池设置").action)
         assertEquals(LocalTaskAction.DEVICE_REPORT, LocalTaskPlanner.plan("查看手机型号").action)
+        assertEquals(LocalTaskAction.DEVICE_REPORT, LocalTaskPlanner.plan("查看设备信息").action)
     }
 
     @Test fun recognizesInstalledAppLaunch() {
