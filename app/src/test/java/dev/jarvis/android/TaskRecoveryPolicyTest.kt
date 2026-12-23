@@ -32,6 +32,15 @@ class TaskRecoveryPolicyTest {
         }
     }
 
+    @Test fun validatingTaskResumedAfterHandoffRequiresAttention() {
+        val result = TaskRecoveryPolicy.recover(
+            snapshot(TaskState.VALIDATING, TaskExecutionOutcome.AWAITING_USER, 150L),
+            300L
+        )
+        assertEquals(TaskState.NEEDS_ATTENTION, result.snapshot.state)
+        assertEquals(TaskRecoveryDisposition.REQUIRES_ATTENTION, result.disposition)
+    }
+
     @Test fun approvalAndUserHandoffRequireAttentionAndFreshValidation() {
         listOf(TaskState.AWAITING_APPROVAL, TaskState.AWAITING_USER).forEach { state ->
             val result = TaskRecoveryPolicy.recover(snapshot(state), 300L)

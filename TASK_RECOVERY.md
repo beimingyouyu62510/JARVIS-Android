@@ -14,7 +14,8 @@ Authorization grants and pending challenges are ephemeral. They must never be pe
 
 | Last persisted state | Recovered state | Reason |
 |---|---|---|
-| PROPOSED, VALIDATING | CANCELLED | No dispatch is authorized to resume; require a new task |
+| PROPOSED; VALIDATING with no prior dispatch evidence | CANCELLED | No dispatch is authorized to resume; require a new task |
+| VALIDATING after a user handoff or with prior dispatch evidence | NEEDS_ATTENTION | A previous step may already have changed state; inspect before continuing |
 | AWAITING_APPROVAL, AWAITING_USER | NEEDS_ATTENTION | User interaction is stale; inspect and revalidate |
 | RUNNING, VERIFYING | NEEDS_ATTENTION | Side effects may have partially happened; never replay automatically |
 | NEEDS_ATTENTION | NEEDS_ATTENTION | Preserve unresolved work |

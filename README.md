@@ -466,6 +466,6 @@ Remove personal information, tokens, account details, one-time codes, and other 
 
 ### 开发状态记录 / Development state
 
-开发交接记录见 [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md)。进程死亡恢复规则见 [TASK_RECOVERY.md](TASK_RECOVERY.md)。当前已实现纯 Kotlin 恢复策略和单元测试，但**尚未实现持久化存储或启动时恢复**；恢复绝不自动重放 Root 操作。
+开发交接记录见 [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md)。进程死亡恢复规则见 [TASK_RECOVERY.md](TASK_RECOVERY.md)。当前已实现纯 Kotlin 恢复策略和单元测试：从未分发的任务可取消，可能已有副作用的任务进入待处理；**尚未实现持久化存储或启动时恢复**，恢复绝不自动重放 Root 操作。
 
-Development handoff notes: [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md). Process-death recovery rules: [TASK_RECOVERY.md](TASK_RECOVERY.md). The pure Kotlin recovery policy and tests exist, but durable persistence and startup restoration are **not implemented**; recovery never automatically replays Root operations.
+Development handoff notes: [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md). Process-death recovery rules: [TASK_RECOVERY.md](TASK_RECOVERY.md). The pure Kotlin recovery policy and tests exist: never-dispatched tasks can be cancelled, while tasks that may have side effects require attention. Durable persistence and startup restoration are **not implemented**; recovery never automatically replays Root operations.

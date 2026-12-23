@@ -88,12 +88,27 @@ object TaskRecoveryPolicy {
         }
 
         val (nextState, nextOutcome, disposition) = when (snapshot.state) {
-            TaskState.PROPOSED,
-            TaskState.VALIDATING -> Triple(
+            TaskState.PROPOSED -> Triple(
                 TaskState.CANCELLED,
                 TaskExecutionOutcome.CANCELLED,
                 TaskRecoveryDisposition.CANCELLED_BEFORE_DISPATCH
             )
+            TaskState.VALIDATING -> if (
+                snapshot.outcome == TaskExecutionOutcome.NONE &&
+                snapshot.dispatchStartedAtMillis == null
+            ) {
+                Triple(
+                    TaskState.CANCELLED,
+                    TaskExecutionOutcome.CANCELLED,
+                    TaskRecoveryDisposition.CANCELLED_BEFORE_DISPATCH
+                )
+            } else {
+                Triple(
+                    TaskState.NEEDS_ATTENTION,
+                    TaskExecutionOutcome.NEEDS_ATTENTION,
+                    TaskRecoveryDisposition.REQUIRES_ATTENTION
+                )
+            }
             TaskState.AWAITING_APPROVAL,
             TaskState.AWAITING_USER,
             TaskState.RUNNING,
