@@ -104,7 +104,7 @@ class MainActivity : Activity() {
             setPadding(dp(10), 0, 0, 0)
         }
         brand.addView(label("JARVIS", 19f, white, true))
-        brand.addView(label("PERSONAL AI  •  V0.3.0", 9f, muted, true))
+        brand.addView(label("PERSONAL AI  •  V0.4.0", 9f, muted, true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val status = TextView(this).apply {
             text = SettingsStore.text("● 本地核心就绪", "● LOCAL CORE READY")
