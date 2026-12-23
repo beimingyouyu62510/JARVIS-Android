@@ -218,7 +218,11 @@ internal class ExecutionAuthorizationBroker(
     private fun hasFreshRootEvidence(evidence: RootAccessProbeResult?): Boolean {
         if (evidence?.status != RootProbeStatus.AVAILABLE) return false
         val now = nowMillis()
-        return evidence.checkedAtMillis <= now && now - evidence.checkedAtMillis <= ROOT_EVIDENCE_TTL_MILLIS
+        val checkedAt = evidence.checkedAtMillis
+        // elapsedRealtime is non-negative. Reject impossible negative evidence before
+        // subtraction so hostile/extreme values cannot overflow into a fresh age.
+        if (now < 0L || checkedAt < 0L || checkedAt > now) return false
+        return now - checkedAt <= ROOT_EVIDENCE_TTL_MILLIS
     }
 
     private fun safeExpiry(now: Long, ttl: Long): Long =

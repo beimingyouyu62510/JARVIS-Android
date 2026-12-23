@@ -150,6 +150,15 @@ class ExecutionAuthorizationBrokerTest {
         assertTrue(broker.requestAuthorization(req, root()) is AuthorizationResult.Granted)
     }
 
+    @Test fun rejectsNegativeRootEvidenceTimestampWithoutOverflow() {
+        val broker = broker()
+        val req = request(capability = "root.status")
+        assertTrue(
+            broker.requestAuthorization(req, root(at = Long.MIN_VALUE))
+                is AuthorizationResult.RootPermissionRequired
+        )
+    }
+
     private fun sensitiveValidator(request: CapabilityRequest): CapabilityValidation {
         val definition = CapabilityDefinition(
             id = "test.sensitive",
