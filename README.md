@@ -4,7 +4,7 @@
 
 **面向 Android 的设备端个人智能助手 · Device-resident Personal Assistant for Android**
 
-[中文](#中文) · [English](#english) · [架构](ARCHITECTURE.md) · [安全模型](SECURITY.md) · [产品路线](PRODUCT_GAPS.md)
+[中文](#中文) · [English](#english) · [架构](ARCHITECTURE.md) · [安全模型](SECURITY.md) · [产品愿景](PROJECT_VISION.md) · [产品路线](PRODUCT_GAPS.md)
 
 </div>
 
@@ -226,6 +226,7 @@ GitHub Actions 当前执行：
 
 ### 项目文档
 
+- [产品愿景与架构原则](PROJECT_VISION.md)
 - [架构设计](ARCHITECTURE.md)
 - [产品差距与路线图](PRODUCT_GAPS.md)
 - [安全与隐私模型](SECURITY.md)
@@ -449,6 +450,7 @@ Remove personal information, tokens, account details, one-time codes, and other 
 
 ### Project documentation
 
+- [Product vision and architecture principles](PROJECT_VISION.md)
 - [Architecture](ARCHITECTURE.md)
 - [Product gaps and roadmap](PRODUCT_GAPS.md)
 - [Security and privacy model](SECURITY.md)

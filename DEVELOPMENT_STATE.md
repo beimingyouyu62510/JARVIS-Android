@@ -13,10 +13,13 @@ This file is the compact handoff record for future development sessions. Always 
 
 ## Verified baseline
 
+- Product vision and architecture contract: [PROJECT_VISION.md](PROJECT_VISION.md), now authoritative for goal-driven behavior, Understand/Plan/Act/Verify/Learn, capability extensibility, Hybrid AI boundaries, user-controlled memory, recovery, opt-in proactive behavior, UX, resource/privacy constraints and future multi-device evolution.
+- Roadmap authority: [PRODUCT_GAPS.md](PRODUCT_GAPS.md) now follows V0.5.x reliability → V0.6 task closure → V0.7 AI → V0.8 memory → V0.9 cross-app perception/control → V1.0 end-to-end hardening. Voice is a parallel gated workstream, not a dependency that blocks the task engine.
+
 - Branch: main
 - Audit source baseline: `53314b69bade6523acfcc96feeb1ac78956465e6`
 - Android CI run #210 for the audit baseline: successful; Lint, JVM tests, Debug APK build and KernelSU ZIP checks passed.
-- Audit ledger update: `6106410974e2c62ef14bd281f50c6ae5c00f3989` (latest audit update; CI #218 is still running at handoff).
+- Audit ledger update: `988369a36abf89168d2e3e96e47e43e37ae7fc13`; exact-SHA Android CI #219 completed successfully.
 - Product version: V0.5.0 (internal architecture work does not automatically change the app version).
 
 ## Implemented foundation
@@ -36,7 +39,7 @@ This file is the compact handoff record for future development sessions. Always 
 - Static repository audit Phases 1–4 are complete; see [PROJECT_AUDIT.md](PROJECT_AUDIT.md). Physical OnePlus 9 Pro / crDroid 13 / Android 17 / KernelSU Next validation, AtomicFile process-death behavior, module lifecycle, APK signer continuity and battery/thermal measurements remain unverified release gates.
 - Phase 2 static source review is complete. It traced the diagnostic path and reviewed Root concurrency/cancellation/timeout/reader cleanup, authorization expiry/replay/identity/clock behavior, task transitions, snapshot codec/repository/store, logger retention/redaction/export, Android target SDK/edge-to-edge and package visibility.
 - Additional findings: RootCommandExecutor uses shared process/cancellation state without invocation isolation; output truncation occurs after `readLine()` allocates a whole line; reader cleanup is not deterministic on exceptional exits; the 500-line logcat capture is discarded when it exceeds the 14,000-character default; snapshot state/outcome/transition invariants are not enforced; UTF-8 decoding is not strict; Android 15+/17 edge-to-edge needs explicit handling; KernelSU status marker may be stale after disable.
-- CI #210–#214 passed. CI #215–#218 were still in progress at handoff. Phase 3 inventory: 23 production Kotlin files, 19 JVM test files, 124 declared JUnit test methods; no androidTest/UI/emulator/device tests, no real AtomicFile test, no Root process executor test, and no signed release build or module lifecycle test. A OnePlus 9 Pro / crDroid 13 / Android 17 / KernelSU Next manual test matrix is now recorded in PROJECT_AUDIT.md. Device/resource/thermal checks remain pending. New release risk: CI debug APK signing-key continuity across fresh hosted runners is not established.
+- CI #210–#219 passed, including #215–#218 which subsequently completed successfully. Phase 3 inventory: 23 production Kotlin files, 19 JVM test files, 124 declared JUnit test methods; no androidTest/UI/emulator/device tests, no real AtomicFile test, no Root process executor test, and no signed release build or module lifecycle test. A OnePlus 9 Pro / crDroid 13 / Android 17 / KernelSU Next manual test matrix is now recorded in PROJECT_AUDIT.md. Device/resource/thermal checks remain pending. New release risk: CI debug APK signing-key continuity across fresh hosted runners is not established.
 - First-pass review confirms no major change to the product's central theme, but the roadmap order has drifted from the previously agreed sequence.
 - High-priority issues include planner negation false positives, unused live confidence policy, unintegrated task persistence, Activity-scoped task/worker lifecycle, and verification evidence not bound to task identity.
 - Do not begin broad Accessibility, wake-word or skill-learning work until the audit is complete and the task lifecycle/reliability foundation is sound.
@@ -53,15 +56,19 @@ This file is the compact handoff record for future development sessions. Always 
 
 ## Next priorities
 
-1. Complete the multi-pass project audit recorded in PROJECT_AUDIT.md before expanding features.
-2. Fix planner negation/intent ambiguity and add regression tests.
-3. Wire ExecutionPolicy into a clearly defined trusted decision path, or remove misleading unused policy scaffolding until it is ready.
-4. Strengthen task snapshot invariants, then integrate persist-before-dispatch and process-level initialization.
-5. Bind verifier evidence to task ID, capability ID and execution attempt.
-6. Extract process/task ownership from MainActivity and test Activity recreation/cancellation.
-7. Add Android instrumentation and target OnePlus 9 Pro / Android 17 validation.
-8. Reconcile the roadmap with the previously agreed V0.5–V1.0 sequence.
-9. Keep README, ARCHITECTURE, SECURITY, PRODUCT_GAPS and this state file aligned with actual implementation.
+1. Fix planner negation/quotation/conditional false positives and add Chinese/English regression tests.
+2. Make RootCommandExecutor invocation-scoped or strictly single-owner; guarantee bounded stream/reader/process cleanup and test overlap/cancel/timeout/interruption.
+3. Resolve ExecutionPolicy's live trusted-confidence path; untrusted planner/model output cannot self-assert confidence.
+4. Strengthen snapshot state/outcome/dispatch invariants and verifier evidence identity (task/step/capability/attempt).
+5. Move task/worker ownership to a process-level owner; integrate persist-before-side-effect and safe process recovery.
+6. Add tests for Android adapter, Root process runner, logger, settings and real AtomicFile; then add instrumentation and target OnePlus 9 Pro / Android 17 validation.
+7. Continue P2 hardening: bounded streaming log capture, strict UTF-8, WindowInsets, stale module marker, signer continuity and supply-chain checks.
+8. Keep README, PROJECT_VISION, ARCHITECTURE, SECURITY, PRODUCT_GAPS, PROJECT_AUDIT and this state file aligned with actual implementation.
+
+## Product direction recorded (2026-12-24)
+
+The user approved incorporating the complete product vision and continuing implementation under it. The authoritative principles are recorded in PROJECT_VISION.md. The product is goal-driven rather than command-driven; its connected core is Understand → Plan → Act → Verify → Learn. The capability registry is the controlled extension point; Hybrid AI proposes but never authorizes; memory is user-controlled and never grants permissions; failures must be contained/recovered or handed to the user; proactive behavior is opt-in; Android is the first execution surface with independent permissions on future devices. This is a target contract, not a claim these features are already implemented.
+
 
 ## Development discipline
 

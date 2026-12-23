@@ -68,14 +68,18 @@ JARVIS is a device-resident assistant for a rooted Android phone. Its differenti
 
 ## Recommended implementation order
 
-1. **V0.2 — Diagnostic foundation:** read-only device reports, bounded local logs, normalized metrics and meaningful unit tests.
-2. **V0.3 — Agent execution foundation:** typed capability registry, resumable task state machine, confidence/risk policy, user handoff contract, audit events and cancellation/idempotency tests. Keep real cross-App mutations disabled until verified.
-3. **V0.4 — App discovery and safe invocation:** installed-app/capability discovery, Intent/deep-link adapters, package/version tracking and a minimal read-only or harmless end-to-end task.
-4. **V0.5 — Capability core (current):** code-owned capability IDs, argument validation, route/risk/Root metadata, fail-closed dispatch, and a live one-shot authorization gate for Android Intent and Root diagnostic paths. Root diagnostic cancellation now propagates through preflight, authorization and active process execution, with a distinct terminal cancellation outcome and partial-output retention. Next: persist metadata-only task snapshots with crash-consistent writes, integrate the tested no-replay recovery policy at process startup, extend cancellation to future platform actions, and add observable result verification without overstating Intent dispatch as task completion.
-5. **V0.6 — Human-in-the-loop UI and Accessibility adapter:** pause/resume, explicit user takeover, semantic UI inspection, verification and recovery; no fixed-coordinate-only automation.
-6. **V0.7 — Local experience store:** compact version-aware skill experience, provenance, confidence, expiry/revalidation, deduplication and user inspect/edit/delete/export controls.
-7. **V0.8 — Voice foundation:** push-to-talk, foreground-service UX, local VAD/ASR/TTS evaluation, then custom wake-word with measured battery impact.
-8. **V1.0 — Hybrid orchestrator:** local/cloud provider selection, natural-language planning, safe tool routing, task continuity and cross-App end-to-end tests.
+The authoritative long-term product principles are in [PROJECT_VISION.md](PROJECT_VISION.md). This roadmap follows the agreed dependency order; it supersedes the earlier draft sequence in this file.
+
+1. **V0.5.x — Reliable capability core (current stabilization):** fix planner negation/quotation/conditional false positives; resolve trusted confidence policy; strengthen snapshot invariants and verification identity; isolate Root invocation state and guarantee bounded cleanup. Do not expand privileges.
+2. **V0.6 — Task orchestration and closure:** process-level task ownership, persist-before-side-effect snapshots, legal state/outcome transitions, cancellation, idempotency, verification, crash recovery and user handoff/resume.
+3. **V0.7 — AI interface and intent understanding:** hybrid provider abstraction, natural-language goal interpretation and inspectable planning. Model output is an untrusted proposal limited to registered typed capabilities; local deterministic commands remain useful offline.
+4. **V0.8 — Memory and skill experience:** provenance-bearing local-first memory, confidence, expiry/revalidation, deduplication and user inspect/edit/correct/export/delete controls. Memory never grants authorization.
+5. **V0.9 — Cross-app control and perception:** semantic Accessibility adapter, app/screen observation, task/step/attempt-bound evidence and multi-app execution. Avoid fixed-coordinate-only automation.
+6. **V1.0 — End-to-end task completion and release hardening:** bounded retries and compensating actions, long-run reliability, privacy, signed release, full target-device regression and documented compatibility.
+
+**Parallel, gated voice workstream:** after task lifecycle and permission controls are stable, evaluate push-to-talk and local VAD/ASR/TTS. Custom always-on wake-word is optional and must pass battery/thermal, foreground-service, microphone-indicator, reboot and immediate-stop release gates. Voice must not block the task engine.
+
+**Long-term evolution:** opt-in proactive assistance and additional execution surfaces (such as a Windows companion or cloud services) may be explored only after the core contracts are stable. Each device keeps independent permissions and audit boundaries; shared memory/context requires explicit user choice.
 
 ## Release gates
 
