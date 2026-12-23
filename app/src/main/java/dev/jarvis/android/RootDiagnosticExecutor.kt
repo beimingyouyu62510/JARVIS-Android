@@ -77,12 +77,13 @@ internal object RootCommandExecutor {
         capabilityId: String,
         timeoutMillis: Long = 20_000,
         maxOutputChars: Int = 14_000,
-        onStarted: (() -> Unit)? = null
+        onStarted: (() -> Unit)? = null,
+        isCancellationRequested: () -> Boolean = { false }
     ): RootCommandResult {
         cancellationRequested.set(false)
         val script = RootDiagnosticScripts.forCapability(capabilityId)
             ?: return RootCommandResult.Failed("UnknownCapability", "No fixed Root script registered")
-        return executeFixedScript(script, timeoutMillis, maxOutputChars, onStarted)
+        return executeFixedScript(script, timeoutMillis, maxOutputChars, onStarted, isCancellationRequested)
     }
 
     fun executeRootPreflight(timeoutMillis: Long): RootCommandResult =
@@ -92,10 +93,12 @@ internal object RootCommandExecutor {
         script: String,
         timeoutMillis: Long,
         maxOutputChars: Int,
-        onStarted: (() -> Unit)?
+        onStarted: (() -> Unit)?,
+        isCancellationRequested: () -> Boolean = { false }
     ): RootCommandResult {
         var process: Process? = null
         return try {
+            if (isCancellationRequested()) return RootCommandResult.Interrupted()
             val runningProcess = ProcessBuilder("su", "-c", script)
                 .redirectErrorStream(true)
                 .start()
@@ -120,8 +123,17 @@ internal object RootCommandExecutor {
                 }
             }, "JARVIS-RootOutput").apply { isDaemon = true }
             reader.start()
-            val completed = runningProcess.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)
-            if (cancellationRequested.get()) {
+            val deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+            var completed = false
+            while (!completed && !cancellationRequested.get() && !isCancellationRequested()) {
+                val remainingNanos = deadlineNanos - System.nanoTime()
+                if (remainingNanos <= 0L) break
+                completed = runningProcess.waitFor(
+                    minOf(TimeUnit.NANOSECONDS.toMillis(remainingNanos).coerceAtLeast(1L), 100L),
+                    TimeUnit.MILLISECONDS
+                )
+            }
+            if (cancellationRequested.get() || isCancellationRequested()) {
                 runningProcess.destroy()
                 if (!runningProcess.waitFor(1, TimeUnit.SECONDS)) runningProcess.destroyForcibly()
                 try { runningProcess.inputStream.close() } catch (_: Exception) { }
