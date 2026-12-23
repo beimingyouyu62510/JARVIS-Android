@@ -10,7 +10,7 @@ class CapabilityRegistryTest {
     @Test fun registryContainsOnlyExplicitTypedCapabilities() {
         val definitions = CapabilityRegistry.all()
         assertEquals(6, definitions.size)
-        assertTrue(definitions.all { it.risk == CapabilityRisk.READ_ONLY })
+        assertTrue(definitions.filterNot { it.id == "system.logcat.capture" }.all { it.risk == CapabilityRisk.READ_ONLY })
         assertFalse(definitions.any { it.id.contains("shell", ignoreCase = true) })
     }
 
@@ -52,6 +52,7 @@ class CapabilityRegistryTest {
         assertTrue(CapabilityRegistry.find("device.report")!!.requiresRoot)
         val logcat = CapabilityRegistry.find("system.logcat.capture")!!
         assertTrue(logcat.requiresRoot)
+        assertEquals(CapabilityRisk.SENSITIVE_ACTION, logcat.risk)
         assertEquals(120_000L, logcat.timeoutMillis)
     }
 }

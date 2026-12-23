@@ -80,7 +80,7 @@ object CapabilityRegistry {
         CapabilityDefinition(
             id = "system.logcat.capture",
             route = CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC,
-            risk = CapabilityRisk.READ_ONLY,
+            risk = CapabilityRisk.SENSITIVE_ACTION,
             requiresRoot = true,
             timeoutMillis = 120_000L
         )
