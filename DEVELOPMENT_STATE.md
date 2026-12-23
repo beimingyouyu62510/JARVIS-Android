@@ -14,8 +14,8 @@ This file is the compact handoff record for future development sessions. Always 
 ## Verified baseline
 
 - Branch: main
-- Commit: 4c84fbb87fff60bd0e2153f04dd9fc908c09cf6a
-- Android CI run #207: successful.
+- Commit: c3524832ed357e4689196d035614d1298ca027e6
+- Android CI run #209: successful.
 - Product version: V0.5.0 (internal architecture work does not automatically change the app version).
 
 ## Implemented foundation
@@ -28,30 +28,41 @@ This file is the compact handoff record for future development sessions. Always 
 - Route-bound unified verification: complete successful Root results can verify read-only diagnostics; Android Intent acceptance remains unverified.
 - Pure Kotlin process-death recovery policy and strict bounded snapshot codec.
 - Android-private AtomicFile storage adapter with whole-file replacement and sync.
-- Transactional TaskSnapshotRepository: startup recovery is persisted before publication; task updates save before in-memory publication; failed writes leave repository state unchanged.
+- Transactional TaskSnapshotRepository with fake-store unit tests. It is **not yet connected** to TaskLifecycleCoordinator or process startup.
+
+## Current audit status
+
+- Project audit is in progress; see [PROJECT_AUDIT.md](PROJECT_AUDIT.md).
+- First-pass review confirms no major change to the product's central theme, but the roadmap order has drifted from the previously agreed sequence.
+- High-priority issues include planner negation false positives, unused live confidence policy, unintegrated task persistence, Activity-scoped task/worker lifecycle, and verification evidence not bound to task identity.
+- Do not begin broad Accessibility, wake-word or skill-learning work until the audit is complete and the task lifecycle/reliability foundation is sound.
 
 ## Current limitations
 
-- TaskSnapshotRepository and AtomicFileTaskSnapshotStore are not yet connected to TaskLifecycleCoordinator or process startup.
+- TaskSnapshotRepository and AtomicFileTaskSnapshotStore are not connected to TaskLifecycleCoordinator or process startup.
 - No grants/challenges, arguments, conversations or Root output are stored in snapshots.
 - Startup recovery never resumes operations. RUNNING/VERIFYING and uncertain VALIDATING work become NEEDS_ATTENTION.
-- The next integration must durably persist RUNNING before any platform side effect and initialize once per process, not once per Activity recreation.
 - Storage corruption/unsupported schema must be surfaced, not silently treated as empty history.
 - Android AtomicFile behavior and process-death recovery still need device/instrumentation testing.
+- No Android instrumentation/UI tests or target-device CI are present.
+- MainActivity remains a large Activity that owns UI, task coordination, Root work and result presentation.
 
 ## Next priorities
 
-1. Integrate the repository with TaskLifecycleCoordinator using persist-before-dispatch ordering.
-2. Initialize recovery once per process and share the coordinator across Activity recreation.
-3. Ensure storage write failure blocks execution and never replays grants/challenges.
-4. Add Android storage instrumentation/process-death tests.
-5. Continue extracting MainActivity responsibilities and add target-device tests.
-6. Keep README, ARCHITECTURE, SECURITY and PRODUCT_GAPS aligned with actual implementation.
+1. Complete the multi-pass project audit recorded in PROJECT_AUDIT.md before expanding features.
+2. Fix planner negation/intent ambiguity and add regression tests.
+3. Wire ExecutionPolicy into a clearly defined trusted decision path, or remove misleading unused policy scaffolding until it is ready.
+4. Strengthen task snapshot invariants, then integrate persist-before-dispatch and process-level initialization.
+5. Bind verifier evidence to task ID, capability ID and execution attempt.
+6. Extract process/task ownership from MainActivity and test Activity recreation/cancellation.
+7. Add Android instrumentation and target OnePlus 9 Pro / Android 17 validation.
+8. Reconcile the roadmap with the previously agreed V0.5–V1.0 sequence.
+9. Keep README, ARCHITECTURE, SECURITY, PRODUCT_GAPS and this state file aligned with actual implementation.
 
 ## Development discipline
 
 - Batch related source, tests and docs into atomic commits.
 - Read latest source and blob SHA before edits; use expected-HEAD protection when updating main.
 - Run tests/CI after each coherent batch and track the exact commit SHA.
-- A green CI run is not target-device validation.
+- A green CI build is not target-device validation.
 - Report only milestones, CI outcomes, material risks and actions required from the user.
