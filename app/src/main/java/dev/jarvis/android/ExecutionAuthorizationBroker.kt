@@ -32,7 +32,7 @@ sealed class AuthorizationResult {
 
     enum class Reason {
         INVALID_CONTEXT, UNKNOWN_OR_INVALID_CAPABILITY, USER_DECLINED,
-        EXPIRED, REPLAYED, CONTEXT_MISMATCH
+        EXPIRED, REPLAYED, CONTEXT_MISMATCH, CAPACITY_REACHED
     }
 }
 
