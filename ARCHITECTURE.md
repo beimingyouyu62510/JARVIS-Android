@@ -38,7 +38,7 @@ A task paused for user takeover must preserve its step, inputs, app identity and
 - Every operation has a typed schema, timeout, bounded output, idempotency behavior and verification rule.
 - Never pass model-generated text, OCR, notifications, webpages or file contents directly to a shell.
 
-The initial platform-independent implementation is in TaskExecutionCore.kt and CapabilityRegistry.kt. The registry currently covers only a small set of safe navigation and read-only diagnostic capabilities. It validates code-owned schemas before dispatch; it is not yet a complete runtime broker, permission manager or verifier.
+The initial platform-independent implementation is in TaskExecutionCore.kt and CapabilityRegistry.kt. Android framework navigation and exact-label app launch are isolated in AndroidCapabilityAdapter.kt; fixed Root diagnostic scripts and process execution are isolated in RootDiagnosticExecutor.kt. The registry currently covers only a small set of safe navigation and read-only diagnostic capabilities. It validates code-owned schemas before dispatch; it is not yet a complete runtime broker, permission manager or verifier.
 
 ## Experience lifecycle and storage policy
 
@@ -72,7 +72,7 @@ Android background execution, package visibility, protected windows, authenticat
 
 ## Current implementation status
 
-The app currently has a diagnostic UI, local settings/logging, battery formatting, deterministic local intent planning, a typed capability registry and a platform-neutral dispatcher. Android Settings navigation and exact-name installed-app launch are dispatched only after capability validation. Device/battery reports and Root/KernelSU module checks are available as read-only diagnostics. The app does **not** yet include an AI provider, speech pipeline, broad app discovery registry, Accessibility service, cross-app task executor, user handoff UI, persistent experience database or automatic skill learning.
+The app currently has a diagnostic UI, local settings/logging, battery formatting, deterministic local intent planning, a typed capability registry and a platform-neutral dispatcher. Android Settings navigation and exact-name installed-app launch are handled by a dedicated Android framework adapter after capability validation; fixed Root diagnostics run through a separate Root execution boundary. Device/battery reports and Root/KernelSU module checks are available as read-only diagnostics. The app does **not** yet include an AI provider, speech pipeline, broad app discovery registry, Accessibility service, cross-app task executor, user handoff UI, persistent experience database or automatic skill learning.
 
 ## Root privilege boundary
 

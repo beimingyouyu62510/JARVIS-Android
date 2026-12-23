@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -353,54 +352,41 @@ class MainActivity : Activity() {
         val definition = command.definition
         when (definition.route) {
             CapabilityRoute.ANDROID_SETTINGS_INTENT ->
-                launchSystemIntent(Intent(Settings.ACTION_SETTINGS))
+                handleAndroidCapabilityResult(platformAdapter.openSettings())
             CapabilityRoute.INSTALLED_APP_LAUNCHER ->
-                launchInstalledApp(command.arguments.getValue("label"))
+                handleAndroidCapabilityResult(
+                    platformAdapter.launchInstalledApp(command.arguments.getValue("label"))
+                )
             CapabilityRoute.DEVICE_DIAGNOSTIC,
             CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC -> runDiagnostic(definition.id)
         }
     }
 
-    private fun launchInstalledApp(requestedName: String) {
-        try {
-            val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            val matches = packageManager.queryIntentActivities(query, 0).mapNotNull { item ->
-                val label = item.loadLabel(packageManager)?.toString()?.trim().orEmpty()
-                if (label.equals(requestedName, ignoreCase = true)) label to item.activityInfo.packageName else null
-            }.distinctBy { it.second }
-            when (matches.size) {
-                1 -> {
-                    val (label, packageName) = matches.single()
-                    val launch = packageManager.getLaunchIntentForPackage(packageName)
-                    if (launch != null) {
-                        startActivity(launch)
-                        addChatMessage(false, SettingsStore.text("已请求打开：", "Launch requested: ") + label)
-                        AppLogger.info("app_launch_dispatched", "Installed app launch requested", mapOf("package" to packageName))
-                    } else addChatMessage(false, SettingsStore.text("找到应用，但没有可用启动入口。", "App found, but no launch intent is available."))
-                }
-                0 -> addChatMessage(false, SettingsStore.text("没有找到名称完全匹配的已安装应用：", "No installed app with an exact matching name: ") + requestedName)
-                else -> addChatMessage(false, SettingsStore.text("存在多个同名应用，为避免误打开，请提供更完整名称。", "Multiple apps share that name. Please provide a more specific name."))
+    private fun handleAndroidCapabilityResult(result: AndroidCapabilityResult) {
+        when (result) {
+            AndroidCapabilityResult.SettingsDispatched -> {
+                addChatMessage(false, SettingsStore.text(
+                    "已向 Android 系统发起打开请求。系统已接收启动请求；我目前还不能读取目标页面来做视觉验证。",
+                    "The launch request was accepted by Android. I can't yet inspect the destination screen to visually verify it."
+                ))
+                AppLogger.info("task_action_dispatched", "System settings intent dispatched")
             }
-        } catch (e: Exception) {
-            addChatMessage(false, SettingsStore.text("打开应用失败：", "Unable to open app: ") + (e.message ?: e.javaClass.simpleName))
-            AppLogger.error("app_launch_failed", "Installed app launch failed", mapOf("exception" to e.javaClass.simpleName))
-        }
-        showHome()
-    }
-
-    private fun launchSystemIntent(intent: Intent) {
-        try {
-            startActivity(intent)
-            addChatMessage(false, SettingsStore.text(
-                "已向 Android 系统发起打开请求。系统已接收启动请求；我目前还不能读取目标页面来做视觉验证。",
-                "The launch request was accepted by Android. I can't yet inspect the destination screen to visually verify it."
-            ))
-            AppLogger.info("task_action_dispatched", "System settings intent dispatched", mapOf("action" to (intent.action ?: "unknown")))
-        } catch (e: Exception) {
-            addChatMessage(false, SettingsStore.text(
-                "无法打开该系统页面：", "Unable to open that system page: "
-            ) + (e.message ?: e.javaClass.simpleName))
-            AppLogger.error("task_action_failed", "System settings intent failed", mapOf("exception" to e.javaClass.simpleName))
+            is AndroidCapabilityResult.AppLaunched -> {
+                addChatMessage(false, SettingsStore.text("已请求打开：", "Launch requested: ") + result.label)
+                AppLogger.info("app_launch_dispatched", "Installed app launch requested", mapOf("package" to result.packageName))
+            }
+            is AndroidCapabilityResult.AppNotFound ->
+                addChatMessage(false, SettingsStore.text("没有找到名称完全匹配的已安装应用：", "No installed app with an exact matching name: ") + result.requestedLabel)
+            AndroidCapabilityResult.AmbiguousAppName ->
+                addChatMessage(false, SettingsStore.text("存在多个同名应用，为避免误打开，请提供更完整名称。", "Multiple apps share that name. Please provide a more specific name."))
+            AndroidCapabilityResult.MissingLaunchIntent ->
+                addChatMessage(false, SettingsStore.text("找到应用，但没有可用启动入口。", "App found, but no launch intent is available."))
+            is AndroidCapabilityResult.Failed -> {
+                addChatMessage(false, SettingsStore.text("操作失败：", "Operation failed: ") + result.message)
+                AppLogger.error("platform_capability_failed", "Android capability dispatch failed", mapOf(
+                    "exception" to result.exceptionType
+                ))
+            }
         }
         showHome()
     }
