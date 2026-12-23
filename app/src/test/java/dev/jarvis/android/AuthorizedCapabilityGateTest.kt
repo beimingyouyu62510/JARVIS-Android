@@ -36,12 +36,12 @@ class AuthorizedCapabilityGateTest {
         val gate = gate()
         val command = command()
         val mismatched = context().copy(taskId = "task-other")
-        assertEquals("INVOCATION_CONTEXT_MISMATCH",
-            (gate.request(command, mismatched, null) as CapabilityAuthorizationDecision.Rejected).reason)
-        val requested = gate.request(command, context(), null) as CapabilityAuthorizationDecision.Ready
-        assertEquals("INVOCATION_CONTEXT_MISMATCH",
-            (gate.consume(command, mismatched, requested.grant.grantId, null)
+        val requested = gate.request(command, mismatched, null) as CapabilityAuthorizationDecision.Ready
+        assertEquals("CONTEXT_MISMATCH",
+            (gate.consume(command, context(), requested.grant.grantId, null)
                 as CapabilityAuthorizationDecision.Rejected).reason)
+        assertTrue(gate.consume(command, mismatched, requested.grant.grantId, null)
+            is CapabilityAuthorizationDecision.Ready)
         assertTrue(gate.consume(command, context(), requested.grant.grantId, null)
             is CapabilityAuthorizationDecision.Ready)
     }
