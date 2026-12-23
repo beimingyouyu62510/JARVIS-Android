@@ -25,7 +25,7 @@ object TaskStateMachine {
         TaskState.PROPOSED to setOf(TaskState.VALIDATING, TaskState.CANCELLED),
         TaskState.VALIDATING to setOf(
             TaskState.AWAITING_APPROVAL, TaskState.RUNNING, TaskState.AWAITING_USER,
-            TaskState.FAILED, TaskState.BLOCKED, TaskState.CANCELLED
+            TaskState.FAILED, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.NEEDS_ATTENTION
         ),
         TaskState.AWAITING_APPROVAL to setOf(
             TaskState.VALIDATING, TaskState.CANCELLED, TaskState.NEEDS_ATTENTION

@@ -39,6 +39,7 @@ class TaskRecoveryPolicyTest {
         )
         assertEquals(TaskState.NEEDS_ATTENTION, result.snapshot.state)
         assertEquals(TaskRecoveryDisposition.REQUIRES_ATTENTION, result.disposition)
+        assertTrue(TaskStateMachine.canTransition(TaskState.VALIDATING, TaskState.NEEDS_ATTENTION))
     }
 
     @Test fun approvalAndUserHandoffRequireAttentionAndFreshValidation() {
