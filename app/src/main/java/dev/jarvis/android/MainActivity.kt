@@ -24,8 +24,7 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private val busy = AtomicBoolean(false)
-    private val taskOrchestrator = TaskOrchestrator()
-    private val taskSequence = java.util.concurrent.atomic.AtomicLong(0L)
+    private val taskCoordinator = TaskLifecycleCoordinator()
     private val worker = Executors.newSingleThreadExecutor()
     private val platformAdapter by lazy { AndroidCapabilityAdapter(this) }
     private val diagnosticButtons = mutableListOf<Button>()
@@ -355,9 +354,13 @@ class MainActivity : Activity() {
         when (val resolution = CapabilityExecutionRouter.resolve(command)) {
             is CapabilityRoutingResult.Ready -> when (val target = resolution.target) {
                 CapabilityExecutionTarget.OpenSystemSettings ->
-                    handleAndroidCapabilityResult(platformAdapter.openSettings())
+                    executeAndroidCapability("system.settings.open") {
+                        platformAdapter.openSettings()
+                    }
                 is CapabilityExecutionTarget.LaunchInstalledApp ->
-                    handleAndroidCapabilityResult(platformAdapter.launchInstalledApp(target.label))
+                    executeAndroidCapability("app.launch") {
+                        platformAdapter.launchInstalledApp(target.label)
+                    }
                 is CapabilityExecutionTarget.RunRootDiagnostic ->
                     runDiagnostic(target.capabilityId)
             }
@@ -372,6 +375,52 @@ class MainActivity : Activity() {
                 showHome()
             }
         }
+    }
+
+    private fun executeAndroidCapability(
+        capabilityId: String,
+        dispatch: () -> AndroidCapabilityResult
+    ) {
+        val task = try {
+            taskCoordinator.start(capabilityId)
+        } catch (e: Exception) {
+            AppLogger.error("task_lifecycle_rejected", "Android task could not enter execution", mapOf(
+                "capability" to capabilityId,
+                "exception" to e.javaClass.simpleName
+            ))
+            addChatMessage(false, SettingsStore.text(
+                "任务未能通过生命周期校验，已停止。",
+                "The task failed lifecycle validation and was stopped."
+            ))
+            showHome()
+            return
+        }
+
+        val result = try {
+            dispatch()
+        } catch (e: Exception) {
+            AndroidCapabilityResult.Failed(
+                e.message ?: e.javaClass.simpleName,
+                e.javaClass.simpleName
+            )
+        }
+
+        val finalTask = when (result) {
+            AndroidCapabilityResult.SettingsDispatched,
+            is AndroidCapabilityResult.AppLaunched -> {
+                taskCoordinator.recordDispatched(task.taskId)
+                // Android accepted the Intent, but the destination state is not observable yet.
+                taskCoordinator.recordVerification(task.taskId, TaskVerificationResult.NEEDS_ATTENTION)
+            }
+            else -> taskCoordinator.recordExecutionFailure(task.taskId)
+        }
+        AppLogger.info("android_task_lifecycle_finished", "Android capability dispatch classified", mapOf(
+            "task_id" to task.taskId,
+            "capability" to capabilityId,
+            "task_state" to finalTask.state.name,
+            "outcome" to finalTask.outcome.name
+        ))
+        handleAndroidCapabilityResult(result)
     }
 
     private fun handleAndroidCapabilityResult(result: AndroidCapabilityResult) {
@@ -541,12 +590,8 @@ class MainActivity : Activity() {
             }
             return
         }
-        val taskId = "diagnostic-${System.currentTimeMillis()}-${taskSequence.incrementAndGet()}"
         val managedTask = try {
-            taskOrchestrator.create(taskId, capabilityId).also {
-                taskOrchestrator.beginValidation(taskId)
-                taskOrchestrator.applyDecision(taskId, ExecutionDecision.EXECUTE)
-            }
+            taskCoordinator.start(capabilityId)
         } catch (e: Exception) {
             busy.set(false)
             AppLogger.error("task_lifecycle_rejected", "Diagnostic task could not enter execution", mapOf(
@@ -561,7 +606,7 @@ class MainActivity : Activity() {
         diagnosticButtons.forEach { it.isEnabled = false }
         latestDiagnostic = "Running $kind diagnostic…"
         AppLogger.info("diagnostic_started", "Read-only diagnostic started", mapOf(
-            "type" to kind, "task_id" to taskId, "task_state" to managedTask.state.name
+            "type" to kind, "task_id" to managedTask.taskId, "task_state" to managedTask.state.name
         ))
         if (currentTab == "home") showHome()
         worker.execute {
@@ -573,9 +618,9 @@ class MainActivity : Activity() {
                     capability.timeoutMillis,
                     onStarted = {
                         processStarted.set(true)
-                        val dispatched = taskOrchestrator.recordDispatched(taskId)
+                        val dispatched = taskCoordinator.recordDispatched(managedTask.taskId)
                         AppLogger.info("task_dispatched", "Root process started; verification pending", mapOf(
-                            "task_id" to taskId, "task_state" to dispatched.state.name
+                            "task_id" to managedTask.taskId, "task_state" to dispatched.state.name
                         ))
                     }
                 )
@@ -590,14 +635,14 @@ class MainActivity : Activity() {
                 DiagnosticOutputFormatter.formatDeviceReport(rawDisplay)
             } else rawDisplay
             if (!processStarted.get()) {
-                val failed = taskOrchestrator.recordExecutionFailure(taskId)
+                val failed = taskCoordinator.recordExecutionFailure(managedTask.taskId)
                 AppLogger.warn("task_execution_failed", "Root process did not start", mapOf(
-                    "task_id" to taskId, "task_state" to failed.state.name
+                    "task_id" to managedTask.taskId, "task_state" to failed.state.name
                 ))
             } else {
-                val completed = taskOrchestrator.recordVerification(taskId, rawResult.verificationResult())
+                val completed = taskCoordinator.recordVerification(managedTask.taskId, rawResult.verificationResult())
                 AppLogger.info("task_verification_recorded", "Diagnostic execution result classified", mapOf(
-                    "task_id" to taskId,
+                    "task_id" to managedTask.taskId,
                     "task_state" to completed.state.name,
                     "outcome" to completed.outcome.name
                 ))
@@ -611,8 +656,8 @@ class MainActivity : Activity() {
             AppLogger.info("diagnostic_finished", "Diagnostic finished", mapOf(
                 "type" to kind, "elapsed_ms" to elapsed.toString(),
                 "result_chars" to result.length.toString(),
-                "task_id" to taskId,
-                "task_state" to (taskOrchestrator.get(taskId)?.state?.name ?: "unknown")
+                "task_id" to managedTask.taskId,
+                "task_state" to (taskCoordinator.get(managedTask.taskId)?.state?.name ?: "unknown")
             ))
             runOnUiThread {
                 busy.set(false)

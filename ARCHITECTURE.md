@@ -78,3 +78,8 @@ The app currently has a diagnostic UI, local settings/logging, battery formattin
 ## Root privilege boundary
 
 Root operations must use a fixed typed allowlist, validated arguments, least privilege, timeout, cancellation, audit and read-back verification. The optional KernelSU module marker is not an app-to-module IPC bridge and is not proof of Root authorization.
+
+
+### Unified task lifecycle facade (V0.5)
+
+The Activity now delegates task identity and lifecycle transitions to `TaskLifecycleCoordinator`. Root diagnostics and Android Intent dispatches both enter the same task lifecycle. An accepted Android Intent is recorded as dispatched and then `NEEDS_ATTENTION`, because the current app cannot yet observe the destination screen and must not claim end-to-end success. Failed Android dispatches are recorded as failed. The coordinator currently performs a local preflight for registered capabilities; it is not yet a complete permission/risk broker, and task history remains in memory only.
