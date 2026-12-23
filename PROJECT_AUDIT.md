@@ -331,6 +331,70 @@ The workflow builds assembleDebug on a fresh GitHub-hosted runner and does not p
 - [ ] Produce a prioritized remediation plan: P0/P1/P2, dependencies, tests and acceptance criteria.
 - [ ] Only after the audit is complete, decide which fixes to implement first.
 
+### Phase 4 — Final product alignment decision
+
+#### Product alignment
+
+The repository has **not fundamentally drifted from the JARVIS product goal**. README, ARCHITECTURE and SECURITY consistently describe a device-resident assistant that should understand goals, use code-owned capabilities, verify outcomes and hand control back when necessary. The current app remains an early local diagnostic prototype, not an AI agent.
+
+There is, however, a **roadmap-order conflict**. PRODUCT_GAPS currently places Accessibility/HITL at V0.6, local experience store at V0.7, voice at V0.8 and the hybrid orchestrator at V1.0. The previously agreed project sequence is more coherent with the actual dependency graph:
+
+1. **V0.5.x — Stabilize the capability core:** close P1 correctness/security gaps and add deterministic tests; do not expand privileges.
+2. **V0.6 — Task orchestration and closure:** process-level task ownership, persist-before-side-effect snapshots, legal state/outcome invariants, cancellation, verification, recovery and user handoff/resume.
+3. **V0.7 — AI interface and intent understanding:** hybrid provider abstraction; model output is an untrusted proposal that can only request registered typed capabilities. Keep local deterministic commands useful offline.
+4. **V0.8 — Memory and skill experience:** provenance, confidence, expiry/revalidation, user inspection/edit/export/delete, and no memory-derived authorization.
+5. **V0.9 — Cross-app control and perception:** semantic Accessibility adapter, app/screen observation, task-bound evidence and multi-app steps; no fixed-coordinate-only automation.
+6. **V1.0 — End-to-end task completion and release hardening:** retries/rollback policy, long-run reliability, privacy, signed release, full target-device regression and documented compatibility.
+
+Voice should be an optional parallel workstream after task lifecycle and permission controls are stable. Start with push-to-talk and measured local VAD/ASR/TTS; custom always-on wake-word must not block the task engine and must pass battery/thermal, foreground-service and stop-control release gates.
+
+#### Essential product functions vs placeholders
+
+**Essential before calling JARVIS a useful agent:**
+- Goal/intent representation that handles negation, ambiguity and clarification.
+- Typed capability registry with code-owned schemas and authorization.
+- A task engine with durable identity, state transitions, cancellation, verification, recovery and user handoff.
+- Task/step/attempt-bound evidence and a truthful user-visible result.
+- A small but reliable set of real Android tasks, tested end to end.
+- Local audit events with explicit privacy boundaries.
+
+**Currently diagnostic/development-oriented or placeholder:**
+- Root status, module listing, battery/device report and logcat capture are useful diagnostics, not general assistant intelligence.
+- KernelSU module marker is informational only, not an IPC or health proof.
+- Memory mode is a preference only; there is no memory engine.
+- Root confirmation setting is a fixed policy explanation, not a user-configurable switch.
+- AI, voice, wake-word, Accessibility, experience learning and multi-step cross-app operation are not implemented.
+- The current local planner is a small phrase matcher, not semantic intent understanding.
+
+#### Prioritized remediation plan
+
+No P0 issue was confirmed in this static audit. In particular, the reviewed implementation has no general arbitrary-shell capability; Root scripts are fixed and capability-ID selected; authorization grants are short-lived, one-shot and bound to task/step/capability/argument digest. The P1 findings below must be addressed before broadening autonomous execution.
+
+| Priority | Remediation | Depends on | Acceptance evidence |
+|---|---|---|---|
+| P1 | Fix planner negation/quotation/conditional false positives; ambiguous input must be UNKNOWN | None | Chinese/English positive, negative, quoted and hypothetical regression suite |
+| P1 | Either wire ExecutionPolicy confidence/handoff into the real authorization path using trusted confidence, or remove/defer disconnected scaffolding | Trusted intent confidence source | End-to-end tests prove low confidence cannot dispatch and model cannot self-assert confidence |
+| P1 | Strengthen snapshot state/outcome/dispatch invariants and legal transitions | State/outcome matrix design | Negative codec/repository tests; invalid initial RUNNING/SUCCEEDED snapshots rejected |
+| P1 | Move task/worker ownership out of Activity and define cancel/recreate/process-death behavior | Process-level owner design | Rotation/background/Activity destruction/process-death tests; no duplicate or orphaned work |
+| P1 | Bind verification evidence to task, step, capability and attempt identity | Task execution identity | Cross-task/cross-attempt evidence substitution tests rejected |
+| P1 | Make Root process state invocation-scoped or strictly single-owner; guarantee bounded cleanup | Root executor redesign | Deterministic overlap, cancel, timeout, interrupt and reader cleanup tests |
+| P2 | Correct logcat capture size/save semantics; stream bounded chunks rather than readLine whole lines | Root output pipeline | Short/typical/oversized capture tests and explicit truncation UX |
+| P2 | Implement strict UTF-8 snapshot decoding and validate semantic payloads | Snapshot codec | Malformed/truncated byte tests |
+| P2 | Add Android 15+/17 edge-to-edge and WindowInsets handling | UI layout policy | API 35+ and target-ROM visual regression |
+| P2 | Prevent stale KernelSU module marker from implying current active status | Module lifecycle contract | Disable/reboot/uninstall matrix |
+| P2 | Add tests for Android adapter, Root process runner, logger, settings and real AtomicFile | Test seams/instrumentation | CI includes relevant unit/instrumentation tests |
+| P2 | Stabilize test APK signing or label CI APKs disposable; create protected signed Release pipeline | Signing-key policy | Compare signer fingerprints; verify install/update and release artifact |
+| P2 | Pin GitHub Actions to immutable SHAs, add dependency scanning/SBOM/provenance, decide LICENSE | Maintainer/security policy | CI supply-chain checks and explicit license decision |
+| P2 | Split MainActivity by responsibility without introducing unnecessary abstractions | Stable behavior/tests | Smaller UI coordinator and unchanged tested behavior |
+
+#### Audit conclusion
+
+The project is **architecturally promising but not yet ready for autonomous multi-step actions or public stable release**. The strongest foundation is the code-owned capability allowlist, one-shot authorization, fixed read-only Root scripts and honest distinction between dispatch and verified completion. The largest risk is that persistence, task lifecycle and confidence policy exist partly as separate foundations rather than one enforced end-to-end runtime contract.
+
+Recommended next development batch, after this audit: address the P1 planner and Root executor defects first, then snapshot invariants and verifier identity; only after those tests pass should process-level task persistence be connected. Do not add AI, Accessibility or autonomous write capabilities ahead of this work.
+
+The static repository audit is complete. Physical-device validation, real AtomicFile rollback behavior, module lifecycle, signer continuity and battery/thermal measurements remain explicitly unverified and are release gates, not assumed successes.
+
 ## 7. Audit exit criteria
 
 The audit is complete only when all production code paths, security boundaries, persistence/lifecycle behavior, tests, build/release configuration, device assumptions and product roadmap have been reviewed; every material finding has a severity and acceptance criterion; and the final recommendation clearly distinguishes confirmed defects, latent risks, missing functionality and device-only unknowns.
