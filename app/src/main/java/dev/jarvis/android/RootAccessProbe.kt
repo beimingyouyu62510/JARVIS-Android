@@ -52,7 +52,9 @@ internal object RootAccessProbeClassifier {
             is RootCommandResult.Completed -> {
                 val uid = result.output.trim()
                 when {
-                    result.exitCode == 0 && !result.outputTruncated && uid == "0" ->
+                    result.outputTruncated ->
+                        RootAccessProbeResult(RootProbeStatus.UNAVAILABLE, checkedAtMillis, "su preflight output truncated")
+                    result.exitCode == 0 && uid == "0" ->
                         RootAccessProbeResult(RootProbeStatus.AVAILABLE, checkedAtMillis, "uid=0")
                     result.exitCode == 0 ->
                         RootAccessProbeResult(RootProbeStatus.NOT_ROOT, checkedAtMillis, "uid=$uid")
