@@ -273,7 +273,7 @@ The repository currently contains an early local-assistant prototype and agent f
 | Unified capability registry, argument validation, and guarded dispatch | Initial implementation |
 | Dedicated Android framework adapter and isolated Root diagnostic executor | Implemented; not yet device-verified |
 | Task lifecycle coordinator | Initial implementation; Root diagnostics and Android Intents share the lifecycle. The task table has a hard capacity of 100; oldest terminal tasks are evicted first, and new work is rejected if all slots are active. Accepted Intents remain pending verification and are never reported as completed |
-| Execution authorization broker | Standalone pure-Kotlin prototype binds short-lived one-shot grants to task, step, capability, and argument digest; rejects replay and requires a successful Root preflight result no older than 5 seconds for Root capabilities. Not yet connected to the live execution path |
+| Execution authorization broker and gate | Integrated into Android Intent and Root diagnostic execution paths; grants bind task, step, capability, and argument digest, are short-lived and one-shot, reject replay, and require fresh Root preflight evidence. Sensitive log capture requires explicit user confirmation. This is app-side authorization, not a replacement for Android or KernelSU enforcement |
 | AI provider and intelligent natural-language planning | Not implemented |
 | Speech input, speech synthesis, and custom wake word | Not implemented |
 | Accessibility UI automation and multi-step cross-app execution | Not implemented |
@@ -462,5 +462,3 @@ Remove personal information, tokens, account details, one-time codes, and other 
 
 </div>
 
-
-Root preflight is implemented as an isolated typed adapter and unit-tested. Its freshness window uses Android's monotonic elapsed-realtime clock, so wall-clock changes cannot extend or invalidate the five-second window. The authorization broker now accepts typed probe evidence rather than a caller-supplied `GRANTED` enum, and rejects unavailable, future-dated, or older-than-5-second evidence. The broker and probe are still not connected to the live execution path; this is an intermediate hardening step, not an end-to-end security guarantee. The probe may trigger KernelSU's prompt and must be called off the UI thread.
