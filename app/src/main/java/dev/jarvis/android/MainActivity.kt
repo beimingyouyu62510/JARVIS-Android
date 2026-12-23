@@ -24,6 +24,8 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private val busy = AtomicBoolean(false)
+    private val taskOrchestrator = TaskOrchestrator()
+    private val taskSequence = java.util.concurrent.atomic.AtomicLong(0L)
     private val worker = Executors.newSingleThreadExecutor()
     private val platformAdapter by lazy { AndroidCapabilityAdapter(this) }
     private val diagnosticButtons = mutableListOf<Button>()
@@ -539,38 +541,89 @@ class MainActivity : Activity() {
             }
             return
         }
+        val taskId = "diagnostic-${System.currentTimeMillis()}-${taskSequence.incrementAndGet()}"
+        val managedTask = try {
+            taskOrchestrator.create(taskId, capabilityId).also {
+                taskOrchestrator.beginValidation(taskId)
+                taskOrchestrator.applyDecision(taskId, ExecutionDecision.EXECUTE)
+            }
+        } catch (e: Exception) {
+            busy.set(false)
+            AppLogger.error("task_lifecycle_rejected", "Diagnostic task could not enter execution", mapOf(
+                "capability" to capabilityId, "exception" to e.javaClass.simpleName
+            ))
+            addChatMessage(false, SettingsStore.text("任务未能通过生命周期校验，已停止。", "The task failed lifecycle validation and was stopped."))
+            showHome()
+            return
+        }
         val replyToChat = chatDiagnosticPending
         chatDiagnosticPending = false
         diagnosticButtons.forEach { it.isEnabled = false }
         latestDiagnostic = "Running $kind diagnostic…"
-        AppLogger.info("diagnostic_started", "Read-only diagnostic started", mapOf("type" to kind))
+        AppLogger.info("diagnostic_started", "Read-only diagnostic started", mapOf(
+            "type" to kind, "task_id" to taskId, "task_state" to managedTask.state.name
+        ))
         if (currentTab == "home") showHome()
         worker.execute {
             val started = System.currentTimeMillis()
+            val processStarted = AtomicBoolean(false)
             val rawResult = try {
-                RootCommandExecutor.execute(RootDiagnosticScripts.forCapability(capabilityId) ?: error("No script registered for capability"), capability.timeoutMillis)
+                RootCommandExecutor.execute(
+                    RootDiagnosticScripts.forCapability(capabilityId) ?: error("No script registered for capability"),
+                    capability.timeoutMillis,
+                    onStarted = {
+                        processStarted.set(true)
+                        val dispatched = taskOrchestrator.recordDispatched(taskId)
+                        AppLogger.info("task_dispatched", "Root process started; verification pending", mapOf(
+                            "task_id" to taskId, "task_state" to dispatched.state.name
+                        ))
+                    }
+                )
             } catch (e: Exception) {
                 AppLogger.error("diagnostic_exception", "Diagnostic threw an exception", mapOf(
                     "type" to kind, "exception" to e.javaClass.simpleName
                 ))
+                if (!processStarted.get()) {
+                    val failed = taskOrchestrator.recordExecutionFailure(taskId)
+                    AppLogger.warn("task_execution_failed", "Root process could not be started", mapOf(
+                        "task_id" to taskId, "task_state" to failed.state.name
+                    ))
+                }
                 "Diagnostic failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}"
             }
             val result = if (kind == "report") {
                 DiagnosticOutputFormatter.formatDeviceReport(rawResult)
             } else rawResult
-            if (kind == "logcat" && result.startsWith("exit=0")) {
-                AppLogger.saveSystemSnapshot(result.substringAfter("\n\n", ""))
+            if (processStarted.get()) {
+                val verification = when {
+                    rawResult.startsWith("exit=0\\n") -> TaskVerificationResult.VERIFIED
+                    rawResult.startsWith("Root command timed out") ||
+                        rawResult.startsWith("Diagnostic cancelled") ->
+                        TaskVerificationResult.NEEDS_ATTENTION
+                    else -> TaskVerificationResult.FAILED
+                }
+                val completed = taskOrchestrator.recordVerification(taskId, verification)
+                AppLogger.info("task_verification_recorded", "Diagnostic execution result classified", mapOf(
+                    "task_id" to taskId,
+                    "task_state" to completed.state.name,
+                    "outcome" to completed.outcome.name
+                ))
+            }
+            if (kind == "logcat" && rawResult.startsWith("exit=0\\n")) {
+                AppLogger.saveSystemSnapshot(rawResult.substringAfter("\\n\\n", ""))
             }
             val elapsed = System.currentTimeMillis() - started
             AppLogger.info("diagnostic_finished", "Diagnostic finished", mapOf(
                 "type" to kind, "elapsed_ms" to elapsed.toString(),
-                "result_chars" to result.length.toString()
+                "result_chars" to result.length.toString(),
+                "task_id" to taskId,
+                "task_state" to (taskOrchestrator.get(taskId)?.state?.name ?: "unknown")
             ))
             runOnUiThread {
                 busy.set(false)
                 latestDiagnostic = result
                 if (replyToChat) {
-                    addChatMessage(false, SettingsStore.text("检测已结束。以下是实际命令输出：\n", "Diagnostic finished. Here is the command output:\n") + result)
+                    addChatMessage(false, SettingsStore.text("检测已结束。以下是实际命令输出：\\n", "Diagnostic finished. Here is the command output:\\n") + result)
                     AppLogger.info("task_result_returned", "Diagnostic result returned to conversation", mapOf("type" to kind))
                 }
                 if (!isFinishing && !isDestroyed) {

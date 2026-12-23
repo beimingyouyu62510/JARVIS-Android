@@ -63,7 +63,8 @@ internal object RootCommandExecutor {
     fun execute(
         script: String,
         timeoutMillis: Long = 20_000,
-        maxOutputChars: Int = 14_000
+        maxOutputChars: Int = 14_000,
+        onStarted: (() -> Unit)? = null
     ): String {
         var process: Process? = null
         return try {
@@ -71,6 +72,7 @@ internal object RootCommandExecutor {
                 .redirectErrorStream(true)
                 .start()
             process = runningProcess
+            onStarted?.invoke()
             val captured = StringBuilder()
             val truncated = java.util.concurrent.atomic.AtomicBoolean(false)
             val reader = Thread({

@@ -88,6 +88,18 @@ class TaskOrchestrator {
         return updated.copy(outcome = outcome).also { tasks[taskId] = it }
     }
 
+    /** A process could not be started after the task entered RUNNING. */
+    @Synchronized
+    fun recordExecutionFailure(taskId: String): ManagedTask {
+        require(requireTask(taskId).state == TaskState.RUNNING) {
+            "Execution failure can only be recorded while RUNNING"
+        }
+        val updated = updateState(taskId, TaskState.FAILED)
+        return updated.copy(outcome = TaskExecutionOutcome.FAILED).also {
+            tasks[taskId] = it
+        }
+    }
+
     @Synchronized fun cancel(taskId: String): ManagedTask =
         updateState(taskId, TaskState.CANCELLED)
 

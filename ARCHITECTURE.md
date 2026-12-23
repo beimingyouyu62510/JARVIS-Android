@@ -26,7 +26,7 @@ PROPOSED → VALIDATING → AWAITING_APPROVAL → VALIDATING → RUNNING → VER
 
 Alternative states include AWAITING_USER, FAILED, CANCELLED, NEEDS_ATTENTION and BLOCKED. Approval and user handoff both return to VALIDATING; neither can resume execution directly.
 
-TaskOrchestrator is a platform-independent in-memory lifecycle coordinator. It enforces fresh policy decisions after approval or handoff and distinguishes DISPATCHED from VERIFIED. Dispatch only moves a task to VERIFYING; only an explicit verifier result can move it to SUCCEEDED. It is currently tested but not yet wired into MainActivity's live diagnostic flow. Snapshots are not persisted across process death.
+TaskOrchestrator is a platform-independent in-memory lifecycle coordinator. The Root diagnostic path now creates a managed task, passes through validation and an explicit local execution decision, records dispatch only after the Root process starts, and classifies the returned process result as verified, failed or requiring attention. It distinguishes DISPATCHED from VERIFIED; only an explicit verification result can move a task to SUCCEEDED. Android Intent navigation remains dispatch-only because destination state is not yet observable. Snapshots are not persisted across process death.
 
 ## Execution policy
 
@@ -73,7 +73,7 @@ Android background execution, package visibility, protected windows, authenticat
 
 ## Current implementation status
 
-The app currently has a diagnostic UI, local settings/logging, battery formatting, deterministic local intent planning, a typed capability registry and a platform-neutral dispatcher. Android Settings navigation and exact-name installed-app launch are handled by a dedicated Android framework adapter after capability validation; fixed Root diagnostics run through a separate Root execution boundary. The platform-independent TaskOrchestrator manages lifecycle transitions and distinguishes dispatch from verified completion, with unit tests. It is not yet connected to MainActivity's live execution path. Device/battery reports and Root/KernelSU module checks are available as read-only diagnostics. The app does not yet include an AI provider, speech pipeline, broad app discovery registry, Accessibility service, cross-app task executor, user handoff UI, persistent experience database or automatic skill learning.
+The app currently has a diagnostic UI, local settings/logging, battery formatting, deterministic local intent planning, a typed capability registry and a platform-neutral dispatcher. Android Settings navigation and exact-name installed-app launch are handled by a dedicated Android framework adapter after capability validation; fixed Root diagnostics run through a separate Root execution boundary. The platform-independent TaskOrchestrator manages lifecycle transitions and distinguishes dispatch from verified completion, with unit tests. Root diagnostic execution is connected to it; Android Intent navigation remains dispatch-only. Device/battery reports and Root/KernelSU module checks are available as read-only diagnostics. The app does not yet include an AI provider, speech pipeline, broad app discovery registry, Accessibility service, cross-app task executor, user handoff UI, persistent experience database or automatic skill learning.
 
 ## Root privilege boundary
 

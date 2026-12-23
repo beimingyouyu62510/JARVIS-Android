@@ -83,6 +83,14 @@ class TaskOrchestratorTest {
         }
     }
 
+    @Test fun processStartFailureIsRecordedAsFailed() {
+        val orchestrator = TaskOrchestrator()
+        newRunningTask(orchestrator)
+        val failed = orchestrator.recordExecutionFailure("task-1")
+        assertEquals(TaskState.FAILED, failed.state)
+        assertEquals(TaskExecutionOutcome.FAILED, failed.outcome)
+    }
+
     @Test fun cancellationAndUnknownTaskAreHandledSafely() {
         val orchestrator = TaskOrchestrator()
         orchestrator.create("task-1", "root.status")
