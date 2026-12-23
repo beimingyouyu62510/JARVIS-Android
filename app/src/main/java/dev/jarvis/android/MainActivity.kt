@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -47,6 +48,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         SettingsStore.initialize(applicationContext)
         currentLogFilter = SettingsStore.logLevel
+        restoreConversation(savedInstanceState)
         AppLogger.initialize(applicationContext)
         AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to "0.3.0"))
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
@@ -216,6 +218,14 @@ class MainActivity : Activity() {
             minLines = 1
             background = null
             setSingleLine(false)
+            imeOptions = EditorInfo.IME_ACTION_SEND
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEND) {
+                    val message = text?.toString().orEmpty()
+                    if (message.isNotBlank()) handleChatMessage(message)
+                    true
+                } else false
+            }
         }
         composer.addView(input, LinearLayout.LayoutParams(0, dp(48), 1f))
         val send = TextView(this).apply {
@@ -301,7 +311,7 @@ class MainActivity : Activity() {
     private fun handleChatMessage(raw: String) {
         val message = raw.trim()
         if (message.isEmpty()) return
-        chatMessages.add(true to message)
+        addChatMessage(true, message)
         val plan = LocalTaskPlanner.plan(message)
         AppLogger.info("task_planned", "Local task planner classified request", mapOf(
             "action" to plan.action.name,
@@ -327,7 +337,7 @@ class MainActivity : Activity() {
                 runDiagnostic("module")
             }
             LocalTaskAction.UNKNOWN -> {
-                chatMessages.add(false to SettingsStore.text(
+                addChatMessage(false, SettingsStore.text(
                     "我还不能可靠地执行这条指令。目前可执行：打开系统设置、打开电池设置、查看设备/电池报告、检查 Root、查看 KernelSU 模块。暂时不会猜测或执行不认识的操作。",
                     "I can't safely execute that request yet. Supported commands: open Android Settings, open battery settings, show the device/battery report, check Root, or list KernelSU modules. I won't guess or execute unknown actions."
                 ))
@@ -340,13 +350,13 @@ class MainActivity : Activity() {
     private fun launchSystemIntent(intent: Intent) {
         try {
             startActivity(intent)
-            chatMessages.add(false to SettingsStore.text(
+            addChatMessage(false, SettingsStore.text(
                 "已向 Android 系统发起打开请求。系统已接收启动请求；我目前还不能读取目标页面来做视觉验证。",
                 "The launch request was accepted by Android. I can't yet inspect the destination screen to visually verify it."
             ))
             AppLogger.info("task_action_dispatched", "System settings intent dispatched", mapOf("action" to (intent.action ?: "unknown")))
         } catch (e: Exception) {
-            chatMessages.add(false to SettingsStore.text(
+            addChatMessage(false, SettingsStore.text(
                 "无法打开该系统页面：", "Unable to open that system page: "
             ) + (e.message ?: e.javaClass.simpleName))
             AppLogger.error("task_action_failed", "System settings intent failed", mapOf("exception" to e.javaClass.simpleName))
@@ -457,7 +467,7 @@ class MainActivity : Activity() {
         if (!busy.compareAndSet(false, true)) {
             if (chatDiagnosticPending) {
                 chatDiagnosticPending = false
-                chatMessages.add(false to SettingsStore.text("另一个检测正在运行，请稍后重试。", "Another diagnostic is running. Please try again shortly."))
+                addChatMessage(false, SettingsStore.text("另一个检测正在运行，请稍后重试。", "Another diagnostic is running. Please try again shortly."))
                 showHome()
             }
             return
@@ -493,7 +503,7 @@ class MainActivity : Activity() {
                 busy.set(false)
                 latestDiagnostic = result
                 if (replyToChat) {
-                    chatMessages.add(false to SettingsStore.text("检测已结束。以下是实际命令输出：\n", "Diagnostic finished. Here is the command output:\n") + result)
+                    addChatMessage(false, SettingsStore.text("检测已结束。以下是实际命令输出：\n", "Diagnostic finished. Here is the command output:\n") + result)
                     AppLogger.info("task_result_returned", "Diagnostic result returned to conversation", mapOf("type" to kind))
                 }
                 if (!isFinishing && !isDestroyed) {
@@ -686,6 +696,31 @@ class MainActivity : Activity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+
+    private fun addChatMessage(fromUser: Boolean, message: String) {
+        chatMessages.add(fromUser to message.take(8_000))
+        while (chatMessages.size > 40) chatMessages.removeAt(0)
+    }
+
+    private fun restoreConversation(state: Bundle?) {
+        if (state == null) return
+        val texts = state.getStringArrayList("jarvis_chat_texts") ?: return
+        val flags = state.getBooleanArray("jarvis_chat_senders") ?: return
+        for (index in 0 until minOf(texts.size, flags.size, 40)) {
+            addChatMessage(flags[index], texts[index] ?: continue)
+        }
+        latestDiagnostic = state.getString("jarvis_latest_diagnostic")
+            ?: latestDiagnostic
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        val recent = chatMessages.takeLast(40)
+        outState.putStringArrayList("jarvis_chat_texts", ArrayList(recent.map { it.second }))
+        outState.putBooleanArray("jarvis_chat_senders", recent.map { it.first }.toBooleanArray())
+        outState.putString("jarvis_latest_diagnostic", latestDiagnostic.take(4_000))
+        super.onSaveInstanceState(outState)
+    }
 
     override fun onDestroy() {
         worker.shutdownNow()
