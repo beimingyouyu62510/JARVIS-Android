@@ -91,6 +91,36 @@ class TaskOrchestratorTest {
         assertEquals(TaskExecutionOutcome.FAILED, failed.outcome)
     }
 
+    @Test fun terminalHistoryIsBoundedAndEvictsOldestCompletedTask() {
+        val orchestrator = TaskOrchestrator(maxRetainedTasks = 2)
+        listOf("task-1", "task-2", "task-3").forEach { id ->
+            orchestrator.create(id, "device.report")
+            orchestrator.beginValidation(id)
+            orchestrator.applyDecision(id, ExecutionDecision.BLOCK_PERMISSION)
+        }
+        assertEquals(null, orchestrator.get("task-1"))
+        assertEquals(TaskState.BLOCKED, orchestrator.get("task-2")?.state)
+        assertEquals(TaskState.BLOCKED, orchestrator.get("task-3")?.state)
+    }
+
+    @Test fun activeTasksAreNeverEvictedToMeetHistoryLimit() {
+        val orchestrator = TaskOrchestrator(maxRetainedTasks = 1)
+        newRunningTask(orchestrator, "active-1")
+        newRunningTask(orchestrator, "active-2")
+        assertEquals(TaskState.RUNNING, orchestrator.get("active-1")?.state)
+        assertEquals(TaskState.RUNNING, orchestrator.get("active-2")?.state)
+
+        orchestrator.recordExecutionFailure("active-2")
+        assertEquals(TaskState.RUNNING, orchestrator.get("active-1")?.state)
+        assertEquals(TaskState.FAILED, orchestrator.get("active-2")?.state)
+    }
+
+    @Test fun taskHistoryLimitMustBePositive() {
+        assertThrows(IllegalArgumentException::class.java) {
+            TaskOrchestrator(maxRetainedTasks = 0)
+        }
+    }
+
     @Test fun cancellationAndUnknownTaskAreHandledSafely() {
         val orchestrator = TaskOrchestrator()
         orchestrator.create("task-1", "root.status")

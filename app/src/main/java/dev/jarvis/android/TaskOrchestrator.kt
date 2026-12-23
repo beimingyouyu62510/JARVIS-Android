@@ -16,8 +16,15 @@ data class ManagedTask(
  * In-memory coordinator for a serialized task stream. Persist snapshots separately
  * if process-death recovery is required.
  */
-class TaskOrchestrator {
+class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
+    init {
+        require(maxRetainedTasks > 0) { "Task history limit must be positive" }
+    }
+
     private val tasks = LinkedHashMap<String, ManagedTask>()
+    private val terminalStates = setOf(
+        TaskState.SUCCEEDED, TaskState.FAILED, TaskState.CANCELLED, TaskState.BLOCKED
+    )
 
     @Synchronized
     fun create(taskId: String, capabilityId: String): ManagedTask {
@@ -47,7 +54,9 @@ class TaskOrchestrator {
             ExecutionDecision.BLOCK_PERMISSION,
             ExecutionDecision.BLOCK_DESTRUCTIVE -> TaskState.BLOCKED
         }
-        return updateState(taskId, next, decision)
+        val updated = updateState(taskId, next, decision)
+        pruneTerminalTasks()
+        return updated
     }
 
     /** Approval is not an execution ticket; it only triggers fresh validation. */
@@ -85,7 +94,10 @@ class TaskOrchestrator {
                 TaskState.AWAITING_USER to TaskExecutionOutcome.AWAITING_USER
         }
         val updated = updateState(taskId, nextState)
-        return updated.copy(outcome = outcome).also { tasks[taskId] = it }
+        val completed = updated.copy(outcome = outcome)
+        tasks[taskId] = completed
+        pruneTerminalTasks()
+        return completed
     }
 
     /** A process could not be started after the task entered RUNNING. */
@@ -95,13 +107,15 @@ class TaskOrchestrator {
             "Execution failure can only be recorded while RUNNING"
         }
         val updated = updateState(taskId, TaskState.FAILED)
-        return updated.copy(outcome = TaskExecutionOutcome.FAILED).also {
-            tasks[taskId] = it
-        }
+        val failed = updated.copy(outcome = TaskExecutionOutcome.FAILED)
+        tasks[taskId] = failed
+        pruneTerminalTasks()
+        return failed
     }
 
-    @Synchronized fun cancel(taskId: String): ManagedTask =
-        updateState(taskId, TaskState.CANCELLED)
+    @Synchronized
+    fun cancel(taskId: String): ManagedTask =
+        updateState(taskId, TaskState.CANCELLED).also { pruneTerminalTasks() }
 
     private fun updateState(
         taskId: String,
@@ -112,6 +126,19 @@ class TaskOrchestrator {
         val state = TaskStateMachine.transition(current.state, next, decision)
         return current.copy(state = state, revision = current.revision + 1)
             .also { tasks[taskId] = it }
+    }
+
+    /**
+     * Retains a bounded history of terminal tasks while never evicting work that
+     * may still need verification, user input, recovery, or cancellation.
+     */
+    private fun pruneTerminalTasks() {
+        while (tasks.size > maxRetainedTasks) {
+            val oldestTerminalId = tasks.entries
+                .firstOrNull { it.value.state in terminalStates }
+                ?.key ?: return
+            tasks.remove(oldestTerminalId)
+        }
     }
 
     private fun requireTask(taskId: String): ManagedTask =

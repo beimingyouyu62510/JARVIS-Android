@@ -49,7 +49,7 @@ JARVIS Android 是一个正在开发中的 Android 智能助手项目。它的�
 | JSONL 本地事件日志、筛选和手动导出 | 已实现 |
 | 统一能力注册表、参数校验和受控分发 | 已实现基础版本 |
 | Android 平台适配器与独立 Root 诊断执行器 | 已实现；尚待目标设备验证 |
-| 任务生命周期协调器 | 已实现基础版本；Root 诊断与 Android Intent 均接入。Intent 被系统接收后标记为待验证，不冒报成功 |
+| 任务生命周期协调器 | 已实现基础版本；Root 诊断与 Android Intent 均接入。终态历史有界保留，Intent 被系统接收后标记为待验证，不冒报成功 |
 | AI 模型接口与自然语言智能规划 | 尚未实现 |
 | 语音输入、语音合成、自定义唤醒词 | 尚未实现 |
 | 无障碍 UI 自动化与跨应用多步骤执行 | 尚未实现 |
@@ -271,7 +271,7 @@ The repository currently contains an early local-assistant prototype and agent f
 | Local JSONL event logs, filtering, and manual export | Implemented |
 | Unified capability registry, argument validation, and guarded dispatch | Initial implementation |
 | Dedicated Android framework adapter and isolated Root diagnostic executor | Implemented; not yet device-verified |
-| Task lifecycle coordinator | Initial implementation; Root diagnostics and Android Intents share the lifecycle. Accepted Intents remain pending verification and are never reported as completed |
+| Task lifecycle coordinator | Initial implementation; Root diagnostics and Android Intents share the lifecycle. Terminal history is bounded; accepted Intents remain pending verification and are never reported as completed |
 | AI provider and intelligent natural-language planning | Not implemented |
 | Speech input, speech synthesis, and custom wake word | Not implemented |
 | Accessibility UI automation and multi-step cross-app execution | Not implemented |
