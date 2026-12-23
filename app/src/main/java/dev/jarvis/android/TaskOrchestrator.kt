@@ -1,8 +1,8 @@
 package dev.jarvis.android
 
 /** Platform-independent lifecycle coordinator; it never executes platform actions. */
-enum class TaskExecutionOutcome { NONE, DISPATCHED, VERIFIED, FAILED, NEEDS_ATTENTION, AWAITING_USER }
-enum class TaskVerificationResult { VERIFIED, FAILED, NEEDS_ATTENTION, USER_ACTION_REQUIRED }
+enum class TaskExecutionOutcome { NONE, DISPATCHED, VERIFIED, FAILED, CANCELLED, NEEDS_ATTENTION, AWAITING_USER }
+enum class TaskVerificationResult { VERIFIED, FAILED, CANCELLED, NEEDS_ATTENTION, USER_ACTION_REQUIRED }
 
 data class ManagedTask(
     val taskId: String,
@@ -88,6 +88,8 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
                 TaskState.SUCCEEDED to TaskExecutionOutcome.VERIFIED
             TaskVerificationResult.FAILED ->
                 TaskState.FAILED to TaskExecutionOutcome.FAILED
+            TaskVerificationResult.CANCELLED ->
+                TaskState.CANCELLED to TaskExecutionOutcome.CANCELLED
             TaskVerificationResult.NEEDS_ATTENTION ->
                 TaskState.NEEDS_ATTENTION to TaskExecutionOutcome.NEEDS_ATTENTION
             TaskVerificationResult.USER_ACTION_REQUIRED ->
