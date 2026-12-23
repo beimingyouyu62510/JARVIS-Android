@@ -6,7 +6,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class TaskLifecycleCoordinatorTest {
-    @Test fun startCreatesRunningTaskWithUniqueIdentity() {
+    @Test fun authorizationTasksUseUniqueIdentityAndStartOnlyAfterAuthorization() {
         val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
         val firstPending = coordinator.createForAuthorization("android.settings.open")
         val secondPending = coordinator.createForAuthorization("app.launch")
@@ -26,6 +26,18 @@ class TaskLifecycleCoordinatorTest {
         val running = coordinator.beginAuthorizedExecution(pending.taskId)
         assertEquals(TaskState.RUNNING, running.state)
         assertEquals(pending.taskId, running.taskId)
+    }
+
+    @Test fun cancelledAuthorizationTaskCannotEnterRunning() {
+        val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
+        val pending = coordinator.createForAuthorization("app.launch")
+        val cancelled = coordinator.cancel(pending.taskId)
+
+        assertEquals(TaskState.CANCELLED, cancelled.state)
+        assertThrows(IllegalArgumentException::class.java) {
+            coordinator.beginAuthorizedExecution(pending.taskId)
+        }
+        assertEquals(TaskState.CANCELLED, coordinator.get(pending.taskId)?.state)
     }
 
     @Test fun androidDispatchRemainsUnverifiedAndNeedsAttention() {
