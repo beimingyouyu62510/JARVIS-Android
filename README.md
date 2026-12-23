@@ -2,16 +2,18 @@
 
 A device-resident personal AI assistant foundation for Android, initially targeting OnePlus 9 Pro (lemonadep) with crDroid and KernelSU Next.
 
-## Current build: V0.2.0 + task-execution foundation
+## Current build: V0.4.0 — local task foundation
 
-The current app is still an early diagnostic prototype. It is **not yet a functioning AI agent**: voice interaction, AI providers, App automation, persistent skill memory and autonomous task execution are not implemented.
+JARVIS is an early-stage assistant. The AI provider, voice interaction, Accessibility-based UI automation, persistent skill learning and autonomous multi-step execution are not yet connected. Current natural-language handling uses a conservative local planner.
 
 ### Implemented
-- Read-only device, Root and KernelSU module diagnostics.
+- Read-only device, battery, Root and KernelSU module diagnostics.
+- Local task routing for Android Settings, battery settings, device reports, Root checks and KernelSU module listings.
+- Installed-app launching by exact launcher label; ambiguous matches are rejected rather than guessed.
 - Local settings and bounded JSONL event logs, with opt-in system logcat snapshots and manual export.
 - Battery metric formatting that preserves raw diagnostic output and leaves ambiguous units unconverted.
 - Platform-independent task execution contracts: task lifecycle transitions, uncertainty handoff decisions, permission/capability gates, and compact skill-experience confidence metadata.
-- Unit tests for battery formatting and the task execution contracts.
+- Unit tests for the local planner, battery formatting and task execution contracts.
 
 ### Planned agent behavior
 JARVIS should accept natural-language goals, choose suitable installed apps and execution routes, verify outcomes, and pause for user takeover whenever a step is uncertain or requires human action. After the user completes a handoff, JARVIS should resume the same task and only retain privacy-safe, verified reusable experience.
