@@ -4,6 +4,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /** Fixed, code-owned read-only scripts. Never accepts caller-provided shell text. */
 internal object RootDiagnosticScripts {
@@ -61,12 +62,24 @@ internal object RootDiagnosticScripts {
 
 /** Android's Root process boundary, isolated from the Activity/UI layer. */
 internal object RootCommandExecutor {
+    private val activeProcess = AtomicReference<Process?>(null)
+    private val cancellationRequested = AtomicBoolean(false)
+
+    /** Requests cancellation of the currently running Root diagnostic, if any. */
+    fun cancelActive(): Boolean {
+        val running = activeProcess.get() ?: return false
+        cancellationRequested.set(true)
+        running.destroy()
+        return true
+    }
+
     fun executeDiagnostic(
         capabilityId: String,
         timeoutMillis: Long = 20_000,
         maxOutputChars: Int = 14_000,
         onStarted: (() -> Unit)? = null
     ): RootCommandResult {
+        cancellationRequested.set(false)
         val script = RootDiagnosticScripts.forCapability(capabilityId)
             ?: return RootCommandResult.Failed("UnknownCapability", "No fixed Root script registered")
         return executeFixedScript(script, timeoutMillis, maxOutputChars, onStarted)
@@ -87,6 +100,7 @@ internal object RootCommandExecutor {
                 .redirectErrorStream(true)
                 .start()
             process = runningProcess
+            activeProcess.set(runningProcess)
             onStarted?.invoke()
             val captured = StringBuilder()
             val truncated = AtomicBoolean(false)
@@ -107,7 +121,14 @@ internal object RootCommandExecutor {
             }, "JARVIS-RootOutput").apply { isDaemon = true }
             reader.start()
             val completed = runningProcess.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)
-            if (!completed) {
+            if (cancellationRequested.get()) {
+                runningProcess.destroy()
+                if (!runningProcess.waitFor(1, TimeUnit.SECONDS)) runningProcess.destroyForcibly()
+                try { runningProcess.inputStream.close() } catch (_: Exception) { }
+                reader.join(500)
+                val partialOutput = synchronized(captured) { captured.toString() }
+                RootCommandResult.Interrupted(partialOutput)
+            } else if (!completed) {
                 runningProcess.destroy()
                 if (!runningProcess.waitFor(1, TimeUnit.SECONDS)) runningProcess.destroyForcibly()
                 try { runningProcess.inputStream.close() } catch (_: Exception) { }
@@ -145,6 +166,9 @@ internal object RootCommandExecutor {
                 "exception" to e.javaClass.simpleName, "message" to (e.message ?: "no details")
             ))
             RootCommandResult.Failed(e.javaClass.simpleName, e.message ?: "no details")
+        } finally {
+            activeProcess.set(null)
+            cancellationRequested.set(false)
         }
     }
 }
