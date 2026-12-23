@@ -30,8 +30,6 @@ object LocalTaskPlanner {
         if (text.isEmpty()) return LocalTaskPlan(LocalTaskAction.UNKNOWN, "empty")
 
         val action = when {
-            containsAny(text, "打开电池设置", "进入电池设置", "打开电池", "进入电池", "battery settings", "open battery settings", "open battery") ->
-                LocalTaskAction.OPEN_BATTERY_SETTINGS
             containsAny(text, "打开系统设置", "打开手机设置", "打开设置", "进入设置", "系统设置", "手机设置", "open settings", "go to settings", "android settings") ->
                 LocalTaskAction.OPEN_SETTINGS
             containsAny(text, "检查root", "检查 root", "root状态", "root 状态", "root检测", "root 检测", "root status", "check root", "root权限", "root 权限") ->
