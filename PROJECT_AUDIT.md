@@ -178,6 +178,61 @@ The next review must continue from these tasks; do not restart the audit from sc
 - [ ] Audit Android 15+ / Android 17 edge-to-edge, activity recreation, background execution and package visibility.
 - [ ] Cross-check all README, PRODUCT_GAPS, ARCHITECTURE, SECURITY and version claims against source.
 
+### Phase 2 — Findings from the continued deep review (2026-12-24)
+
+The review resumed against commit `53314b69bade6523acfcc96feeb1ac78956465e6`. Android CI #210 for this exact commit completed successfully. All workflow steps passed: shell validation, KernelSU module metadata/ZIP validation, Android Lint, JVM unit tests, Debug APK build and both artifact uploads. Artifacts were present: Debug APK (926,841 bytes) and KernelSU ZIP (1,373 bytes). This is CI evidence only, not device validation.
+
+#### Additional findings
+
+**P1 — Root executor has process-global cancellation state and no invocation isolation (latent concurrency defect).**
+
+File: `RootDiagnosticExecutor.kt`
+
+`RootCommandExecutor` stores one global `activeProcess` and one global `cancellationRequested` flag. Starting a diagnostic resets the shared cancellation flag; every invocation overwrites the active process reference; every invocation's finally block clears both. If two calls overlap, one call can overwrite the other's process handle, clear its cancellation request, or clear the active handle while the other process is still running. The current MainActivity uses a single-thread worker and a busy guard, so the ordinary UI path serializes diagnostic work today. The executor itself does not enforce that invariant, and future callers/tests can violate it.
+
+**Acceptance:** make execution state per invocation and cancellation target an invocation/task ID, or enforce a single-owner lock that rejects overlapping calls. Add deterministic overlap tests proving cancellation of A cannot stop or un-cancel B and that cleanup never clears another invocation's process handle.
+
+**P2 — Root output cap does not bound the temporary size of an individual line.**
+
+File: `RootDiagnosticExecutor.kt`
+
+The reader calls `BufferedReader.readLine()`, which materializes a complete line before the code applies `maxOutputChars` to the shared output buffer. The retained result is bounded, but a very large single line can still cause a temporary memory spike. The fixed scripts reduce exposure, but logcat and module-status output are external/device-controlled data.
+
+**Acceptance:** read fixed-size character chunks, stop retaining after the cap while continuing to drain safely (or terminate with an explicit truncation policy), and test a single oversized line as well as many short lines.
+
+**P1 — Snapshot state/outcome and transition invariants remain unenforced at the persistence boundary.**
+
+Files: `TaskRecoveryPolicy.kt`, `TaskSnapshotStorage.kt`, `TaskSnapshotRepository.kt`
+
+`TaskRecoverySnapshot` validates identifiers, timestamps, non-negative revision and schema version, but does not validate state/outcome combinations or dispatch evidence consistency. `TaskSnapshotRepository.put()` allows a new revision-zero snapshot in any state, including RUNNING/SUCCEEDED; for updates it checks stable capability/creation time and monotonic revision/time, but not `TaskStateMachine.canTransition`, outcome consistency, or preservation of dispatch evidence. Existing tests currently create terminal and RUNNING snapshots directly, confirming this permissive contract is intentional in the current implementation rather than rejected by constructors.
+
+**Acceptance:** define valid initial states and the allowed state/outcome/dispatch-evidence matrix; enforce legal transitions and immutable/monotonic dispatch evidence in the repository; add negative tests for every invalid combination and transition before wiring persistence into live execution.
+
+**P2 — Snapshot decoder does not use a strict UTF-8 decoder.**
+
+File: `TaskSnapshotStorage.kt`
+
+The codec constructs text with `String(bytes, UTF_8)`, whose default behavior replaces malformed byte sequences rather than reporting decoding failure. Most fields are subsequently constrained to ASCII/Base64/enums/numbers, so malformed input is likely rejected later, but the format boundary should reject malformed UTF-8 explicitly instead of relying on downstream parse failures.
+
+**Acceptance:** use a UTF-8 decoder configured with `CodingErrorAction.REPORT`; add malformed and truncated multibyte byte-sequence tests.
+
+**P2 — Android 15+ edge-to-edge behavior is not explicitly handled.**
+
+Files: `MainActivity.kt`, `app/src/main/AndroidManifest.xml`, `app/build.gradle.kts`
+
+The app targets SDK 35 and sets status/navigation bar colors with legacy window APIs. The reviewed Activity has no visible WindowInsets handling or explicit edge-to-edge content inset policy. This is a compatibility/layout risk on Android 15+ when targeting 35 and must be checked on the Android 17 target ROM. Launcher-only package visibility is declared through the MAIN/LAUNCHER query and matches the current app-launch lookup scope; no broad package visibility permission was observed.
+
+**Acceptance:** implement and test an explicit inset strategy for status/navigation bars, display cutouts and gesture navigation; verify dialogs, scrolling content and bottom controls on API 35+ and the target Android 17 ROM.
+
+#### Paths traced in this pass
+
+- User diagnostic entry: capability request → registry validation → task creation/VALIDATING → worker queue → Root preflight → authorization request/confirmation → fresh preflight → one-shot grant consumption → RUNNING → fixed Root process → dispatch/verification result → user-visible result.
+- The MainActivity busy guard and single-thread executor serialize its current diagnostic UI path. Activity destruction still interrupts/shuts down that Activity-owned worker; task ownership remains Activity-scoped.
+- Broker uses monotonic elapsed-realtime expiry, synchronized maps, one-shot grant removal and replay markers. Tests cover concurrent consumption, identity/argument mismatch, expiry boundaries, stale/future Root evidence, confirmation and capacity reclamation. Invocation-level Root executor concurrency is not covered.
+- Logger review confirmed synchronized local JSONL writes, 512 KiB active-file rotation, three archives, seven-day startup pruning, bounded event fields and manual export. Redaction is explicitly best-effort; arbitrary IPs, account identifiers and app-specific secrets are not comprehensively removed. System snapshot export still requires human review.
+- Snapshot codec checks size, row count, Base64 identifiers, enums, numeric fields and duplicate IDs. Real Android AtomicFile rollback/process-death behavior remains untested; repository tests use an in-memory fake store.
+- README accurately labels the app as a V0.5 local prototype and describes missing AI/voice/Accessibility functionality. ARCHITECTURE and SECURITY accurately state that snapshot persistence is not wired to live lifecycle. PRODUCT_GAPS still has a different roadmap ordering and remains to be reconciled in Phase 4.
+
 ### Phase 3 — Test and release readiness
 - [ ] Map every production class to its current test coverage and identify untested branches.
 - [ ] Inspect CI step results, test count, warnings and artifact metadata.
