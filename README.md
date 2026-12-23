@@ -49,7 +49,7 @@ JARVIS Android 是一个正在开发中的 Android 智能助手项目。它的�
 | JSONL 本地事件日志、筛选和手动导出 | 已实现 |
 | 统一能力注册表、参数校验和受控分发 | 已实现基础版本 |
 | Android 平台适配器与独立 Root 诊断执行器 | 已实现；尚待目标设备验证 |
-| 任务生命周期协调器 | 已实现基础版本；Root 诊断与 Android Intent 均经过授权 Gate。任务表容量硬限制为 100，优先淘汰最早终态任务；活动任务占满容量时拒绝新任务。Intent 被系统接收后标记为待验证，不冒报成功 |
+| 任务生命周期与授权启动协调器 | 已实现基础版本；`AuthorizedTaskCoordinator` 统一执行任务/能力匹配、授权请求、敏感操作确认、一次性票据消费和进入 RUNNING；拒绝时取消待执行任务。任务表容量硬限制为 100，优先淘汰最早终态任务；活动任务占满容量时拒绝新任务。Intent 被系统接收后标记为待验证，不冒报成功 |
 | 执行授权中心（ExecutionAuthorizationBroker + AuthorizedCapabilityGate） | 已接入 Android 设置/应用启动与 Root 诊断路径；授权票据绑定任务/步骤/能力/参数摘要，短时一次性消费并拒绝重放；Root 能力在请求与消费前均需新鲜预检证据（5 秒有效期）；系统日志额外要求用户明确确认 |
 | AI 模型接口与自然语言智能规划 | 尚未实现 |
 | 语音输入、语音合成、自定义唤醒词 | 尚未实现 |
@@ -272,7 +272,7 @@ The repository currently contains an early local-assistant prototype and agent f
 | Local JSONL event logs, filtering, and manual export | Implemented |
 | Unified capability registry, argument validation, and guarded dispatch | Initial implementation |
 | Dedicated Android framework adapter and isolated Root diagnostic executor | Implemented; not yet device-verified |
-| Task lifecycle coordinator | Initial implementation; Root diagnostics and Android Intents share the lifecycle. The task table has a hard capacity of 100; oldest terminal tasks are evicted first, and new work is rejected if all slots are active. Accepted Intents remain pending verification and are never reported as completed |
+| Task lifecycle and authorized-start coordinator | Initial implementation; `AuthorizedTaskCoordinator` centralizes task/capability binding, grant consumption and cancellation on authorization failure. Root diagnostics and Android Intents share the lifecycle. The task table has a hard capacity of 100; oldest terminal tasks are evicted first, and new work is rejected if all slots are active. Accepted Intents remain pending verification and are never reported as completed |
 | Execution authorization broker and gate | Integrated into Android Intent and Root diagnostic execution paths; grants bind task, step, capability, and argument digest, are short-lived and one-shot, reject replay, and require fresh Root preflight evidence. Sensitive log capture requires explicit user confirmation. This is app-side authorization, not a replacement for Android or KernelSU enforcement |
 | AI provider and intelligent natural-language planning | Not implemented |
 | Speech input, speech synthesis, and custom wake word | Not implemented |
@@ -405,7 +405,7 @@ GitHub Actions currently performs:
 - JVM unit tests.
 - Debug APK compilation.
 
-Unit tests cover capability registration and argument validation, local planning and dispatch, battery metric formatting, diagnostic output formatting, task state transitions, the task lifecycle coordinator, and the unverified state of accepted Android Intent dispatches.
+Unit tests cover capability registration and argument validation, local planning and dispatch, battery metric formatting, diagnostic output formatting, task state transitions, task/authorization coordination, grant binding and replay/concurrency/expiry, Root evidence freshness, and the unverified state of accepted Android Intent dispatches.
 
 **A green CI run means that automated checks passed.** It does not replace on-device validation of Root authorization, the KernelSU module lifecycle, Settings navigation, app launching, ROM differences, Doze/screen-off behavior, thermal conditions, or battery consumption.
 
