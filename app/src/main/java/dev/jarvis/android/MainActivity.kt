@@ -252,9 +252,9 @@ class MainActivity : Activity() {
         toolsCard.addView(label(SettingsStore.text("设备工具", "DEVICE TOOLS"), 9f, muted, true))
         toolsCard.addView(space(8))
         val toolRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        toolRow.addView(smallButton(SettingsStore.text("设备报告", "REPORT")) { runDiagnostic("report") }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        toolRow.addView(smallButton(SettingsStore.text("Root", "ROOT")) { runDiagnostic("root") }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        toolRow.addView(smallButton(SettingsStore.text("模块", "MODULES")) { runDiagnostic("module") }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        toolRow.addView(smallButton(SettingsStore.text("设备报告", "REPORT")) { requestCapability("device.report") }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        toolRow.addView(smallButton(SettingsStore.text("Root", "ROOT")) { requestCapability("root.status") }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        toolRow.addView(smallButton(SettingsStore.text("模块", "MODULES")) { requestCapability("kernelsu.modules") }, LinearLayout.LayoutParams(0, dp(42), 1f))
         toolsCard.addView(toolRow)
         content.addView(toolsCard)
         content.addView(space(12))
@@ -318,11 +318,11 @@ class MainActivity : Activity() {
             "input_chars" to message.length.toString()
         ))
         when (val command = LocalTaskDispatcher.dispatch(plan)) {
-            LocalTaskCommand.OpenSettings -> launchSystemIntent(Intent(Settings.ACTION_SETTINGS))
-            is LocalTaskCommand.LaunchInstalledApp -> launchInstalledApp(command.requestedName)
-            is LocalTaskCommand.RunDiagnostic -> {
-                chatDiagnosticPending = true
-                runDiagnostic(command.kind)
+            is LocalTaskCommand.InvokeCapability -> {
+                if (command.definition.route == CapabilityRoute.DEVICE_DIAGNOSTIC ||
+                    command.definition.route == CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC
+                ) chatDiagnosticPending = true
+                executeCapability(command)
             }
             LocalTaskCommand.Unsupported -> {
                 addChatMessage(false, SettingsStore.text(
@@ -332,6 +332,35 @@ class MainActivity : Activity() {
                 AppLogger.warn("task_not_supported", "Local planner did not match a supported action")
                 showHome()
             }
+        }
+    }
+
+    private fun requestCapability(capabilityId: String) {
+        val request = CapabilityRequest(capabilityId)
+        when (val validation = CapabilityRegistry.validate(request)) {
+            is CapabilityValidation.Accepted -> executeCapability(
+                LocalTaskCommand.InvokeCapability(validation.definition, validation.arguments)
+            )
+            is CapabilityValidation.Rejected -> {
+                AppLogger.warn("capability_request_rejected", "Direct UI capability request rejected", mapOf(
+                    "capability" to capabilityId,
+                    "reason" to validation.reason.name
+                ))
+                addChatMessage(false, SettingsStore.text("该操作当前不可用。", "That capability is currently unavailable."))
+                showHome()
+            }
+        }
+    }
+
+    private fun executeCapability(command: LocalTaskCommand.InvokeCapability) {
+        val definition = command.definition
+        when (definition.route) {
+            CapabilityRoute.ANDROID_SETTINGS_INTENT ->
+                launchSystemIntent(Intent(Settings.ACTION_SETTINGS))
+            CapabilityRoute.INSTALLED_APP_LAUNCHER ->
+                launchInstalledApp(command.arguments.getValue("label"))
+            CapabilityRoute.DEVICE_DIAGNOSTIC,
+            CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC -> runDiagnostic(definition.id)
         }
     }
 
@@ -470,24 +499,29 @@ class MainActivity : Activity() {
     }
     private fun applyTheme() { window.statusBarColor=bg; window.navigationBarColor=bg; window.decorView.systemUiVisibility=if(SettingsStore.theme=="light") View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0; root.setBackgroundColor(bg); content.setBackgroundColor(bg); root.getChildAt(0)?.setBackgroundColor(bg); root.getChildAt(2)?.setBackgroundColor(panel) }
 
-    private fun addDiagnosticButton(title: String, kind: String) {
-        val button = actionButton(title) { runDiagnostic(kind) }
+    private fun addDiagnosticButton(title: String, capabilityId: String) {
+        val button = actionButton(title) { requestCapability(capabilityId) }
         button.isEnabled = !busy.get()
         diagnosticButtons.add(button)
         content.addView(button)
         content.addView(space(6))
     }
 
-    private fun runDiagnostic(kind: String) {
-        val capabilityId = when (kind) {
-            "report" -> "device.report"
-            "root" -> "root.status"
-            "module" -> "kernelsu.modules"
-            "logcat" -> "system.logcat.capture"
+    private fun runDiagnostic(capabilityId: String) {
+        val capability = when (val validation = CapabilityRegistry.validate(
+            CapabilityRequest(capabilityId)
+        )) {
+            is CapabilityValidation.Accepted -> validation.definition
+            is CapabilityValidation.Rejected -> null
+        }
+        val kind = when (capabilityId) {
+            "device.report" -> "report"
+            "root.status" -> "root"
+            "kernelsu.modules" -> "module"
+            "system.logcat.capture" -> "logcat"
             else -> null
         }
-        val capability = capabilityId?.let(CapabilityRegistry::find)
-        if (capability == null ||
+        if (capability == null || kind == null ||
             capability.route !in setOf(
                 CapabilityRoute.DEVICE_DIAGNOSTIC,
                 CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC
@@ -686,7 +720,7 @@ class MainActivity : Activity() {
                     plan,
                     DispatchApproval.EXPLICIT_USER_CONFIRMATION
                 )) {
-                    is LocalTaskCommand.RunDiagnostic -> runDiagnostic(command.kind)
+                    is LocalTaskCommand.InvokeCapability -> executeCapability(command)
                     else -> {
                         AppLogger.warn("system_log_capture_blocked", "Confirmed log capture was not registered")
                         AlertDialog.Builder(this)

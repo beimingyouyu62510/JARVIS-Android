@@ -5,32 +5,31 @@ import org.junit.Test
 
 class LocalTaskDispatcherTest {
     @Test fun routesSystemSettingsWithoutAndroidDependencies() {
-        assertEquals(
-            LocalTaskCommand.OpenSettings,
-            LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("打开系统设置"))
-        )
+        val command = LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("打开系统设置"))
+        assertTrue(command is LocalTaskCommand.InvokeCapability)
+        command as LocalTaskCommand.InvokeCapability
+        assertEquals("android.settings.open", command.definition.id)
+        assertEquals(CapabilityRoute.ANDROID_SETTINGS_INTENT, command.definition.route)
     }
 
     @Test fun routesInstalledAppByValidatedRequestedName() {
-        assertEquals(
-            LocalTaskCommand.LaunchInstalledApp("微信"),
-            LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("打开微信"))
-        )
+        val command = LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("打开微信"))
+        assertTrue(command is LocalTaskCommand.InvokeCapability)
+        command as LocalTaskCommand.InvokeCapability
+        assertEquals("app.launch", command.definition.id)
+        assertEquals("微信", command.arguments["label"])
     }
 
     @Test fun routesDiagnosticsToExplicitKinds() {
-        assertEquals(
-            LocalTaskCommand.RunDiagnostic("report"),
-            LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("查看设备报告"))
-        )
-        assertEquals(
-            LocalTaskCommand.RunDiagnostic("root"),
-            LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("检查 Root"))
-        )
-        assertEquals(
-            LocalTaskCommand.RunDiagnostic("module"),
-            LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("查看模块"))
-        )
+        val report = LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("查看设备报告"))
+        val root = LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("检查 Root"))
+        val modules = LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("查看模块"))
+        assertTrue(report is LocalTaskCommand.InvokeCapability)
+        assertTrue(root is LocalTaskCommand.InvokeCapability)
+        assertTrue(modules is LocalTaskCommand.InvokeCapability)
+        assertEquals("device.report", (report as LocalTaskCommand.InvokeCapability).definition.id)
+        assertEquals("root.status", (root as LocalTaskCommand.InvokeCapability).definition.id)
+        assertEquals("kernelsu.modules", (modules as LocalTaskCommand.InvokeCapability).definition.id)
     }
 
     @Test fun logCaptureRequiresExplicitUserConfirmationAndUsesRegisteredCapability() {
@@ -39,10 +38,11 @@ class LocalTaskDispatcherTest {
             LocalTaskCommand.Unsupported,
             LocalTaskDispatcher.dispatch(plan)
         )
-        assertEquals(
-            LocalTaskCommand.RunDiagnostic("logcat"),
-            LocalTaskDispatcher.dispatch(plan, DispatchApproval.EXPLICIT_USER_CONFIRMATION)
-        )
+        val command = LocalTaskDispatcher.dispatch(plan, DispatchApproval.EXPLICIT_USER_CONFIRMATION)
+        assertTrue(command is LocalTaskCommand.InvokeCapability)
+        command as LocalTaskCommand.InvokeCapability
+        assertEquals("system.logcat.capture", command.definition.id)
+        assertEquals(CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC, command.definition.route)
     }
 
     @Test fun refusesUnknownOrMalformedPlans() {

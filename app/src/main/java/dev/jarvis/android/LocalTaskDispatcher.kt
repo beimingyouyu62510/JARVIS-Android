@@ -5,9 +5,11 @@ package dev.jarvis.android
  * Android APIs and Root execution remain in platform adapters.
  */
 sealed class LocalTaskCommand {
-    object OpenSettings : LocalTaskCommand()
-    data class LaunchInstalledApp(val requestedName: String) : LocalTaskCommand()
-    data class RunDiagnostic(val kind: String) : LocalTaskCommand()
+    data class InvokeCapability(
+        val definition: CapabilityDefinition,
+        val arguments: Map<String, String>
+    ) : LocalTaskCommand()
+
     object Unsupported : LocalTaskCommand()
 }
 
@@ -41,18 +43,10 @@ object LocalTaskDispatcher {
 
         return when (val validation = CapabilityRegistry.validate(request)) {
             is CapabilityValidation.Rejected -> LocalTaskCommand.Unsupported
-            is CapabilityValidation.Accepted -> when (validation.definition.route) {
-                CapabilityRoute.ANDROID_SETTINGS_INTENT -> LocalTaskCommand.OpenSettings
-                CapabilityRoute.INSTALLED_APP_LAUNCHER ->
-                    LocalTaskCommand.LaunchInstalledApp(validation.arguments.getValue("label"))
-                CapabilityRoute.DEVICE_DIAGNOSTIC -> LocalTaskCommand.RunDiagnostic("report")
-                CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC -> when (validation.definition.id) {
-                    "root.status" -> LocalTaskCommand.RunDiagnostic("root")
-                    "kernelsu.modules" -> LocalTaskCommand.RunDiagnostic("module")
-                    "system.logcat.capture" -> LocalTaskCommand.RunDiagnostic("logcat")
-                    else -> LocalTaskCommand.Unsupported
-                }
-            }
+            is CapabilityValidation.Accepted -> LocalTaskCommand.InvokeCapability(
+                definition = validation.definition,
+                arguments = validation.arguments
+            )
         }
     }
 }
