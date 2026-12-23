@@ -49,7 +49,7 @@ JARVIS Android 是一个正在开发中的 Android 智能助手项目。它的�
 | JSONL 本地事件日志、筛选和手动导出 | 已实现 |
 | 统一能力注册表、参数校验和受控分发 | 已实现基础版本 |
 | Android 平台适配器与独立 Root 诊断执行器 | 已实现；尚待目标设备验证 |
-| 任务状态机、风险/权限策略等平台无关基础 | 已有基础契约与单元测试，尚未构成完整运行时 |
+| 任务生命周期协调器 | 已实现基础版本；Root 诊断已接入，Android Intent 仍是仅派发、未验证 |
 | AI 模型接口与自然语言智能规划 | 尚未实现 |
 | 语音输入、语音合成、自定义唤醒词 | 尚未实现 |
 | 无障碍 UI 自动化与跨应用多步骤执行 | 尚未实现 |
@@ -181,7 +181,7 @@ GitHub Actions 当前执行：
 - JVM 单元测试。
 - Debug APK 构建。
 
-单元测试覆盖能力注册与参数校验、本地任务规划和分发、电池指标格式化、诊断输出格式化及任务执行基础契约。
+单元测试覆盖能力注册与参数校验、本地任务规划和分发、电池指标格式化、诊断输出格式化、任务状态机及生命周期协调器。
 
 **CI 通过只说明自动化检查通过。** 真机 Root 授权、KernelSU 模块生命周期、系统设置跳转、应用启动、ROM 差异、Doze/息屏、发热和耗电仍需在实际设备上验证。
 
@@ -271,7 +271,7 @@ The repository currently contains an early local-assistant prototype and agent f
 | Local JSONL event logs, filtering, and manual export | Implemented |
 | Unified capability registry, argument validation, and guarded dispatch | Initial implementation |
 | Dedicated Android framework adapter and isolated Root diagnostic executor | Implemented; not yet device-verified |
-| Platform-independent task lifecycle and risk/permission policy foundations | Contracts and unit tests exist; not a complete runtime |
+| Task lifecycle coordinator | Initial implementation; connected to Root diagnostics, Android Intents remain dispatch-only and unverified |
 | AI provider and intelligent natural-language planning | Not implemented |
 | Speech input, speech synthesis, and custom wake word | Not implemented |
 | Accessibility UI automation and multi-step cross-app execution | Not implemented |
@@ -403,7 +403,7 @@ GitHub Actions currently performs:
 - JVM unit tests.
 - Debug APK compilation.
 
-Unit tests cover capability registration and argument validation, local planning and dispatch, battery metric formatting, diagnostic output formatting, and foundational task-execution contracts.
+Unit tests cover capability registration and argument validation, local planning and dispatch, battery metric formatting, diagnostic output formatting, task state transitions, and the task lifecycle coordinator.
 
 **A green CI run means that automated checks passed.** It does not replace on-device validation of Root authorization, the KernelSU module lifecycle, Settings navigation, app launching, ROM differences, Doze/screen-off behavior, thermal conditions, or battery consumption.
 
