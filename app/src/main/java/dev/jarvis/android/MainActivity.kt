@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private val busy = AtomicBoolean(false)
+    private val diagnosticCancellationRequested = AtomicBoolean(false)
     private val taskCoordinator = TaskLifecycleCoordinator()
     private val authorizationGate = AuthorizedCapabilityGate()
     private val authorizedTaskCoordinator = AuthorizedTaskCoordinator(taskCoordinator, authorizationGate)
@@ -248,11 +249,12 @@ class MainActivity : Activity() {
             content.addView(actionButton(
                 SettingsStore.text("取消当前 Root 检测", "CANCEL ROOT DIAGNOSTIC")
             ) {
-                val cancelled = RootCommandExecutor.cancelActive()
-                addChatMessage(false, if (cancelled) {
-                    SettingsStore.text("已发送取消请求，正在停止 Root 进程。", "Cancellation requested; stopping the Root process.")
+                diagnosticCancellationRequested.set(true)
+                val processStopped = RootCommandExecutor.cancelActive()
+                addChatMessage(false, if (processStopped) {
+                    SettingsStore.text("已请求取消任务，正在停止 Root 进程并保留部分结果。", "Task cancellation requested; stopping the Root process and preserving partial output.")
                 } else {
-                    SettingsStore.text("当前尚无可取消的 Root 进程，请稍后重试。", "No active Root process can be cancelled yet. Please try again shortly.")
+                    SettingsStore.text("已请求取消任务，后台将在当前授权或预检步骤结束后停止。", "Task cancellation requested; background work will stop after the current authorization or preflight step.")
                 })
                 showHome()
             })
@@ -640,6 +642,7 @@ class MainActivity : Activity() {
             showHome()
             return
         }
+        diagnosticCancellationRequested.set(false)
         val replyToChat = chatDiagnosticPending
         chatDiagnosticPending = false
         diagnosticButtons.forEach { it.isEnabled = false }
@@ -658,9 +661,12 @@ class MainActivity : Activity() {
             try {
                 // su may display a KernelSU prompt; never run this on the UI thread.
                 val requestEvidence = probe.probe(timeoutMillis = 30_000L)
+                check(!diagnosticCancellationRequested.get()) { "Task cancelled during Root authorization preflight" }
                 val confirmationEvidence = if (explicitUserConfirmation) probe.probe() else null
+                check(!diagnosticCancellationRequested.get()) { "Task cancelled during Root confirmation preflight" }
                 // Re-probe immediately before consuming the one-shot grant.
                 val consumeEvidence = probe.probe()
+                check(!diagnosticCancellationRequested.get()) { "Task cancelled before authorization consumption" }
                 when (val authorization = authorizedTaskCoordinator.authorizeExisting(
                     taskId = managedTask.taskId,
                     command = command,
@@ -673,6 +679,7 @@ class MainActivity : Activity() {
                     is AuthorizedTaskStartResult.Rejected ->
                         throw SecurityException("Authorization rejected: ${authorization.reason}")
                 }
+                check(!diagnosticCancellationRequested.get()) { "Task cancelled before Root dispatch" }
 
                 rawResult = RootCommandExecutor.executeDiagnostic(
                     capabilityId,
@@ -683,7 +690,8 @@ class MainActivity : Activity() {
                         AppLogger.info("task_dispatched", "Authorized Root process started; verification pending", mapOf(
                             "task_id" to managedTask.taskId, "task_state" to dispatched.state.name
                         ))
-                    }
+                    },
+                    isCancellationRequested = { diagnosticCancellationRequested.get() }
                 )
             } catch (e: Exception) {
                 failureMessage = e.message ?: e.javaClass.simpleName
