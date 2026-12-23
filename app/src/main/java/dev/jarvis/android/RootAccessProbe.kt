@@ -12,7 +12,7 @@ enum class RootProbeStatus {
     INTERRUPTED
 }
 
-data class RootAccessProbeResult(
+internal data class RootAccessProbeResult(
     val status: RootProbeStatus,
     val checkedAtMillis: Long,
     val detail: String
