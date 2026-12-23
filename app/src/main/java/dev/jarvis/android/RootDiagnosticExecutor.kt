@@ -139,7 +139,7 @@ internal object RootCommandExecutor {
                 try { runningProcess.inputStream.close() } catch (_: Exception) { }
                 reader.join(500)
                 val partialOutput = synchronized(captured) { captured.toString() }
-                RootCommandResult.Interrupted(partialOutput)
+                RootCommandResult.Cancelled(partialOutput)
             } else if (!completed) {
                 runningProcess.destroy()
                 if (!runningProcess.waitFor(1, TimeUnit.SECONDS)) runningProcess.destroyForcibly()
