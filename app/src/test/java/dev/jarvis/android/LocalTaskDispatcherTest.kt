@@ -11,7 +11,7 @@ class LocalTaskDispatcherTest {
         )
     }
 
-    @Test fun routesInstalledAppByRequestedName() {
+    @Test fun routesInstalledAppByValidatedRequestedName() {
         assertEquals(
             LocalTaskCommand.LaunchInstalledApp("微信"),
             LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("打开微信"))
@@ -41,6 +41,12 @@ class LocalTaskDispatcherTest {
         assertEquals(
             LocalTaskCommand.Unsupported,
             LocalTaskDispatcher.dispatch(LocalTaskPlan(LocalTaskAction.OPEN_APP, "open_app"))
+        )
+        assertEquals(
+            LocalTaskCommand.Unsupported,
+            LocalTaskDispatcher.dispatch(
+                LocalTaskPlan(LocalTaskAction.OPEN_APP, "open_app", " ")
+            )
         )
     }
 }

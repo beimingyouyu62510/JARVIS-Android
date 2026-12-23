@@ -10,7 +10,7 @@ The user should not have to configure automation graphs, understand Root command
 
 - **Conversation and orchestrator:** local/cloud model abstraction; converts user intent into a proposed typed task. Model output is untrusted data.
 - **Task planner:** creates a resumable sequence of typed steps with preconditions, expected outcomes, deadlines and retry limits.
-- **Capability and app registry:** discovers installed apps and declared capabilities; stores package/version compatibility and supported invocation routes.
+- **Capability registry:** code-owned capability IDs, typed argument schemas, risk and execution-route metadata. A request cannot supply or override its own privileges.
 - **Execution broker:** checks capability availability, current permissions, risk and confidence immediately before every action.
 - **Platform adapters:** official APIs and app links first; Android Intents next; Accessibility for appropriate UI interaction; narrowly scoped Root only when needed.
 - **Verifier:** checks resulting app/device state. A click or process exit code is not proof of task completion.
@@ -38,7 +38,7 @@ A task paused for user takeover must preserve its step, inputs, app identity and
 - Every operation has a typed schema, timeout, bounded output, idempotency behavior and verification rule.
 - Never pass model-generated text, OCR, notifications, webpages or file contents directly to a shell.
 
-The initial platform-independent implementation is in TaskExecutionCore.kt. It currently defines lifecycle transition rules, execution decisions and experience confidence metadata. It is a policy foundation, not a complete runtime or persistent database.
+The initial platform-independent implementation is in TaskExecutionCore.kt and CapabilityRegistry.kt. The registry currently covers only a small set of safe navigation and read-only diagnostic capabilities. It validates code-owned schemas before dispatch; it is not yet a complete runtime broker, permission manager or verifier.
 
 ## Experience lifecycle and storage policy
 
@@ -72,7 +72,7 @@ Android background execution, package visibility, protected windows, authenticat
 
 ## Current implementation status
 
-The app currently has a diagnostic UI, local settings/logging, battery formatting, deterministic local intent planning, a platform-neutral command dispatcher, and basic launch adapters for Android Settings and uniquely matched installed apps. Device/battery reports and Root/KernelSU module checks are available as read-only diagnostics. The app does **not** yet include an AI provider, speech pipeline, broad app discovery registry, Accessibility service, cross-app task executor, user handoff UI, persistent experience database or automatic skill learning.
+The app currently has a diagnostic UI, local settings/logging, battery formatting, deterministic local intent planning, a typed capability registry and a platform-neutral dispatcher. Android Settings navigation and exact-name installed-app launch are dispatched only after capability validation. Device/battery reports and Root/KernelSU module checks are available as read-only diagnostics. The app does **not** yet include an AI provider, speech pipeline, broad app discovery registry, Accessibility service, cross-app task executor, user handoff UI, persistent experience database or automatic skill learning.
 
 ## Root privilege boundary
 

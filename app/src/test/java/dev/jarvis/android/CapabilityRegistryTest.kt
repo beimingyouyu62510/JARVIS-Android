@@ -1,0 +1,54 @@
+package dev.jarvis.android
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CapabilityRegistryTest {
+    @Test fun registryContainsOnlyExplicitTypedCapabilities() {
+        val definitions = CapabilityRegistry.all()
+        assertEquals(5, definitions.size)
+        assertTrue(definitions.all { it.risk == CapabilityRisk.READ_ONLY })
+        assertFalse(definitions.any { it.id.contains("shell", ignoreCase = true) })
+    }
+
+    @Test fun validatesExactArgumentSchema() {
+        assertTrue(
+            CapabilityRegistry.validate(CapabilityRequest("app.launch", mapOf("label" to "微信")))
+                is CapabilityValidation.Accepted
+        )
+        assertEquals(
+            CapabilityValidation.Reason.ARGUMENT_MISMATCH,
+            (CapabilityRegistry.validate(
+                CapabilityRequest("app.launch", mapOf("label" to "微信", "package" to "com.example"))
+            ) as CapabilityValidation.Rejected).reason
+        )
+        assertEquals(
+            CapabilityValidation.Reason.ARGUMENT_MISMATCH,
+            (CapabilityRegistry.validate(CapabilityRequest("device.report", mapOf("command" to "id")))
+                as CapabilityValidation.Rejected).reason
+        )
+    }
+
+    @Test fun rejectsUnknownAndMalformedRequests() {
+        assertEquals(
+            CapabilityValidation.Reason.UNKNOWN_CAPABILITY,
+            (CapabilityRegistry.validate(CapabilityRequest("shell.execute"))
+                as CapabilityValidation.Rejected).reason
+        )
+        assertEquals(
+            CapabilityValidation.Reason.INVALID_ARGUMENT,
+            (CapabilityRegistry.validate(CapabilityRequest("app.launch", mapOf("label" to " ")))
+                as CapabilityValidation.Rejected).reason
+        )
+        assertNotNull(CapabilityRegistry.find("root.status"))
+    }
+
+    @Test fun rootCapabilitiesAreExplicitlyMarked() {
+        assertTrue(CapabilityRegistry.find("root.status")!!.requiresRoot)
+        assertTrue(CapabilityRegistry.find("kernelsu.modules")!!.requiresRoot)
+        assertFalse(CapabilityRegistry.find("device.report")!!.requiresRoot)
+    }
+}
