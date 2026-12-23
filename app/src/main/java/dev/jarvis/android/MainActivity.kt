@@ -683,7 +683,7 @@ class MainActivity : Activity() {
             var failureMessage: String? = null
             try {
                 // su may display a KernelSU prompt; never run this on the UI thread.
-                val requestEvidence = probe.probe()
+                val requestEvidence = probe.probe(timeoutMillis = 30_000L)
                 val requested = authorizationGate.request(command, context, requestEvidence)
                 val grant = when (requested) {
                     is CapabilityAuthorizationDecision.Ready -> requested.grant
