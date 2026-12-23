@@ -3,6 +3,9 @@ package dev.jarvis.android
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class ExecutionAuthorizationBrokerTest {
     private var now = 1_000L
@@ -47,6 +50,36 @@ class ExecutionAuthorizationBrokerTest {
             is AuthorizationResult.RootPermissionRequired)
         assertTrue(broker.consume(grant.grantId, rootRequest, root())
             is AuthorizationResult.Granted)
+    }
+
+
+    @Test fun concurrentConsumersCannotBothConsumeTheSameGrant() {
+        val broker = broker()
+        val req = request()
+        val grant = (broker.requestAuthorization(req, null)
+            as AuthorizationResult.Granted).grant
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val attempts = (1..2).map {
+                pool.submit<AuthorizationResult> {
+                    ready.countDown()
+                    check(start.await(2, TimeUnit.SECONDS))
+                    broker.consume(grant.grantId, req, null)
+                }
+            }
+            assertTrue(ready.await(2, TimeUnit.SECONDS))
+            start.countDown()
+            val results = attempts.map { it.get(2, TimeUnit.SECONDS) }
+            assertEquals(1, results.count { it is AuthorizationResult.Granted })
+            assertEquals(1, results.count {
+                it is AuthorizationResult.Denied &&
+                    it.reason == AuthorizationResult.Reason.REPLAYED
+            })
+        } finally {
+            pool.shutdownNow()
+        }
     }
 
     @Test fun rejectsUnknownCapabilityAndInvalidContext() {
