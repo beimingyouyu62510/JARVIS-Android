@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private val busy = AtomicBoolean(false)
     private val worker = Executors.newSingleThreadExecutor()
+    private val platformAdapter by lazy { AndroidCapabilityAdapter(this) }
     private val diagnosticButtons = mutableListOf<Button>()
     private var currentTab = "home"
     private var currentLogFilter = "ALL"

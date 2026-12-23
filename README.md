@@ -48,6 +48,7 @@ JARVIS Android 是一个正在开发中的 Android 智能助手项目。它的�
 | Android 系统日志快照（最多 500 行，需手动确认） | 已实现；需要 Root 授权 |
 | JSONL 本地事件日志、筛选和手动导出 | 已实现 |
 | 统一能力注册表、参数校验和受控分发 | 已实现基础版本 |
+| Android 平台适配器与独立 Root 诊断执行器 | 已实现；尚待目标设备验证 |
 | 任务状态机、风险/权限策略等平台无关基础 | 已有基础契约与单元测试，尚未构成完整运行时 |
 | AI 模型接口与自然语言智能规划 | 尚未实现 |
 | 语音输入、语音合成、自定义唤醒词 | 尚未实现 |
@@ -269,6 +270,7 @@ The repository currently contains an early local-assistant prototype and agent f
 | Android system log snapshot (up to 500 lines, explicit confirmation) | Implemented; Root authorization required |
 | Local JSONL event logs, filtering, and manual export | Implemented |
 | Unified capability registry, argument validation, and guarded dispatch | Initial implementation |
+| Dedicated Android framework adapter and isolated Root diagnostic executor | Implemented; not yet device-verified |
 | Platform-independent task lifecycle and risk/permission policy foundations | Contracts and unit tests exist; not a complete runtime |
 | AI provider and intelligent natural-language planning | Not implemented |
 | Speech input, speech synthesis, and custom wake word | Not implemented |
