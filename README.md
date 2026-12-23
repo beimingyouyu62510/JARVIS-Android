@@ -43,8 +43,9 @@ JARVIS Android 是一个正在开发中的 Android 智能助手项目。它的�
 | 保守的中文/英文本地指令识别 | 已实现，覆盖范围有限 |
 | 打开 Android 系统设置 | 已实现 |
 | 按精确应用名称启动已安装应用 | 已实现；匹配不唯一时拒绝猜测 |
-| 设备与电池只读诊断报告 | 已实现 |
+| 设备与电池只读诊断报告 | 已实现；通过 `su` 执行，需要 Root 授权 |
 | Root 状态与 KernelSU 模块只读检查 | 已实现；需设备授予 Root 权限 |
+| Android 系统日志快照（最多 500 行，需手动确认） | 已实现；需要 Root 授权 |
 | JSONL 本地事件日志、筛选和手动导出 | 已实现 |
 | 统一能力注册表、参数校验和受控分发 | 已实现基础版本 |
 | 任务状态机、风险/权限策略等平台无关基础 | 已有基础契约与单元测试，尚未构成完整运行时 |
@@ -88,7 +89,7 @@ JARVIS Android 是一个正在开发中的 Android 智能助手项目。它的�
 - 能力 ID、参数结构、执行路线和风险元数据由应用代码定义；请求方不能自行声明权限。
 - 未注册能力、参数不匹配或非法输入会被拒绝。
 - 当前 Root 能力仅用于只读诊断，不提供通用 Shell 接口。
-- Root 授权由 KernelSU 管理器按系统提示授予；安装 APK 不代表已经获得 Root。
+- Root 授权由 KernelSU 管理器按系统提示授予；安装 APK 不代表已经获得 Root。设备/电池报告、Root 状态、模块检查和系统日志采集均通过 `su` 执行，需要 Root 授权；打开系统设置、启动应用和本地界面等非特权功能不需要 Root。
 - 未来涉及敏感状态变更的操作必须有清晰的用户确认、审计记录、超时/取消处理和结果验证。
 - 破坏性操作默认禁用。
 - 应用内容、网页、通知、OCR 和未来模型输出均视为不可信数据，而不是执行授权。
@@ -204,7 +205,7 @@ GitHub Actions 当前执行：
 不是。当前是带有本地指令规划、诊断能力和能力注册基础的早期原型，AI 模型、语音和完整自主执行尚未接入。
 
 **必须 Root 或安装 KernelSU 模块吗？**  
-不需要 Root 的基础功能可以使用。Root/KernelSU 检查需要设备 Root 授权；可选模块不是 APK 运行的必要条件。
+打开系统设置、启动应用和使用本地界面等非特权功能不需要 Root。设备/电池报告、Root/KernelSU 检查及系统日志采集需要设备 Root 授权；可选模块不是 APK 运行的必要条件。
 
 **为什么有些指令无法执行？**  
 当前本地规划器只识别有限指令。未知请求会安全拒绝，避免把任意文本误当成操作。
@@ -263,8 +264,9 @@ The repository currently contains an early local-assistant prototype and agent f
 | Conservative local Chinese/English command recognition | Implemented, limited coverage |
 | Open Android system Settings | Implemented |
 | Launch installed apps by exact app label | Implemented; ambiguous matches are rejected |
-| Read-only device and battery diagnostics | Implemented |
+| Read-only device and battery diagnostics | Implemented; executed through `su`, Root authorization required |
 | Read-only Root status and KernelSU module checks | Implemented; device Root authorization required |
+| Android system log snapshot (up to 500 lines, explicit confirmation) | Implemented; Root authorization required |
 | Local JSONL event logs, filtering, and manual export | Implemented |
 | Unified capability registry, argument validation, and guarded dispatch | Initial implementation |
 | Platform-independent task lifecycle and risk/permission policy foundations | Contracts and unit tests exist; not a complete runtime |
@@ -308,7 +310,7 @@ The central rule is: **a model may propose a capability request, but it cannot g
 - Capability IDs, argument schemas, execution routes, and risk metadata are defined by application code. Callers cannot declare their own privileges.
 - Unknown capabilities, mismatched arguments, and invalid input are rejected.
 - Current Root capabilities are limited to read-only diagnostics; there is no general-purpose shell interface.
-- Root authorization is managed by KernelSU through its system prompt. Installing the APK does not grant Root access.
+- Root authorization is managed by KernelSU through its system prompt. Installing the APK does not grant Root access. Device/battery reports, Root status, module checks, and system-log capture all run through `su` and therefore require Root authorization. Non-privileged features such as opening Settings, launching apps, and using the local UI do not require Root.
 - Future sensitive state-changing operations must include understandable user approval, audit events, timeout/cancellation handling, and result verification.
 - Destructive operations are disabled by default.
 - App content, webpages, notifications, OCR, and future model output are untrusted data—not execution authority.
@@ -424,7 +426,7 @@ See [PRODUCT_GAPS.md](PRODUCT_GAPS.md) for the full gap analysis.
 No. It is an early prototype with local command planning, diagnostics, and capability-registry foundations. AI models, voice, and full autonomous execution are not connected yet.
 
 **Is Root or the KernelSU module required?**  
-No Root is required for basic non-privileged features. Root diagnostics require device authorization. The optional module is not required to run the APK.
+Non-privileged features such as opening Settings, launching apps, and using the local UI do not require Root. Device/battery reports, Root/KernelSU checks, and system-log capture require device Root authorization. The optional module is not required to run the APK.
 
 **Why are some commands rejected?**  
 The current local planner recognizes only a limited set of explicit commands. Unknown requests are rejected safely rather than interpreted as arbitrary operations.
