@@ -830,14 +830,6 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         command: LocalTaskCommand.InvokeCapability,
         explicitUserConfirmation: Boolean = false
     ) {
-        if (command.definition.id == "app.launch" &&
-            AppForegroundObserver.isSupported() &&
-            !SettingsStore.appForegroundVerificationConsentPromptShown &&
-            !SettingsStore.appForegroundVerificationEnabled
-        ) {
-            showFirstUseForegroundVerificationPrompt(command)
-            return
-        }
         addChatMessage(false, SettingsStore.text(
             "已识别任务：${command.definition.id}。正在进行本机能力、权限和任务状态检查；尚未确认执行成功。",
             "Task identified: ${command.definition.id}. Checking local capability, authorization and task state; success has not yet been confirmed."
@@ -858,10 +850,18 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     executeAuthorizedAndroidCapability(command, "android.settings.open") {
                         platformAdapter.openSettings()
                     }
-                is CapabilityExecutionTarget.LaunchInstalledApp ->
-                    executeAuthorizedAndroidCapability(command, "app.launch") {
-                        platformAdapter.launchInstalledApp(target.label)
+                is CapabilityExecutionTarget.LaunchInstalledApp -> {
+                    if (AppForegroundObserver.isSupported() &&
+                        !SettingsStore.appForegroundVerificationConsentPromptShown &&
+                        !SettingsStore.appForegroundVerificationEnabled
+                    ) {
+                        showFirstUseForegroundVerificationPrompt(command)
+                    } else {
+                        executeAuthorizedAndroidCapability(command, "app.launch") {
+                            platformAdapter.launchInstalledApp(target.label)
+                        }
                     }
+                }
                 is CapabilityExecutionTarget.RunRootDiagnostic ->
                     runDiagnostic(command, explicitUserConfirmation)
             }
@@ -1046,7 +1046,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     AppLogger.info("app_foreground_observed", "Target app foreground event observed for this launch attempt")
                 } else {
                     addChatMessage(false, SettingsStore.text("已请求打开：", "Launch requested: ") + result.label +
-                        if (SettingsStore.appForegroundVerificationEnabled) SettingsStore.text("；未能验证应用是否进入前台。", "; foreground could not be verified.") else "")
+                        SettingsStore.text("；尚未独立确认应用是否进入前台。", "; the app's foreground entry has not been independently confirmed."))
                     AppLogger.info("app_launch_dispatched", "Installed app launch requested; destination foreground not verified")
                 }
             }
