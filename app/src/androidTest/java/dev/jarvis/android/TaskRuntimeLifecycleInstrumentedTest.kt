@@ -289,6 +289,36 @@ class TaskRuntimeLifecycleInstrumentedTest {
     }
 
     @Test
+    fun recreatedActivityReportsPendingFirstUsePromptAsInterruptedWithoutReplayingIt() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationPromptPending = true
+            }
+
+            scenario.recreate()
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertFalse(SettingsStore.appForegroundVerificationPromptPending)
+                val field = MainActivity::class.java.getDeclaredField("chatMessages")
+                field.isAccessible = true
+                @Suppress("UNCHECKED_CAST")
+                val messages = field.get(activity) as MutableList<Pair<Boolean, String>>
+                assertTrue(messages.any { (_, message) ->
+                    message.contains("刚才的打开应用请求因应用界面重建") ||
+                        message.contains("previous app-launch request was interrupted")
+                })
+            }
+        } finally {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationPromptPending = false
+            }
+            scenario.close()
+        }
+    }
+
+    @Test
     fun settingsOnlyReturnDoesNotReportAnInterruptedAppLaunch() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
