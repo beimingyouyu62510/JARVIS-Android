@@ -88,7 +88,14 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 
 ## Post-settings handoff lifecycle checkpoint — 2026-12-25
 
-- Candidate SHA `a2173f16595b15442dafb3f97385c2168e35587a` keeps the app-launch pending marker until the user explicitly continues, cancels, or dismisses the post-settings confirmation.
+- Candidate SHA `b9e1ce0dce79c94b0d40141b8fa071de84246510` keeps the app-launch pending marker until the user explicitly continues, cancels, or dismisses the post-settings confirmation.
 - Confirmation is shown only while the launch marker is set, the original command remains in Activity memory, and a confirmation is not already visible. Activity recreation with a lost command produces an interruption notice; the old command is never persisted or replayed.
 - Settings-only permission visits do not produce a false interrupted-launch notice.
 - Added one pure policy test and two Activity instrumentation tests for confirmation eligibility, interrupted launch after recreation, and settings-only return. These tests have not been executed; exact-SHA build/CI and device validation remain pending.
+
+
+## Nullable command callback correction — 2026-12-25
+
+- Candidate SHA advanced to `b9e1ce0dce79c94b0d40141b8fa071de84246510`.
+- The post-settings confirmation callbacks now capture a checked non-null command before invoking the capability executor. This corrects a Kotlin nullability mismatch found by source inspection.
+- No build or test has run for this correction; it does not change the consent, permission, execution, or replay safety contract.
