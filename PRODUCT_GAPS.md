@@ -337,3 +337,9 @@ The first AI experience supports only a single proposed action: open Android Set
 - Pending proposals block new provider requests until approved or cancelled. Dialog Back/outside dismissal is disabled; explicit Cancel is required to acknowledge and discard a proposal.
 - Requests/results remain process-local and are never replayed after process death. A proposal is never auto-executed after Activity recreation; local validation and explicit confirmation remain required.
 - Deterministic JVM coverage added. Awaiting exact-SHA CI and manual API 35 instrumentation; physical OnePlus validation remains pending.
+
+
+### AI coordinator compile correction
+
+- CI #313 identified three Kotlin integration errors in the first process-owned AI request batch: public override/internal event visibility mismatch, missing TaskRuntime listener delegates, and trailing-lambda binding to the wrong constructor parameter.
+- All three are corrected in the follow-up source. The result publication path also releases the in-flight gate in `finally`. Await exact-SHA CI before marking the lifecycle improvement validated.

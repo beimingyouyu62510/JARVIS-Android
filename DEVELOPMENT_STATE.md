@@ -532,3 +532,11 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Results are held in a weak-listener mailbox until an active Activity presents the proposal and the user explicitly approves/cancels it. The pending proposal is not persisted or replayed after process death, and is never auto-executed after recreation.
 - Activity registers the result listener while resumed; an off-screen completion is delivered when the next Activity resumes. Explicit proposal review remains required, and a pending review blocks a second remote request.
 - Added JVM tests for request single-flight, pending-review gate, recreation redelivery, acknowledgement and provider exception containment. Exact-SHA CI/emulator validation is pending.
+
+
+### CI #313 compile failure — root cause and fix
+
+- Exact-SHA Android CI #313 (`51611896346`) failed during Kotlin compilation, before unit tests/build artifacts. Shell and KernelSU ZIP checks passed.
+- Failures: public Activity override exposed an internal event type; TaskRuntime listener delegation methods were missing; trailing-lambda binding passed the planner lambda to the Executor parameter.
+- Fixed API visibility, added TaskRuntime listener methods, and used the named planner argument. The coordinator now releases its single-flight flag in a `finally` block around result publication.
+- Follow-up exact-SHA CI is required; no emulator result is claimed.

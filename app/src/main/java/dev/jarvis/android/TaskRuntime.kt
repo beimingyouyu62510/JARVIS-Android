@@ -47,9 +47,13 @@ internal class TaskRuntime(
     val recoveryReviewStorageFailure: String? = reviewInitialization.failureType
 
     val aiCredentialStore = AiCredentialStore(context.applicationContext)
-    val aiPlanningCoordinator = AiPlanningCoordinator { userText ->
+    val aiPlanningCoordinator = AiPlanningCoordinator(planner = { userText ->
         OpenAiCompatibleTaskPlanner(aiCredentialStore).plan(userText)
-    }
+    })
+
+    fun addAiPlanningListener(listener: AiPlanningCompletionListener) = aiPlanningCoordinator.addListener(listener)
+    fun removeAiPlanningListener(listener: AiPlanningCompletionListener) = aiPlanningCoordinator.removeListener(listener)
+    fun dispatchPendingAiPlanning() = aiPlanningCoordinator.dispatchPending()
 
     val taskCoordinator = TaskLifecycleCoordinator(repository = snapshotRepository)
     val authorizationGate = AuthorizedCapabilityGate()

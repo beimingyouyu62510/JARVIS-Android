@@ -687,3 +687,11 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Provider exceptions are converted to a bounded failure category. No provider request or proposal is persisted, replayed after process death, or auto-executed after Activity recreation. Existing local validation, preview, explicit approval, authorization and task lifecycle remain mandatory.
 - Added deterministic JVM tests for one-in-flight enforcement, pending-review gating, Activity replacement/redelivery, acknowledgement and provider exception containment.
 - This batch still requires exact-SHA fast CI and manual API 35 instrumentation. Physical OnePlus validation remains pending.
+
+
+### CI #313 compile failure and correction (2026-12-24)
+
+- Exact-SHA Android CI #313 / run `51611896346` failed in `compileDebugKotlin`; shell validation and KernelSU ZIP validation passed. No unit tests or artifact uploads ran because compilation stopped first.
+- Three compile defects were identified from the exact job log: (1) the public Activity override exposed an internal completion event type; (2) TaskRuntime had not exposed the listener attach/detach/dispatch methods used by MainActivity; (3) Kotlin trailing-lambda binding selected the final Executor parameter instead of the planner function.
+- Corrected the event/listener API visibility, added the TaskRuntime delegation methods, and passed the planner via the named `planner =` argument. Also ensure the in-flight gate is released in a `finally` block if result publication fails.
+- This correction is not validated until the next exact-SHA Android CI run completes. Do not dispatch emulator instrumentation before the corrected fast CI is green.

@@ -5,13 +5,13 @@ import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
 /** A provider result stays in process memory until an Activity presents and acknowledges it. */
-internal data class AiPlanningCompletion(
+class AiPlanningCompletion internal constructor(
     val requestId: Long,
-    val userText: String,
-    val result: AiProviderResult
+    internal val userText: String,
+    internal val result: AiProviderResult
 )
 
-internal interface AiPlanningCompletionListener {
+interface AiPlanningCompletionListener {
     fun onAiPlanningCompletion(event: AiPlanningCompletion)
 }
 
@@ -104,8 +104,11 @@ internal class AiPlanningCoordinator(
                     AiProviderResult.Failure(AiProviderResult.Reason.INVALID_RESPONSE)
                 }
                 synchronized(lock) {
-                    mailbox.publish(AiPlanningCompletion(requestId, userText, result))
-                    inFlight = false
+                    try {
+                        mailbox.publish(AiPlanningCompletion(requestId, userText, result))
+                    } finally {
+                        inFlight = false
+                    }
                 }
             }
         } catch (_: Exception) {
