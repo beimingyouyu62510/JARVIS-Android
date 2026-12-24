@@ -261,3 +261,36 @@ internal class RecoveryReviewRepository(
         records.putAll(candidate)
     }
 }
+
+
+/** Result of initializing secondary review metadata without coupling it to task execution. */
+internal data class RecoveryReviewInitialization(
+    val ready: Boolean,
+    val failureType: String? = null
+)
+
+/**
+ * Review metadata is optional secondary state. This boundary catches ordinary storage
+ * and format failures, but deliberately does not catch VM-fatal Errors.
+ */
+internal fun initializeRecoveryReviewSafely(
+    repository: RecoveryReviewRepository,
+    knownTaskIds: Set<String>,
+    primarySnapshotStorageReady: Boolean
+): RecoveryReviewInitialization {
+    if (!primarySnapshotStorageReady) {
+        return RecoveryReviewInitialization(
+            ready = false,
+            failureType = "PrimaryTaskHistoryUnavailable"
+        )
+    }
+    return try {
+        repository.initialize(knownTaskIds)
+        RecoveryReviewInitialization(ready = true)
+    } catch (failure: Exception) {
+        RecoveryReviewInitialization(
+            ready = false,
+            failureType = failure.javaClass.simpleName
+        )
+    }
+}
