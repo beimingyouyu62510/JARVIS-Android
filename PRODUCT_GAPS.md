@@ -126,3 +126,20 @@ Current `main` HEAD `61b57c4ec87915a8e8b69b97576128a0eeadb68f` passed Android CI
 Android Intent dispatch remains intentionally `NEEDS_ATTENTION`: the current adapter sees only that Android accepted the launch request. Do not report `VERIFIED` until a trusted observer can read back the destination state. The next implementation decision must weigh least-privilege observation against adding sensitive Accessibility/Usage Access permissions. See ADR-0009.
 
 Outstanding device gates remain: OnePlus 9 Pro / Android 17 / KernelSU Next compatibility, Root authorization, module lifecycle, battery/thermal behavior, and genuine OS process-death/relaunch recovery.
+
+
+## Long-term direction — open multi-device agent (2026-12-24)
+
+JARVIS should evolve beyond a phone-only assistant into an open, user-controlled personal agent layer. Android remains the first execution surface. Future surfaces may include desktop, wearables, vehicles and home systems, but only after the single-device task contracts are stable.
+
+Long-term architecture requirements:
+- Separate a shared agent/coordination plane (goals, plans, opt-in context and task status) from per-device execution planes.
+- Every device owns its own capability registry, permission broker, authorization, execution adapter, verifier, audit trail and recovery boundary.
+- Shared memory/context is explicit, scoped, inspectable and revocable; no implicit cross-device synchronization of sensitive data.
+- No device inherits another device's Root grants, credentials or execution authority.
+- Prefer stable APIs and user-controlled integrations; avoid brittle coordinate-only UI automation as the default integration contract.
+- Preserve provider independence, local-first operation and truthful evidence-based completion.
+
+Differentiation hypotheses: user choice, bounded Root-aware Android capabilities, model independence, privacy controls, verifiable execution and interoperability. These are hypotheses to validate, not claims of superiority over commercial platforms.
+
+**Scope gate:** do not start companion apps or multi-device orchestration now. Keep the agreed order: V0.5.x reliability → V0.6 task closure → V0.7 AI interface → V0.8 memory → V0.9 cross-app perception → V1.0 end-to-end Android release → post-V1.0 optional device adapters. See [AI-native device ecosystem direction](docs/strategy/AI_NATIVE_DEVICE_ECOSYSTEM.md) and [ADR-0011](docs/decisions/ADR-0011-ai-native-multi-device-agent-direction.md).

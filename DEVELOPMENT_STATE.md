@@ -168,3 +168,13 @@
 - Emulator concurrency no longer cancels an in-progress batch validation. Fast CI retains same-ref cancellation for superseded pushes.
 - A green fast CI does not imply emulator validation; report the two evidence levels separately. Never skip emulator validation at milestone/release gates.
 - Initial defect motivating this policy: exact-SHA Android CI #51497274258 passed because Android test sources were not compiled, while API 35 instrumentation #51497274123 failed at test-source compilation due to two stale `AppLaunched` references.
+
+
+## Product strategy update — 2026-12-24
+
+- Accepted ADR-0011 and recorded the AI-native device ecosystem discussion in `docs/strategy/AI_NATIVE_DEVICE_ECOSYSTEM.md`.
+- Long-term product identity: open, user-controlled personal agent layer; Android is the first host, not the permanent boundary.
+- Long-term architecture: shared agent/task coordination plane plus independent per-device execution planes. Every device retains local capability registration, permission checks, authorization, verification, audit and recovery. Shared context is opt-in/revocable; permissions and Root authority never propagate implicitly.
+- Differentiation hypotheses: model/provider independence, local-first privacy, bounded Root-aware Android capabilities, evidence-based execution and user-selected device interoperability. These require validation and are not claims of current competitive superiority.
+- Immediate roadmap is unchanged: V0.5.x reliability and V0.6 task closure remain the priority; multi-device implementation is post-V1.0.
+- Exact-SHA fast Android CI #51500041063 passed for code SHA `0cc88226df1a9ffb398c81fc6648b2efc2a7452f`. This covers Lint, JVM tests, instrumentation Kotlin source compilation, Debug APK build and KernelSU packaging. It is not emulator instrumentation or physical-device validation.

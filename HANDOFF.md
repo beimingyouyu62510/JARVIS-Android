@@ -319,3 +319,13 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - A manual emulator run validates the complete current instrumentation suite, not only the newest test. Keep regression cases in that suite.
 - If fast CI fails, stop the batch and fix it before requesting emulator validation. If emulator tests fail, inspect the exact failing test/log, fix and rerun the batch suite.
 - Never trade away required validation: manual-only means fewer duplicate emulator runs, not skipping emulator tests at meaningful gates. Record exact SHA and both workflow outcomes separately.
+
+
+## Strategic product-direction record — 2026-12-24
+
+- Recorded the discussion about AI-native phones, agentic operating systems and integrated device ecosystems in `docs/strategy/AI_NATIVE_DEVICE_ECOSYSTEM.md`.
+- Accepted ADR-0011: JARVIS's long-term position is an open, user-controlled personal agent layer. Android is the first host, not the permanent boundary.
+- Long-term multi-device architecture separates shared goal/task coordination from per-device execution. Each device keeps independent capabilities, authorization, verification, audit and recovery. Shared context is opt-in; authority is never inherited across devices.
+- Competitive examples from the discussion are a research watchlist only. Verify specific product names, availability and capabilities from primary sources before making technical decisions.
+- This does not change immediate scope: continue V0.5.x reliability and V0.6 task closure. Do not begin companion apps or multi-device orchestration before a trustworthy single-device end-to-end loop exists.
+- Latest fast Android CI for code SHA `0cc88226df1a9ffb398c81fc6648b2efc2a7452f`: run #51500041063 passed (Lint, JVM tests, Android instrumentation Kotlin compilation, Debug build and KernelSU packaging). This documentation-only follow-up does not require emulator execution. API 35 instrumentation remains manual at the agreed batch/milestone gates; physical OnePlus 9 Pro validation remains pending.

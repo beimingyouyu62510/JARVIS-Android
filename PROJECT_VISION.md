@@ -157,3 +157,10 @@ A larger codebase, more commands, a green compile or an AI chat response alone i
 JARVIS is a goal-driven personal agent, not a Root command launcher. Its connected core is **Understand → Plan → Act → Verify → Learn**. It uses a code-owned capability registry, least-privilege adapters, a durable task lifecycle, independent authorization and evidence-based verification. Hybrid AI may propose plans but never grants authority or executes arbitrary commands. Memory is user-controlled and cannot authorize actions. Failures must be contained, recoverable where safe, and handed back to the user when uncertain. Android is the first platform; any future desktop/cloud/device integration keeps independent permissions and audit boundaries.
 
 This document defines the intended product direction. It does not claim that planned AI, memory, voice, Accessibility, proactive behavior or cross-device features are implemented.
+
+
+## 14. Open, user-controlled multi-device agent direction
+
+JARVIS is intended to become an open personal agent layer, with Android as its first host rather than its permanent boundary. The long-term system may coordinate user-selected phones, computers, wearables, vehicles and home devices. The shared agent plane may coordinate goals, plans and opt-in context, but every device must retain its own capability registry, permission broker, execution adapter, verifier and audit/recovery boundary. No device inherits another device's authority. Shared memory is opt-in and revocable.
+
+This direction is strategic, not a reason to expand the current release scope. Complete reliable single-phone task execution, cancellation, verification and recovery first; add device adapters only after the task and capability contracts are stable. See [AI-native device ecosystem direction](docs/strategy/AI_NATIVE_DEVICE_ECOSYSTEM.md) and [ADR-0011](docs/decisions/ADR-0011-ai-native-multi-device-agent-direction.md).
