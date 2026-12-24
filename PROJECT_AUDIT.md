@@ -1,6 +1,6 @@
 # JARVIS Android — Project Audit
 
-> **Current status correction (2026-12-24):** Current `main` HEAD `61b57c4ec87915a8e8b69b97576128a0eeadb68f` passed Android CI #51494276415 and API 35 instrumentation #51494276450. The emulator completed seven tests (0 failed, 0 skipped) in 38 seconds and its report artifact was uploaded. Latest code-bearing checkpoint `a5daa767ea3127c72f6dae5d942ac7e77ff1e076` includes fail-closed TaskRuntime startup on corrupt AtomicFile history. CI also uploaded the V0.5.0 Debug APK and V0.1.1 KernelSU ZIP. Physical-device, actual OS process-death and long-run Root validation remain separate and pending.
+> **Current status correction (2026-12-24):** Current `main` HEAD and latest code-bearing checkpoint are `05e09d05b3b68a2958ced6f2b706c623f55ffa5f`. Exact-SHA Android CI #51495461805 and API 35 instrumentation #51495461845 succeeded. Instrumentation used hardware acceleration, completed `connectedDebugAndroidTest` with `BUILD SUCCESSFUL`, and uploaded report artifact `17731816372`. Three Android adapter framework tests now cover exact app-label dispatch, unknown-app no-dispatch, and Settings Intent construction. Destination postcondition verification, physical-device testing and actual OS process-death testing remain pending.
 
 > **Still open:** OnePlus 9 Pro / Android 17 / KernelSU Next validation; actual Root authorization and module behavior; process-death recovery under device lifecycle pressure; end-to-end verification of Android destinations; remaining P2 release hardening. Do not treat emulator success as device certification.
 
@@ -513,3 +513,11 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - CI artifacts uploaded: V0.5.0 Debug APK (ID `17729773445`), V0.1.1 KernelSU ZIP (ID `17730397299`), and instrumentation reports (ID `17730693463`). Artifacts expire 2027-01-07.
 - Android Intent results are correctly classified as `NEEDS_ATTENTION`, not `VERIFIED`, because the adapter currently observes only framework dispatch acceptance. ADR-0009 records the proof boundary and requirements for future destination read-back.
 - No physical OnePlus 9 Pro test or OS-level process-kill/relaunch test has been performed.
+
+
+#### Android Intent adapter framework tests — 2026-12-24
+
+- Added API 35 instrumentation for launcher query resolution and injected dispatch behavior, including unknown-app no-dispatch and Settings action validation.
+- Exact-SHA Android CI #51495461805 and instrumentation #51495461845 succeeded; the emulator reported hardware acceleration enabled and `BUILD SUCCESSFUL`.
+- The test-report artifact is retained as ID `17731816372`. No exact test count is stated here because the job log excerpt exposes task success rather than the XML summary.
+- This does not establish destination Activity postconditions or physical-device compatibility. Intent dispatch remains unverified under ADR-0009.

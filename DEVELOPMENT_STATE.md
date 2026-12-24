@@ -1,6 +1,6 @@
 # Development state
 
-> **Checkpoint (2026-12-24):** current `main` HEAD is `61b57c4ec87915a8e8b69b97576128a0eeadb68f`; latest code-bearing checkpoint is `a5daa767ea3127c72f6dae5d942ac7e77ff1e076`. Exact-SHA Android CI #51494276415 and API 35 instrumentation #51494276450 both passed. The emulator completed seven tests (0 failed, 0 skipped) in 38 seconds and uploaded its report. CI also uploaded the V0.5.0 Debug APK and V0.1.1 KernelSU module ZIP. Fetch live `main` and exact-SHA runs before every new edit.
+> **Checkpoint (2026-12-24):** current `main` HEAD and latest code-bearing checkpoint are `05e09d05b3b68a2958ced6f2b706c623f55ffa5f`. Exact-SHA Android CI #51495461805 and API 35 instrumentation #51495461845 both completed successfully. The API 35 run executed `connectedDebugAndroidTest` with hardware acceleration enabled (`disable-linux-hw-accel: false`), reported `BUILD SUCCESSFUL`, and uploaded report artifact `17731816372`. Three Android adapter framework tests were added. Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
 
@@ -147,3 +147,11 @@
 - Instrumentation report artifact ID `17730693463`; APK artifact ID `17729773445`; KernelSU module ZIP artifact ID `17730397299`. All expire 2027-01-07.
 - This verifies hosted CI packaging and API 35 emulator tests only. It does not establish installation, Root authorization or module lifecycle on the OnePlus 9 Pro.
 - Android Intent acceptance intentionally remains `NEEDS_ATTENTION` until a trustworthy destination observer exists; do not infer success from `startActivity()` returning normally.
+
+
+### Android Intent adapter framework tests — 2026-12-24
+
+- Added three API 35 instrumentation cases: exact launcher label resolves to the expected package/Intent; an unknown app produces no dispatch; Settings uses only `Settings.ACTION_SETTINGS`.
+- `AndroidCapabilityAdapter` now accepts an injectable dispatch function, keeping test dispatch isolated from actual Activity navigation.
+- Exact-SHA Android CI #51495461805 and API 35 instrumentation #51495461845 succeeded. The emulator used hardware acceleration and `connectedDebugAndroidTest` completed with `BUILD SUCCESSFUL`; report artifact ID `17731816372`.
+- These tests do not establish destination postconditions. Android Intent outcomes remain `NEEDS_ATTENTION` until independently observed, per ADR-0009.

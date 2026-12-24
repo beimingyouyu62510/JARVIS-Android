@@ -7,12 +7,12 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
-- Current `main` HEAD: `61b57c4ec87915a8e8b69b97576128a0eeadb68f` (workflow/report-retention and documentation update).
-- Latest code-bearing checkpoint: `a5daa767ea3127c72f6dae5d942ac7e77ff1e076` (`Test fail-closed runtime startup on corrupt task history`).
-- Exact-SHA Android CI #51494276415 passed on `61b57c4...`: Android Lint, JVM unit tests, Debug APK compilation, shell validation, KernelSU module validation, and both APK/module artifact uploads.
-- Exact-SHA API 35 AOSP ATD instrumentation #51494276450 passed on `61b57c4...`: seven tests, 0 failed, 0 skipped; Gradle reported `BUILD SUCCESSFUL` and the test task completed in 38 seconds.
-- The emulator run completed the report-upload step. Artifact `android-instrumentation-results-51494276450` (ID `17730693463`) is retained until 2027-01-07.
-- Android CI artifacts: Debug APK `jarvis-android-apk-v0.5.0` (ID `17729773445`, 949,944 bytes) and KernelSU module ZIP `jarvis-ksu-module-v0.1.1` (ID `17730397299`, 1,373 bytes), both retained until 2027-01-07. These are CI artifacts, not device-installation proof.
+- Current `main` HEAD: `05e09d05b3b68a2958ced6f2b706c623f55ffa5f` (`Instrument Android intent resolution and dispatch boundaries`).
+- Latest code-bearing checkpoint: `05e09d05b3b68a2958ced6f2b706c623f55ffa5f`.
+- Exact-SHA Android CI #51495461805 passed: Android Lint, JVM unit tests, Debug APK compilation, shell validation, KernelSU module validation, and APK/module artifact uploads.
+- Exact-SHA API 35 AOSP ATD instrumentation #51495461845 passed. The emulator step ran `connectedDebugAndroidTest` with hardware acceleration enabled (`disable-linux-hw-accel: false`); Gradle reported `BUILD SUCCESSFUL` and the instrumentation report-upload step completed. Three Android adapter instrumentation cases were added for exact launcher-name resolution, unknown-app no-dispatch, and the Settings Intent boundary. The run's test-report artifact is `android-instrumentation-results-51495461845` (ID `17731816372`).
+- The earlier `61b57c4...` checkpoint remains a historical passing checkpoint, not current `main`.
+- APK/module artifact IDs from the earlier run are not evidence that those artifacts were built from the current SHA; use the exact-SHA run artifacts when distributing builds. These are CI artifacts, not device-installation proof.
 - Seven Android instrumentation cases cover AtomicFile round-trip, interrupted-write rollback, corruption preservation, fresh-repository recovery, Activity recreation identity, stopped/resumed completion delivery, and actual `TaskRuntime` startup with corrupt durable history.
 - Corrupt-history startup confirms `snapshotStorageReady=false`, original bytes remain unchanged and repository reads stay unavailable rather than substituting empty history.
 - Hosted runner KVM setup succeeded. Emulator success does not prove OS-level process kill/relaunch or physical-device behavior.
@@ -306,3 +306,12 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Instrumentation passed seven tests (0 failed, 0 skipped) in 38 seconds; test report artifact ID `17730693463` is retained until 2027-01-07.
 - APK artifact ID `17729773445` and KernelSU module artifact ID `17730397299` are retained until 2027-01-07.
 - The next product boundary is Android destination verification. Do not upgrade Intent dispatch to success without observable destination-state evidence; see ADR-0009.
+
+
+## 26. Android Intent adapter framework tests — 2026-12-24
+
+- Added API 35 instrumentation for exact visible launcher-label resolution and explicit package dispatch, unknown app names producing no dispatch, and the exact Settings action Intent.
+- The adapter accepts an injectable dispatch boundary so framework resolution can be tested without actually leaving the JARVIS Activity.
+- Exact-SHA Android CI #51495461805 and API 35 instrumentation #51495461845 both completed successfully. Instrumentation log confirms `disable-linux-hw-accel: false`, `connectedDebugAndroidTest`, `BUILD SUCCESSFUL`, and report artifact ID `17731816372`.
+- This validates framework query/Intent construction and dispatch boundaries on API 35. It does not verify that a destination Activity reached its intended state; dispatch remains `NEEDS_ATTENTION` under ADR-0009.
+- The package visibility `<queries>` declaration currently uses the launcher intent signature rather than `QUERY_ALL_PACKAGES`; retain least-privilege visibility and test it on supported OS versions.
