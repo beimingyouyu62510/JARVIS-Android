@@ -140,3 +140,14 @@ Connected `TaskLifecycleCoordinator` to `TaskSnapshotRepository`. New tasks and 
 Added `TaskLifecyclePersistenceTest` for durable RUNNING boundary, write failure fail-closed, dispatch/verification persistence, restart recovery to NEEDS_ATTENTION without replay, and failed initial writes.
 
 This milestone is implementation + JVM/CI evidence only. Actual Android Activity recreation, background execution, AtomicFile rollback semantics, Root authorization prompt behavior and OnePlus 9 Pro / Android 17 / KernelSU Next behavior still require instrumentation or physical-device validation. The process-level executor is intentionally process-scoped, not a guarantee of continued execution after OS process death; recovery records uncertainty rather than restarting work.
+
+
+## Process runtime, failure closure and current verified checkpoint (2026-12-24)
+
+- Current `main` HEAD: `0e26b641ea48d47c1cca49428c8e52515497ec37`; Android CI #236 (`51479464723`) completed successfully for this exact SHA.
+- Process runtime and live AtomicFile snapshot integration are implemented: `JarvisApplication` owns `TaskRuntime`; lifecycle transitions persist before in-memory publication; RUNNING is durably recorded before a capability side effect; startup recovery does not replay potentially dispatched work.
+- Execution failure is now accepted from both RUNNING and VERIFYING. This closes the previously possible stranded-VERIFYING state when an already-dispatched operation fails before producing verifiable evidence. Regression tests cover both in-memory and repository-backed lifecycle behavior. Commit `6c5b466fa1a260d03de9d74764ae83ba46420923`, CI #235 passed.
+- Follow-up commit `0e26b641ea48d47c1cca49428c8e52515497ec37` makes nullable-state checks explicit; CI #236 passed.
+- Remaining P1: worker completion closures still originate in MainActivity and can retain/reference an obsolete Activity after recreation. Introduce a process-owned completion event channel and have the currently resumed Activity observe/consume results.
+- Remaining platform validation: real Android AtomicFile behavior, Activity recreation/background execution, and OnePlus 9 Pro / Android 17 / KernelSU Next. No physical-device validation is claimed.
+- CI #236 verifies configured lint, JVM tests, Debug APK build and KernelSU module packaging only.
