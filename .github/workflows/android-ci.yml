@@ -36,7 +36,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -145,6 +145,30 @@ jobs:
       - name: Run Android Lint, unit tests and debug build
         timeout-minutes: 10
         run: gradle --no-daemon lintDebug testDebugUnitTest compileDebugAndroidTestKotlin assembleDebug
+
+
+      # GitHub Actions artifacts are always ZIP-wrapped by GitHub. Publish
+      # the installable files as individual GitHub Release assets as well.
+      - name: Prepare direct-download release assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          mkdir -p dist/release
+          cp app/build/outputs/apk/debug/*.apk "dist/release/JARVIS-v0.5.0-${GITHUB_SHA::7}.apk"
+          cp dist/ksu/JARVIS-KSU-V0.1.1.zip "dist/release/JARVIS-KSU-V0.1.1.zip"
+
+      - name: Publish direct-download build assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ci-${{ github.run_number }}-${{ github.run_attempt }}
+          name: JARVIS CI build ${{ github.run_number }}
+          prerelease: true
+          make_latest: false
+          generate_release_notes: false
+          files: |
+            dist/release/*.apk
+            dist/release/*.zip
 
       # Keep installable outputs separate. The module artifact must contain
       # module.prop at the ZIP root so KernelSU can install it directly.
