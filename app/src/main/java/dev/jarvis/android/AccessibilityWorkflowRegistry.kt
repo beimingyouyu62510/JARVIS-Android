@@ -20,6 +20,7 @@ internal class AccessibilityWorkflowRegistry private constructor(
         require(definitions.map { it.workflowId }.distinct().size == definitions.size) {
             "Accessibility workflow IDs must be unique"
         }
+        definitions.forEach(::validateDefinition)
         definitions.associate { definition ->
             definition.workflowId to definition.copy(
                 allowedOperationIds = definition.allowedOperationIds.toSet()
@@ -44,6 +45,23 @@ internal class AccessibilityWorkflowRegistry private constructor(
             allowedOperationIds = definition.allowedOperationIds
         )
     }
+
+    private fun validateDefinition(definition: Definition) {
+        require(isIdentifier(definition.workflowId)) { "Invalid workflow ID" }
+        require(isPackageName(definition.targetPackage)) { "Invalid target package" }
+        require(definition.appVersionCode > 0L) { "Invalid app version" }
+        require(definition.allowedOperationIds.isNotEmpty()) { "Workflow must declare an operation" }
+        require(definition.allowedOperationIds.all(::isIdentifier)) { "Invalid operation ID" }
+    }
+
+    private fun isIdentifier(value: String): Boolean =
+        value.length in 1..64 && value.first().isLetter() &&
+            value.all { it.isLetterOrDigit() || it == '.' || it == '_' || it == '-' }
+
+    private fun isPackageName(value: String): Boolean =
+        value.length in 3..255 && value.split('.').size >= 2 &&
+            value.split('.').all { part -> part.isNotEmpty() && part.first().isLetter() &&
+                part.all { it.isLetterOrDigit() || it == '_' } }
 
     companion object {
         /** The shipped catalog remains empty until a real, reviewed workflow is selected. */

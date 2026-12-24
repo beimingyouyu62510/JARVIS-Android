@@ -62,6 +62,21 @@ class AccessibilitySessionRegistryTest {
         }
     }
 
+    @Test fun workflowCatalogRejectsMalformedDefinitionsAtConstruction() {
+        val invalidDefinitions = listOf(
+            definition.copy(workflowId = "../untrusted"),
+            definition.copy(targetPackage = "*"),
+            definition.copy(appVersionCode = 0L),
+            definition.copy(allowedOperationIds = emptySet()),
+            definition.copy(allowedOperationIds = setOf("arbitrary click"))
+        )
+        invalidDefinitions.forEach { invalid ->
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                AccessibilityWorkflowRegistry.forTesting(listOf(invalid))
+            }
+        }
+    }
+
     @Test fun actionTicketRequiresExactTaskPackageVersionAndWorkflow() {
         val handle = open()
         assertEquals(AccessibilityTicketResult.Reason.TASK_MISMATCH,
