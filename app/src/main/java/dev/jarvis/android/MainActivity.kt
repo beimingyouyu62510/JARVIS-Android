@@ -1738,6 +1738,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         ))
                         .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
                             pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
                             pendingForegroundSetupConfirmationShown = false
                             SettingsStore.appForegroundVerificationLaunchPending = false
                             addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
@@ -1752,6 +1753,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         }
                         .setOnCancelListener {
                             pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
                             pendingForegroundSetupConfirmationShown = false
                             SettingsStore.appForegroundVerificationLaunchPending = false
                             addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
