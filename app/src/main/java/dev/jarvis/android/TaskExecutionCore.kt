@@ -22,6 +22,7 @@ internal class AuthorizedExecutionHandle private constructor(
     val route: CapabilityRoute
 ) {
     private val completed = AtomicBoolean(false)
+    private val verified = AtomicBoolean(false)
     @Volatile private var completionToken: Any? = null
 
     internal fun completeRootDiagnostic(result: RootCommandResult): CapabilityExecutionEvidence? {
@@ -44,7 +45,8 @@ internal class AuthorizedExecutionHandle private constructor(
         evidence.invocation === this &&
             completed.get() &&
             completionToken != null &&
-            evidence.completionToken === completionToken
+            evidence.completionToken === completionToken &&
+            verified.compareAndSet(false, true)
 
     companion object {
         internal fun issue(identity: TaskExecutionIdentity, route: CapabilityRoute) =

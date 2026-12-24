@@ -70,6 +70,7 @@ class TaskVerificationCoordinatorTest {
         val forged = CapabilityExecutionEvidence.RootDiagnostic(handle, RootCommandResult.Completed(0, "forged", false), Any())
         assertEquals(TaskVerificationResult.FAILED, coordinator.verify(forged))
         assertEquals(TaskVerificationResult.VERIFIED, coordinator.verify(first))
+        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(first))
     }
 
     @Test fun evidenceCannotBeReplayedAcrossTaskOrAttempt() {

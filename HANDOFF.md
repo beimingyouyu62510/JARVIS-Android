@@ -11,7 +11,8 @@
 - Commit: `Refine degraded startup status handling`
 - Android CI: [run #51481364111](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51481364111) — completed successfully for this exact SHA; lint, JVM unit tests, Debug APK build, KernelSU ZIP validation and both artifact uploads succeeded.
 - Parent commit `1749e4d7f585020e12e81d67067b778e2354c282` is historical; the latest HEAD above is authoritative.
-- Process runtime, live snapshot persistence, acknowledgement-based Activity-safe completion delivery, and fail-closed storage initialization are implemented in source with JVM regression coverage.
+- Process runtime, live snapshot persistence, acknowledgement-based Activity-safe completion delivery, fail-closed storage initialization, and invocation-bound one-shot verification evidence are implemented in source with JVM regression coverage.
+- ADR-0006 records the invocation evidence boundary. Exact current-HEAD CI status must be refreshed at the next session start.
 - CI does **not** establish real Android AtomicFile rollback behavior, Activity recreation/background races, process-death behavior on-device, Root-manager compatibility, battery/thermal behavior or target-ROM correctness.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 

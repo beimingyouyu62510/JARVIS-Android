@@ -51,12 +51,16 @@ internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
                     else runtime.taskCoordinator.recordExecutionFailure(taskId)
                 }
             } else if (processStarted) {
-                val authorizedInvocation = checkNotNull(invocation) { "Root execution completed without its authorized invocation" }
-                val evidence = authorizedInvocation.completeRootDiagnostic(rawResult!!)
-                    ?: throw SecurityException("Root result did not match its authorized invocation")
-                val verification = runtime.verificationCoordinator.verify(evidence)
-                val completed = runtime.taskCoordinator.recordVerification(taskId, authorizedInvocation.identity, verification)
-                AppLogger.info("task_verification_recorded", "Diagnostic execution result classified", mapOf("task_id" to taskId, "task_state" to completed.state.name, "outcome" to completed.outcome.name))
+                val authorizedInvocation = invocation
+                val evidence = authorizedInvocation?.completeRootDiagnostic(rawResult!!)
+                if (authorizedInvocation == null || evidence == null) {
+                    runtime.taskCoordinator.recordExecutionFailure(taskId)
+                    AppLogger.error("diagnostic_evidence_rejected", "Root result did not match its authorized invocation", mapOf("task_id" to taskId))
+                } else {
+                    val verification = runtime.verificationCoordinator.verify(evidence)
+                    val completed = runtime.taskCoordinator.recordVerification(taskId, authorizedInvocation.identity, verification)
+                    AppLogger.info("task_verification_recorded", "Diagnostic execution result classified", mapOf("task_id" to taskId, "task_state" to completed.state.name, "outcome" to completed.outcome.name))
+                }
             } else if (runtime.diagnosticCancellationRequested.get()) runtime.taskCoordinator.cancel(taskId)
             else runtime.taskCoordinator.recordExecutionFailure(taskId)
         } catch (e: Exception) {

@@ -10,7 +10,8 @@
 - Diagnostic work runs in `DiagnosticTaskRunner`; completion is delivered through a process mailbox with weak Activity listeners and acknowledgement after resumed-Activity presentation.
 - Snapshot initialization failure degrades the app safely: no empty-history substitution, no overwrite/reset, UI warning, and all capability execution is centrally blocked.
 - These behaviors have JVM regression coverage and the exact current HEAD is CI-verified. They are **not** Android instrumentation or physical-device verified.
-- Remaining immediate P1: enforce execution-evidence provenance at the adapter invocation boundary (typed invocation handle; reject stale/cross-task/cross-capability/cross-attempt results). Current Root runner still wraps raw results with the captured identity after execution.
+- Invocation-bound execution evidence is now implemented: authorization issues a route-bound one-shot handle after grant consumption and durable RUNNING; adapters complete it once; verifier checks its private token and permits one verification only. See ADR-0006.
+- Remaining P1: add real Android instrumentation for AtomicFile rollback/recovery and Activity recreation/background delivery. Device-level process-death and Root behavior remain unverified.
 - Remaining platform validation: actual Android `AtomicFile` rollback/recovery, Activity recreation/background races, process death, Root execution on OnePlus 9 Pro / Android 17 / KernelSU Next.
 - Current Android test configuration has JUnit4 JVM tests only; no `androidTest` source set, AndroidX instrumentation runner or emulator workflow.
 - The older chronology below contains historical snapshots and may describe work as incomplete at the time it was written. Use this current checkpoint and HANDOFF.md for present status.

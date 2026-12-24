@@ -495,9 +495,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
                 taskCoordinator.recordDispatched(taskId)
                 // Android accepted the Intent, but the destination state is not observable yet.
                 val evidence = invocation.completeAndroidIntent(result)
-                    ?: throw SecurityException("Android result did not match its authorized invocation")
-                val verification = verificationCoordinator.verify(evidence)
-                taskCoordinator.recordVerification(taskId, invocation.identity, verification)
+                if (evidence == null) {
+                    AppLogger.error("android_execution_evidence_rejected", "Android result did not match its authorized invocation", mapOf("task_id" to taskId))
+                    taskCoordinator.recordExecutionFailure(taskId)
+                } else {
+                    val verification = verificationCoordinator.verify(evidence)
+                    taskCoordinator.recordVerification(taskId, invocation.identity, verification)
+                }
             }
             else -> taskCoordinator.recordExecutionFailure(taskId)
         }
