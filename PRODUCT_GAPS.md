@@ -1,3 +1,9 @@
+## Proposed next capability — optional app foreground observation (2026-12-24)
+
+- Static review confirms current app launch dispatch remains NEEDS_ATTENTION; the existing Home recovery card already supports separate user reports without changing execution truth.
+- Evaluated Android UsageStatsManager.queryEvents() as a narrow possible observer for the app.launch postcondition only: target package Activity resumed after this exact dispatch. This cannot verify semantic completion inside the app.
+- Android requires the sensitive PACKAGE_USAGE_STATS special access. Proposal is disabled by default, user-enabled only from Settings with a clear rationale, checked before every observation, and safely degrades to unresolved on denial/revocation/stale/ambiguous evidence.
+- Proposed ADR-0019 is deliberately Proposed, not Accepted. No manifest permission or production code was added. Implementation awaits explicit user approval.
 ## Latest continuation — AI planner lifecycle hardening (2026-12-24)
 
 - Live main HEAD before this documentation checkpoint: `2f156313a1743dab7e426e9125ad6ddafd8f5d4d`.
