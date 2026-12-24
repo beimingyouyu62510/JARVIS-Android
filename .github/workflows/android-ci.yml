@@ -3,9 +3,37 @@ name: Android CI
 on:
   push:
     branches: [ main ]
+    paths:
+      - 'app/**'
+      - 'ksu-module/**'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'scripts/**'
+      - '.github/workflows/android-ci.yml'
+      - '.github/workflows/android-instrumentation.yml'
   pull_request:
     branches: [ main ]
+    paths:
+      - 'app/**'
+      - 'ksu-module/**'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'scripts/**'
+      - '.github/workflows/android-ci.yml'
+      - '.github/workflows/android-instrumentation.yml'
   workflow_dispatch:
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
