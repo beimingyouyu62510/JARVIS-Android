@@ -157,3 +157,11 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - Direct `Process` termination and output-reader closure now have a dedicated lifecycle helper and deterministic JVM tests. Failure to exit within configured wait bounds is observable and reader non-exit marks output incomplete.
 - `RootInvocationGate` now has explicit JVM regression coverage for cancellation before process attachment, after attachment, and after detachment. This verifies direct-process cancellation handoff boundaries without changing the atomic implementation.
 - These are JVM-level ownership/cancellation tests only. Descendant-process termination is explicitly not guaranteed. Keep process-tree cleanup as an open device-level validation gap; do not infer it from direct-process tests.
+
+
+### Recovered task history visibility — 2026-12-24
+
+- Startup recovery is integrated into the process-owned `TaskRuntime`; the repository conservatively persists recovered states and exposes the initial results through `TaskRuntime.recoveryResults`.
+- Current `TaskOrchestrator` remains process-local and is not hydrated from recovered snapshots. `MainActivity` blocks execution when snapshot storage is unavailable, but does not yet present recovered tasks in a dedicated history/recovery UI.
+- Therefore, durable metadata recovery must not be described as a complete user-facing resume/handoff workflow. Add a read-only recovered-task summary and explicit inspect/revalidate flow before allowing any continuation. Never automatically replay a recovered task.
+- This is a product-completeness gap, not evidence that a Root command is replayed or that current task authorization is bypassed.
