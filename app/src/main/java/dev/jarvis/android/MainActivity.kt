@@ -1591,10 +1591,16 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         runtime.addAiPlanningListener(this)
         runtime.dispatchPendingAiPlanning()
         runtime.dispatchPendingCompletions()
-        if (SettingsStore.appForegroundVerificationSetupPending) {
+
+        // Keep a launch-pending marker until the user accepts or cancels the
+        // post-settings confirmation. If this Activity is recreated while the
+        // dialog is visible, the in-memory command is intentionally lost, but
+        // the marker lets the new Activity explain that the request was not run.
+        if (SettingsStore.appForegroundVerificationSetupPending ||
+            SettingsStore.appForegroundVerificationLaunchPending
+        ) {
             SettingsStore.appForegroundVerificationSetupPending = false
             val launchWasPending = SettingsStore.appForegroundVerificationLaunchPending
-            SettingsStore.appForegroundVerificationLaunchPending = false
             val pendingCommand = pendingForegroundSetupCommand
             pendingForegroundSetupCommand = null
             val supported = AppForegroundObserver.isSupported()
@@ -1608,23 +1614,28 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             } else {
                 SettingsStore.appForegroundVerificationEnabled = false
                 addChatMessage(false, SettingsStore.text(
-                    if (AppForegroundObserver.isSupported())
+                    if (supported)
                         "未授予 Usage Access，应用前台验证保持关闭。"
                     else "应用前台验证需要 Android 15（API 35）及以上，当前功能保持关闭。",
-                    if (AppForegroundObserver.isSupported())
+                    if (supported)
                         "Usage Access was not granted; app foreground verification remains disabled."
                     else "App foreground verification requires Android 15 (API 35) or later; the feature remains disabled."
                 ))
             }
+
             if (AppForegroundVerificationPolicy.shouldReportInterruptedLaunch(
                     launchWasPending, pendingCommand != null
                 )
             ) {
+                // The old command is not persisted or replayed. Clear the marker
+                // only after recognizing the interrupted request.
+                SettingsStore.appForegroundVerificationLaunchPending = false
                 addChatMessage(false, SettingsStore.text(
                     "刚才的打开应用请求没有继续执行（应用界面在系统设置期间被重建或进程结束）。权限状态已更新；请重新发出打开应用指令。JARVIS 不会自动重放旧请求。",
                     "The previous app-launch request was not resumed because the app Activity or process was recreated while system settings were open. Permission status has been updated; issue the app-launch request again. JARVIS will not replay the old request automatically."
                 ))
             }
+
             if (pendingCommand != null) {
                 if (granted) {
                     AlertDialog.Builder(this)
@@ -1633,8 +1644,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                             "已获得 Usage Access。是否继续执行刚才已确认的打开应用请求？",
                             "Usage Access is now granted. Continue with the app-launch request you already approved?"
                         ))
-                        .setNegativeButton(SettingsStore.text("取消", "Cancel"), null)
+                        .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
+                            SettingsStore.appForegroundVerificationLaunchPending = false
+                            addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
+                            showHome()
+                        }
                         .setPositiveButton(SettingsStore.text("继续打开", "Continue opening")) { _, _ ->
+                            SettingsStore.appForegroundVerificationLaunchPending = false
                             executeCapability(pendingCommand, showStatusMessage = false)
                         }
                         .show()
@@ -1645,8 +1661,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                             "没有授予 Usage Access。你仍可继续打开应用，但这次无法自动确认它是否进入前台。",
                             "Usage Access was not granted. You can still open the app, but JARVIS cannot automatically confirm that it entered the foreground."
                         ))
-                        .setNegativeButton(SettingsStore.text("取消", "Cancel"), null)
+                        .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
+                            SettingsStore.appForegroundVerificationLaunchPending = false
+                            addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
+                            showHome()
+                        }
                         .setPositiveButton(SettingsStore.text("继续打开（不验证）", "Open without verification")) { _, _ ->
+                            SettingsStore.appForegroundVerificationLaunchPending = false
                             executeCapability(pendingCommand, showStatusMessage = false)
                         }
                         .show()
