@@ -71,4 +71,28 @@ class AndroidCapabilityAdapterInstrumentedTest {
             scenario.close()
         }
     }
+
+    @Test
+    fun rejectedDispatchIsReportedAsFailureForSettingsAndAppLaunch() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                val rejectingAdapter = AndroidCapabilityAdapter(activity) {
+                    throw IllegalStateException("dispatch rejected")
+                }
+
+                val settings = rejectingAdapter.openSettings()
+                assertTrue(settings is AndroidCapabilityResult.Failed)
+                settings as AndroidCapabilityResult.Failed
+                assertEquals("IllegalStateException", settings.exceptionType)
+
+                val app = rejectingAdapter.launchInstalledApp("JARVIS Android")
+                assertTrue(app is AndroidCapabilityResult.Failed)
+                app as AndroidCapabilityResult.Failed
+                assertEquals("IllegalStateException", app.exceptionType)
+            }
+        } finally {
+            scenario.close()
+        }
+    }
 }
