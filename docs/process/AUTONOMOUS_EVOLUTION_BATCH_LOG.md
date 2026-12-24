@@ -225,3 +225,15 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - This is a confirmed flow-ordering/UX defect, not evidence of an authorization bypass. Do not conflate it with the existing one-shot authorization grant, which still gates dispatch.
 - Do not broaden this into a MainActivity rewrite. Fix the vertical slice first; extract a cohesive coordinator only where it removes duplicated orchestration or makes the end-to-end contract testable.
 - Device validation on OnePlus 9 Pro remains separate from CI and emulator evidence.
+
+
+## Usage Access ordering correction — 2026-12-25
+
+- Verified Android CI #358 and Android Instrumentation #42 both succeeded for exact code SHA `c48b1203e57b5a3455b29584d852d54866ad9b77`.
+- Implemented a non-dispatching installed-app preflight before the first-use Usage Access explanation. Unknown, ambiguous, missing-launch-intent and resolver-failure outcomes stop without showing the optional permission prompt.
+- The resolved app label/package identity is held only with the in-memory launch command during consent and system-settings handoff. It is not persisted and cannot survive process death.
+- The adapter re-resolves immediately before dispatch and rejects a changed package identity instead of silently launching a different same-name app.
+- Both “continue without verification” and “return from settings and continue” paths carry the original target identity into the final dispatch check. Consent exit paths clear the in-memory target.
+- Added API 35 instrumentation coverage verifying that preflight does not dispatch and a mismatched package identity is rejected without dispatch.
+- Product code candidate: `4fd4c19f5d08e20ec372518ac96904e181c901c1`. Android CI #363 and Android Instrumentation #47 were automatically triggered for this exact code SHA; both were pending/in progress at checkpoint. No physical-device result is claimed.
+- No Root, Accessibility, Usage Access scope, autonomous authority or data-retention expansion was made. PR #1 remains draft and unmerged.
