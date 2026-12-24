@@ -1640,6 +1640,9 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     launchWasPending, pendingCommand != null, pendingForegroundSetupConfirmationShown
                 )
             ) {
+                // The policy guarantees this logically, but Kotlin cannot infer a smart cast
+                // from a boolean helper call. Capture a non-null command for dialog callbacks.
+                val commandToResume = pendingCommand ?: return
                 pendingForegroundSetupConfirmationShown = true
                 if (granted) {
                     AlertDialog.Builder(this)
@@ -1658,7 +1661,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         .setPositiveButton(SettingsStore.text("继续打开", "Continue opening")) { _, _ ->
                             pendingForegroundSetupCommand = null
                             pendingForegroundSetupConfirmationShown = false
-                            executeCapability(pendingCommand, showStatusMessage = false)
+                            executeCapability(commandToResume, showStatusMessage = false)
                             SettingsStore.appForegroundVerificationLaunchPending = false
                         }
                         .setOnCancelListener {
@@ -1686,7 +1689,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         .setPositiveButton(SettingsStore.text("继续打开（不验证）", "Open without verification")) { _, _ ->
                             pendingForegroundSetupCommand = null
                             pendingForegroundSetupConfirmationShown = false
-                            executeCapability(pendingCommand, showStatusMessage = false)
+                            executeCapability(commandToResume, showStatusMessage = false)
                             SettingsStore.appForegroundVerificationLaunchPending = false
                         }
                         .setOnCancelListener {
