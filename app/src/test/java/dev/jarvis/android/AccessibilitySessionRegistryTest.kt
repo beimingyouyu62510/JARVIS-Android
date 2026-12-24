@@ -77,7 +77,7 @@ class AccessibilitySessionRegistryTest {
         val handle = open(ttl = 100L)
         val issued = ticket(handle) as AccessibilityTicketResult.Issued
         now += 100L
-        assertEquals(AccessibilityActionClaim.Reason.NO_ACTIVE_SESSION,
+        assertEquals(AccessibilityActionClaim.Reason.EXPIRED,
             (registry.claimActionTicket(issued.ticket) as AccessibilityActionClaim.Rejected).reason)
         assertFalse(registry.hasActiveSession())
     }
@@ -95,10 +95,26 @@ class AccessibilitySessionRegistryTest {
         val forged = AccessibilitySessionHandle(
             sessionId = handle.sessionId, identity = handle.identity, workflowId = handle.workflowId,
             targetPackage = handle.targetPackage, appVersionCode = handle.appVersionCode,
-            expiresAtElapsedMillis = handle.expiresAtElapsedMillis, maxActions = handle.maxActions, nonce = "wrong"
+            expiresAtElapsedMillis = handle.expiresAtElapsedMillis, maxActions = handle.maxActions, nonce = handle.nonce
         )
         assertFalse(registry.revoke(forged))
         assertTrue(registry.hasActiveSession())
+    }
+
+    @Test fun forgedTicketCannotSubstituteAnotherAllowedOperation() {
+        val expandedBinding = binding.copy(allowedOperationIds = setOf("focus_search", "submit_search"))
+        val handle = (registry.openSession(identity, expandedBinding, 5_000L, 2)
+            as AccessibilitySessionOpenResult.Opened).session
+        val issued = ticket(handle) as AccessibilityTicketResult.Issued
+        val original = issued.ticket
+        val forged = AccessibilityActionTicket(
+            ticketId = original.ticketId, sessionId = original.sessionId, identity = original.identity,
+            targetPackage = original.targetPackage, appVersionCode = original.appVersionCode,
+            workflowId = original.workflowId, operationId = "submit_search", nonce = original.nonce
+        )
+        assertEquals(AccessibilityActionClaim.Reason.SESSION_MISMATCH,
+            (registry.claimActionTicket(forged) as AccessibilityActionClaim.Rejected).reason)
+        assertEquals(AccessibilityActionClaim.Authorized, registry.claimActionTicket(original))
     }
 
     @Test fun revokingAllClearsProcessLocalAuthority() {

@@ -105,7 +105,7 @@ internal class AccessibilitySessionRegistry(
             )
         }
         val now = nowElapsedMillis()
-        val expiry = if (Long.MAX_VALUE - now < ttlMillis) Long.MAX_VALUE else now + ttlMillis
+        val expiry = if (now > Long.MAX_VALUE - ttlMillis) Long.MAX_VALUE else now + ttlMillis
         val handle = AccessibilitySessionHandle(
             sessionId = UUID.randomUUID().toString(),
             identity = identity,
@@ -190,7 +190,7 @@ internal class AccessibilitySessionRegistry(
     @Synchronized
     fun revoke(handle: AccessibilitySessionHandle): Boolean {
         val session = active ?: return false
-        if (session.handle.sessionId != handle.sessionId || session.handle.nonce != handle.nonce) {
+        if (handle !== session.handle) {
             return false
         }
         active = null
