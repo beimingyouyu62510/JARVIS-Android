@@ -445,3 +445,13 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - CI #51565383460 still reports in_progress at Gradle validation for its original SHA `5609112d1987a33137ad6e76e2485f7bc62bb772`; it does not validate the later runtime wiring. The new code commits may have superseded/cancelled that run; inspect exact-SHA runs for current HEAD.
 - No API 35 emulator or physical OnePlus validation has been performed for runtime wiring.
 - Next: add tests for runtime failure isolation and repository integration, then add compact review actions/history UI. Ensure review-store corruption cannot poison task snapshot readiness and that reviewed items remain accessible.
+
+
+### Review initialization fault-isolation tests — 2026-12-24
+
+- Extracted `initializeRecoveryReviewSafely` as the exact initialization boundary used by `TaskRuntime`.
+- Added JVM tests proving a corrupt secondary review store reports review-unavailable without changing healthy primary snapshot readiness, and proving review storage is not read when primary history is unavailable.
+- The helper catches ordinary `Exception` failures only; VM-fatal `Error` conditions still propagate.
+- Code commits: `bf5a48993c11786b3e5c285983b3dcfc24fb66e5`, `429cefc76deb58f169c119ab51fff58e608afbb0`, `1baab0d2932b76c6cd14615f2635fe54d2a9d6bb`.
+- These commits supersede the earlier in-progress CI target; check the exact-SHA run for the latest source. No emulator or physical-device validation has been performed.
+- Next: run exact-SHA CI, then add review state/history UI with explicit self-report labels and no execution side effects.

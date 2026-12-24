@@ -307,3 +307,11 @@
 - Code commits: `8499a5821d1fb602157447acc45b64a91b2acfa3`, `ed96d751efccfd08ba25aefbb3c983798a4b9ad0`, `85a7e76e3797f46554e3b0af5b3eaffdf8c76b4e`.
 - **Not implemented yet:** UI acknowledgement controls, self-reported outcome controls, all-items recovery history, runtime instrumentation for review-store failure isolation, and real-device validation.
 - Next: test runtime integration/failure isolation, then implement review UI. Never let user self-report become trusted verification or a retry grant.
+
+
+### Review initialization failure-isolation coverage — 2026-12-24
+
+- Extracted the review-only startup boundary used by `TaskRuntime` into `initializeRecoveryReviewSafely`.
+- JVM tests verify corrupt review metadata leaves healthy primary snapshot readiness independent, and primary-history failure prevents touching the secondary review store.
+- Ordinary review storage/format exceptions produce an explicit unavailable state; fatal VM Errors are not swallowed.
+- UI acknowledgement/history and Android runtime instrumentation remain outstanding. Latest code commits: `bf5a48993c11786b3e5c285983b3dcfc24fb66e5`, `429cefc76deb58f169c119ab51fff58e608afbb0`, `1baab0d2932b76c6cd14615f2635fe54d2a9d6bb`.

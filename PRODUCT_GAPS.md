@@ -177,3 +177,10 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - If primary task history is unavailable, review status is unavailable. If only review storage fails or is corrupt, original task history remains available and task execution is not disabled. Corrupt review bytes are not silently cleared.
 - Added JVM coverage for the complete reviewable-ID projection.
 - Remaining: runtime-level failure-isolation tests, review-state UI actions, accessible full history, and explicit self-report labeling. No emulator or physical-device validation for this integration yet.
+
+
+### Recovery review initialization fault isolation — 2026-12-24
+
+- The runtime now uses a separately testable initialization boundary for secondary review metadata.
+- JVM regression tests cover corrupt review-store isolation from healthy primary task history and the rule that review storage is not touched when primary task history is unavailable.
+- This verifies the failure-boundary logic, not Android process-death behavior or physical-device storage behavior. Review controls/history UI remain outstanding.
