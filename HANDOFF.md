@@ -7,11 +7,12 @@
 
 ## Authoritative live checkpoint — 2026-12-24
 
-- Live `main` HEAD: `1745039e556350597442e0a0f934668eb78fec12` (`Isolate bounded Root process cleanup lifecycle`).
-- This batch extracts direct-process termination and output-reader close/join into `RootProcessLifecycle`; adds JVM tests for graceful exit, force escalation, bounded non-exit, already-exited process, pipe-close reader completion and reader join timeout.
-- Fast Android CI #51557942083 for this exact code SHA is **queued** at the last check. No CI pass is claimed. The workflow is expected to compile JVM tests, Android instrumentation sources and build the debug APK/module.
-- No emulator instrumentation or physical-device validation has been run for this batch. Direct process cleanup is bounded; descendant processes are not guaranteed to be terminated. See the new lifecycle tests and the Root process cleanup gap in `PRODUCT_GAPS.md`.
-- Next: poll exact-SHA CI; if green, continue targeted review of invocation cancellation races and add API 35 instrumentation only where Android framework behavior is relevant. Preserve the explicit OnePlus device validation gate.
+- Live `main` HEAD: `35e1acb6aa03bc5895716470db84a955931ca19b` (`Test Root invocation cancellation boundaries`).
+- Root direct-process termination and output-reader close/join are isolated in `RootProcessLifecycle`; JVM coverage includes graceful exit, force escalation, bounded non-exit, already-exited process, pipe-close reader completion and reader join timeout.
+- Added explicit `RootInvocationGate` tests for cancellation before process attachment, cancellation after attachment, and cancellation after detachment. These verify the late-attach cleanup and prevent cancellation from touching a detached/completed process.
+- Exact-SHA Android CI #51560400042 for this HEAD is **pending**; previous run #51558021690 for parent SHA `cb8051ef...` was still in progress at last check. Do not treat either as green until the current HEAD run completes.
+- No emulator instrumentation or physical-device validation has been run for this batch. Direct process cleanup is bounded; descendant processes are not guaranteed to be terminated. See `PRODUCT_GAPS.md`.
+- Next: inspect exact-SHA CI #51560400042, fix any failures, then update the lifecycle reliability gap with verified evidence. Preserve the explicit OnePlus device validation gate.
 
 ## 1. Historical checkpoint notes (do not override live status)
 
