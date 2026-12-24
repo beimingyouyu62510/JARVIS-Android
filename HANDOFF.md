@@ -9,7 +9,7 @@
 - Branch: `main`
 - Latest code-bearing checkpoint: `5349c5c74521be3ba67f3251465d9f7c737e948f` (`Fix task creation fault-injection test fixture`). The most recent code changes include Root reader fail-fast, Android Intent closure fault handling, and cleanup of partially persisted task creation.
 - Exact-SHA Android CI #51491634077 passed, including Android Lint, JVM unit tests and Debug APK build.
-- Exact-SHA API 35 AOSP ATD instrumentation #51491634092 was still running at this checkpoint; refresh its final status before continuing.
+- Exact-SHA API 35 AOSP ATD instrumentation #51491634092 passed: five tests completed successfully (0 failed, 0 skipped); emulator test task completed in 36 seconds.
 - The preceding code checkpoint `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb` passed Android CI #51490877673 and API 35 instrumentation #51490877676 (five tests, zero failed/skipped).
 - Root output capture polls reader failures while the process runs. Ordinary IO failures terminate the child promptly and become typed `OutputReaderFailure`; fatal `Error` values are recorded by the reader thread and rethrown by the command thread after cleanup.
 - Android Intent lifecycle closure is isolated in `AndroidCapabilityTaskCompletionHandler`; persistence failures are contained and surfaced as warnings instead of escaping the UI thread. Three JVM tests cover dispatch/verification write failures and accepted-but-unobservable Intent outcomes.
@@ -266,4 +266,4 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Task creation deliberately persists `PROPOSED` before transitioning to `VALIDATING`. If the second write fails, keep the durable `PROPOSED` snapshot truthful but remove the in-memory task because it never became a usable task and no side effect could have started.
 - Under bounded-history pressure, `PROPOSED` is safely evictable alongside terminal history: it has no dispatch timestamp and cannot represent a started operation. `VALIDATING`, `RUNNING`, `VERIFYING`, `AWAITING_USER` and other nonterminal states remain protected.
 - Fault-injection tests verify that a failed PROPOSED→VALIDATING write leaves durable PROPOSED state, removes the in-memory orphan, and allows later task creation to evict the safe proposal.
-- Exact-SHA Android CI #51491634077 passed; API 35 instrumentation #51491634092 was pending at the last check.
+- Exact-SHA Android CI #51491634077 and API 35 instrumentation #51491634092 both passed; five emulator tests completed successfully (0 failed, 0 skipped).

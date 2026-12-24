@@ -482,4 +482,4 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - [x] A failed durable PROPOSED→VALIDATING transition removes the unstarted in-memory task without rewriting the last durable snapshot.
 - [x] PROPOSED records are safely evictable under capacity because no dispatch evidence exists; active tasks are never evicted.
 - [x] Fault-injection tests verify no in-memory orphan and successful subsequent task creation.
-- Exact-SHA Android CI #51491634077 passed; API 35 instrumentation #51491634092 was pending at this checkpoint.
+- Exact-SHA Android CI #51491634077 and API 35 instrumentation #51491634092 both passed; five API 35 emulator tests completed successfully (0 failed, 0 skipped).

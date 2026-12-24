@@ -1,6 +1,6 @@
 # Development state
 
-> **Checkpoint (2026-12-24):** latest code-bearing `main` checkpoint is `5349c5c74521be3ba67f3251465d9f7c737e948f`. Exact-SHA Android CI #51491634077 passed. API 35 instrumentation #51491634092 was in progress at this checkpoint. The preceding code SHA `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb` passed CI and five API 35 instrumentation tests. Fetch live `main` and exact-SHA runs before every new edit.
+> **Checkpoint (2026-12-24):** latest code-bearing `main` checkpoint is `5349c5c74521be3ba67f3251465d9f7c737e948f`. Exact-SHA Android CI #51491634077 passed. API 35 instrumentation #51491634092 also passed: five tests completed, zero failed and zero skipped. The preceding code SHA `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb` passed CI and five API 35 instrumentation tests. Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
 
@@ -114,4 +114,4 @@
 - If the durable PROPOSED→VALIDATING transition fails, remove the task only from the in-memory orchestrator; keep the last durable PROPOSED snapshot unchanged.
 - PROPOSED snapshots are safe to evict under bounded history because they contain no dispatch evidence. Active nonterminal tasks remain protected.
 - Fault-injection tests verify durable-state preservation, in-memory orphan removal and subsequent creation under a one-record capacity.
-- Exact-SHA Android CI #51491634077 passed; API 35 instrumentation #51491634092 was pending.
+- Exact-SHA Android CI #51491634077 and API 35 instrumentation #51491634092 passed; five emulator tests completed successfully.
