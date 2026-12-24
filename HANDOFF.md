@@ -1009,3 +1009,11 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Two-batch pilot started; see `docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md`. Batch 1 is ACTIVE.
 - Bottleneck candidate: fragmented validation evidence for current UI/IME and typography work (exact candidate SHA CI plus separate physical-device confirmation). This is evidence-backed but not yet measured as a time/rework cost.
 - Continue with one primary product task, record exact SHA and evidence, and close Batch 1 honestly. Do not start a full build just for this docs-only pilot setup; retain consolidated validation at the batch boundary.
+
+
+## Current continuation checkpoint — 2026-12-25 (Batch 1 transcript fix)
+
+- Focused review found and corrected a stale asynchronous AI placeholder: completion previously removed the “Planning your task securely…” message only if it was the last transcript item. Newer messages could leave it stuck indefinitely.
+- Added UI-independent `ChatTranscriptMessages.removePendingAssistantMessage` and JVM regression tests covering newer messages, duplicate placeholders and no-match behavior.
+- Tests are added but not yet executed. Do not claim the fix is CI-verified until consolidated Android CI runs against the exact candidate SHA. This change does not prove IME or physical-device behavior.
+- Continue with focused completion-delivery/scroll review; retain exact-SHA CI and OnePlus 9 Pro checks as separate validation gates.

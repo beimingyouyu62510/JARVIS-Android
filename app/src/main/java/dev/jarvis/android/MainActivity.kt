@@ -678,7 +678,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun removePendingAiMessage() {
         val pending = SettingsStore.text("正在安全地分析你的任务…", "Planning your task securely…")
-        if (chatMessages.lastOrNull() == (false to pending)) chatMessages.removeAt(chatMessages.lastIndex)
+        ChatTranscriptMessages.removePendingAssistantMessage(chatMessages, pending)
     }
 
     private fun handleLocalChatMessage(message: String, preface: String?) {

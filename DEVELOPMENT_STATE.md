@@ -792,3 +792,10 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Batch 1 is ACTIVE at starting HEAD `737aa2ca7fbbe3f841dfa4d9b971696f9436bc66`. The current bottleneck candidate is fragmented validation evidence: latest UI/IME and typography work still needs exact-candidate-SHA CI and separate OnePlus 9 Pro physical-device confirmation.
 - This is a hypothesis grounded in current handoff/state, not a measured time-loss baseline. No time-saved, rework-reduced or quality-improved claim is made.
 - The pilot adds no dashboard, metrics, automation or CI run. Its purpose is to make the next real work batch and its validation evidence easier to reason about.
+
+
+## Autonomous evolution Batch 1 — focused transcript review
+
+- Focused review of the live `MainActivity.kt` found a reproducible stale-placeholder path: `removePendingAiMessage()` removed the asynchronous AI pending indicator only when it was the last transcript item. A follow-up user message or other assistant notice appended before completion prevented cleanup.
+- Fix: extract the operation to UI-independent `ChatTranscriptMessages`, remove the most recent matching assistant placeholder from any transcript position, and add JVM regression tests for intervening messages, duplicate placeholders and non-matches.
+- This addresses one concrete UI state defect; it does not validate IME layout, Activity lifecycle delivery or physical-device behavior. Tests are authored but not yet executed; consolidated exact-SHA CI remains pending at batch boundary.

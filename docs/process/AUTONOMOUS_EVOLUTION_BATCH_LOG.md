@@ -18,7 +18,7 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
 - Intended outcome: apply the new operating protocol to real work without creating a parallel process burden.
 - Primary bottleneck candidate: validation evidence is fragmented across code review, exact-SHA CI and physical-device checks. Current UI/IME and typography changes have explicit pending validation; a source review or older CI run must not be mistaken for current-build/device evidence.
 - Evidence supporting candidate: current `DEVELOPMENT_STATE.md` and `HANDOFF.md` identify exact-SHA CI and OnePlus 9 Pro checks as pending for the current UI batch; the prior successful CI run is explicitly tied to an earlier code SHA.
-- Primary task: use the bottleneck radar to keep the next product batch centered on closing the highest-value outstanding validation gap, then record exact evidence at batch close.
+- Primary task: close the asynchronous transcript placeholder defect found during focused review, add a deterministic regression test, then continue the existing UI/IME validation work.
 - Secondary task: none assigned yet.
 - Process experiment: one compact batch record + evidence-led bottleneck selection. No automation is introduced.
 - Acceptance criteria:
@@ -27,7 +27,8 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
   3. Record physical-device evidence separately and only after user/device confirmation.
   4. At batch close, record waiting/rework and whether the process added useful clarity or overhead.
 - Baseline metrics: not measured; do not infer time saved or defect reduction.
-- Current validation: no new Android CI or physical-device validation was triggered by this documentation-only pilot setup.
-- Unverified risks: current UI/IME and typography behavior on OnePlus 9 Pro; exact-SHA CI for the latest code-bearing candidate.
+- Current validation: static source review identified the defect and reviewed the proposed helper/test boundaries. Regression tests are added but have not yet been executed; no Android CI or physical-device validation has been triggered in this work session.
+- Focused review finding: `removePendingAiMessage()` only removed the pending AI placeholder when it was the final transcript item. If a follow-up message arrived before the original AI completion, the placeholder remained stale. The fix moves this operation into a UI-independent helper and adds tests for appended messages, duplicate placeholders and non-matching messages.
+- Unverified risks: current UI/IME and typography behavior on OnePlus 9 Pro; exact-SHA CI for the candidate after this fix; Activity-level lifecycle/rendering behavior.
 - Experiment decision: pending.
-- Next action: continue the real product work under this record; close Batch 1 only when its acceptance/validation status is honestly recorded.
+- Next action: complete the focused source/test change, then continue a bounded review of completion delivery and viewport behavior. Run consolidated CI at the batch boundary and keep physical-device validation separate.
