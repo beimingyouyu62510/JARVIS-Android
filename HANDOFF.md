@@ -5,7 +5,7 @@
 ## Live continuation state — 2026-12-25
 
 - **Repository / branch:** `beimingyouyu62510/JARVIS-Android` / `work/ai-transcript-process-recovery`.
-- **Latest product candidate:** `8887b154d5e5a549f118a03d58298d73f791aff8`.
+- **Latest validated product/test candidate:** `3c3f7ea03857eee1b05969faecc1c49aab44cd02` (test-isolation-only follow-up).
 - **Android CI #380** (run ID `51685521434`): **success** for exact candidate SHA. Shell/KernelSU checks, Android Lint, JVM tests, Debug build, APK and KernelSU module uploads passed.
 - **Android Instrumentation #64** (run ID `51685521401`): **success** for the same exact SHA on API 35 AOSP ATD; 31 instrumentation tests passed and report upload succeeded. The artifact explicitly confirms `TaskRuntimeLifecycleInstrumentedTest.recreatedActivityReportsPendingFirstUsePromptAsInterruptedWithoutReplayingIt` passed.
 - Prior candidate `caaf311...` passed CI #377 and Instrumentation #61; workflow-only runs #375/#59 and #378/#379/#63 verified lightweight change detection.
@@ -19,7 +19,7 @@
 - First-use Usage Access cancellation now explicitly says the operation was cancelled, no app was launched and no permission changed.
 - A new persistent boolean `app_foreground_verification_prompt_pending` records only that the first-use consent dialog was open. It is synchronously committed before display, cleared on every explicit/cancel exit, and checked on Activity creation. If Activity/process recreation interrupts the prompt, JARVIS reports that the old request was interrupted, the app was not launched and the request will not be replayed.
 - The pending command and resolved app target are **not** persisted. This is an interruption notice, not an execution queue.
-- The dedicated ActivityScenario recreation regression test is now present and passed in Instrumentation #64 on API 35 AOSP ATD. Emulator Activity-recreation regression status: `PREVENTION_CLOSED`; real process-kill and OnePlus device behavior remain pending.
+- The dedicated ActivityScenario recreation regression test is now present and passed in Instrumentation #64 and #66 on API 35 AOSP ATD. Its setup was further isolated before Activity launch in `3c3f7ea`; CI #382 and Instrumentation #66 both passed for that exact SHA. The #66 report records 31 tests, zero failures/errors/skips. Emulator Activity-recreation regression status: `PREVENTION_CLOSED`; real process-kill and OnePlus device behavior remain pending.
 - CI change detection forces full validation for PR actions other than `synchronize` and for manual dispatch. Subsequent synchronize commits inspect the latest commit.
 - Expensive-job concurrency is scoped to `validate` / `instrumentation`, with `cancel-in-progress: false`; docs/workflow-only commits do not cancel code validation.
 
@@ -38,3 +38,9 @@
 - **Durable engineering rules:** [ENGINEERING_PLAYBOOK.md](ENGINEERING_PLAYBOOK.md).
 - **Process decisions and failure learning:** [Autonomous Evolution Batch Log](docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md).
 - Before code changes, fetch the live branch and verify its exact head SHA. Attribute every validation result to its exact SHA. Validation and merge authorization are separate.
+
+
+## Latest test-isolation follow-up
+
+- Commit `3c3f7ea03857eee1b05969faecc1c49aab44cd02` clears the persisted prompt marker before ActivityScenario launch to isolate the lifecycle regression test from stale state.
+- Android CI #382 (`51686434565`) and Instrumentation #66 (`51686434548`) passed for the exact SHA. The uploaded API 35 report explicitly marks the prompt-interruption test passed; 31 tests, zero failures/errors/skips.
