@@ -150,3 +150,9 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - Current implementation owns and terminates the direct `su` Process with bounded graceful/forcible waits. It does not yet guarantee termination of descendant processes or prove reader-thread exit on every Android/OEM implementation.
 - This is a reliability validation gap, not a confirmed user-visible defect on the target OnePlus device. Do not advertise process-tree cleanup as implemented.
 - Next engineering gate: define a minSdk 26-compatible ownership strategy with deterministic JVM tests, API 35 instrumentation where meaningful, and a physical OnePlus 9 Pro / crDroid / KernelSU Next check before claiming device-level process-tree behavior.
+
+
+### Bounded Root process lifecycle extraction — 2026-12-24
+
+- Direct `Process` termination and output-reader closure now have a dedicated lifecycle helper and deterministic JVM tests. Failure to exit within configured wait bounds is observable and reader non-exit marks output incomplete.
+- Descendant-process termination is explicitly not guaranteed. Keep process-tree cleanup as an open device-level validation gap; do not infer it from direct-process tests.

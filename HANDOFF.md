@@ -7,12 +7,11 @@
 
 ## Authoritative live checkpoint — 2026-12-24
 
-- Live `main` HEAD: `a10a5222c900e60090766028380b1972c64123a2` (`Preserve partial output when Root capture fails`). This live checkpoint supersedes older checkpoint summaries below; older dated records are historical evidence, not current status.
-- Exact-SHA Android CI #51554068608 for code commit `a10a5222c900e60090766028380b1972c64123a2` completed **successfully**: shell validation, KernelSU module metadata/ZIP validation, Lint, JVM unit tests, Debug APK build, APK upload and KernelSU module upload all passed. This is fast CI only; no emulator instrumentation or physical-device validation is implied.
-- The latest source review confirms that `RootDiagnosticExecutor` explicitly terminates and waits for its direct `su` Process, escalating to `destroyForcibly()`; it does **not** establish that every descendant process is terminated on all Android/OEM Root implementations. `RootInvocationGate` cancellation also signals the direct Process only.
-- Do not claim process-tree cleanup is solved. Before changing the mechanism, define and test the exact process ownership contract on minSdk 26 / Android 17-compatible APIs. Avoid assuming `ProcessHandle`, `setsid`, process-group signaling, or OEM `su` behavior is universally available.
-- Reader shutdown currently closes the direct process input stream and joins the daemon reader for a bounded interval; a reader that does not exit within that interval is not proven gone. Add deterministic seam-based JVM tests and targeted API 35 instrumentation only after the cleanup design is selected.
-- Current next action: finish the exact-SHA fast CI for `a10a5222c900e60090766028380b1972c64123a2`; then implement only a portable, testable improvement to direct-process cancellation/reader lifecycle, while documenting descendant-process cleanup as a device-validation limitation.
+- Live `main` HEAD: `1745039e556350597442e0a0f934668eb78fec12` (`Isolate bounded Root process cleanup lifecycle`).
+- This batch extracts direct-process termination and output-reader close/join into `RootProcessLifecycle`; adds JVM tests for graceful exit, force escalation, bounded non-exit, already-exited process, pipe-close reader completion and reader join timeout.
+- Fast Android CI #51557942083 for this exact code SHA is **queued** at the last check. No CI pass is claimed. The workflow is expected to compile JVM tests, Android instrumentation sources and build the debug APK/module.
+- No emulator instrumentation or physical-device validation has been run for this batch. Direct process cleanup is bounded; descendant processes are not guaranteed to be terminated. See the new lifecycle tests and the Root process cleanup gap in `PRODUCT_GAPS.md`.
+- Next: poll exact-SHA CI; if green, continue targeted review of invocation cancellation races and add API 35 instrumentation only where Android framework behavior is relevant. Preserve the explicit OnePlus device validation gate.
 
 ## 1. Historical checkpoint notes (do not override live status)
 

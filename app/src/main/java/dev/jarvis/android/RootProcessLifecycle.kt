@@ -26,7 +26,11 @@ internal object RootProcessLifecycle {
             forceAndRestoreInterrupt(process)
             false
         } catch (_: Exception) {
-            forceAndRestoreInterrupt(process)
+            try {
+                process.destroyForcibly()
+            } catch (_: Exception) {
+                // The caller receives false unless the process has actually exited.
+            }
             !process.isAlive
         }
     }

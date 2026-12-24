@@ -195,3 +195,12 @@
 - No portable descendant-process mechanism has been accepted yet. Avoid adding assumptions about Java ProcessHandle availability, `setsid`, process groups, `pkill`, or vendor-specific `su` semantics without API-level and device evidence.
 - Exact-SHA Android CI #51554068608 for `a10a5222c900e60090766028380b1972c64123a2` completed successfully: shell validation, KernelSU package validation, Lint, JVM unit tests, Debug APK build and both artifact uploads passed. This is fast CI only; no emulator or physical-device result is claimed.
 - Next: complete CI; design a testable process lifecycle seam; verify direct-process cancellation, timeout, reader closure and bounded return with deterministic JVM tests; retain explicit device-level caveat for descendant cleanup.
+
+
+### Bounded Root process lifecycle extraction — 2026-12-24
+
+- Extracted direct-process termination and output-reader closure into `RootProcessLifecycle`, keeping Android process ownership policy independently testable.
+- Added deterministic JVM coverage for graceful exit, forcible escalation, failure to exit within both wait bounds, already-exited processes, pipe-close/reader completion, and reader join timeout.
+- Cleanup now reports incomplete direct-process or reader cleanup through structured logs; a reader that remains alive marks output incomplete. This does not terminate or verify descendant processes.
+- Exact-SHA fast CI for code commit `1745039e556350597442e0a0f934668eb78fec12` is queued as run #51557942083 at the last check. Do not claim it passed until the full run completes.
+- No API 35 instrumentation or physical-device test has been run for this batch. Descendant process behavior remains a OnePlus 9 Pro / crDroid / KernelSU Next device-validation gap.
