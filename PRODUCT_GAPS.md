@@ -177,3 +177,9 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - A recovered NEEDS_ATTENTION item must say the prior operation could not be confirmed. A dispatch record is not success evidence.
 - First implementation should be a small Home summary and read-only detail, not a complex task console. Unknown capability IDs remain generic historical entries.
 - Acceptance tests must prove inspection has no adapter/Root side effect, no recovered execution identity is minted, and a fresh recheck uses current validation and authorization.
+
+### Recovered task history — Home visibility implemented (2026-12-24)
+
+- The first read-only user surface is implemented: Home summary and an inspection-only detail dialog for unresolved `NEEDS_ATTENTION` records.
+- Remaining work: a safe user acknowledgement/resolution model and explicit fresh-task revalidation. Neither should mutate the old execution identity or replay the old action.
+- Exact-SHA fast CI #51563314420 for code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579` is queued; emulator and physical-device validation are pending.

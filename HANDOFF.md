@@ -382,3 +382,12 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 ### Recovered-task dialog formatting fix — 2026-12-24
 
 - Corrected the read-only recovery detail dialog to use a real paragraph break rather than displaying escaped newline characters.
+
+## 28. Read-only recovered-task Home UI and validation handoff — 2026-12-24
+
+- Implementation code SHA: `34d0557d35ae36b164537e9c5720b0f1ccfb4579` (recovered-task Home summary, read-only detail and paragraph formatting).
+- Added `TaskRecoveryPresentation` and four JVM tests. Home shows up to three unresolved `NEEDS_ATTENTION` entries, plus a remaining count. The detail dialog is explicitly read-only and asks for fresh intent in the conversation for any new action.
+- Localization follows `SettingsStore.isChinese()`, so “follow system” works. Unknown capability IDs use a generic label.
+- Exact-SHA fast Android CI #51563314420 is queued for the implementation SHA above. The preceding runs #51560400042 and #51563233864 were cancelled by same-ref concurrency when newer commits superseded them; neither is a source failure nor a successful validation. Do not report the current SHA as CI-green until #51563314420 completes.
+- The current latest `main` may advance with this documentation-only handoff update; CI is tied to the code SHA above. No API 35 emulator or physical-device validation has been run for this batch.
+- Next: poll #51563314420. If green, move to the next safe gap: define a user-confirmed resolution/acknowledgement for recovered attention items and then a fresh-task revalidation flow. Do not add a replay/resume path or stale grant restoration.

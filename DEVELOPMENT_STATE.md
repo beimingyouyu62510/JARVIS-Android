@@ -251,3 +251,11 @@
 ### Recovered-task dialog formatting fix — 2026-12-24
 
 - Corrected the read-only recovery detail dialog to use a real paragraph break rather than displaying escaped newline characters.
+
+## Recovered-task Home UI — 2026-12-24
+
+- Implementation code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579`: added a privacy-safe projection of recovered `NEEDS_ATTENTION` metadata and a compact Home card with read-only detail dialog.
+- Added `TaskRecoveryPresentationTest` cases for filtering, unknown capability labels, metadata-only presentation and empty states.
+- Localization uses resolved system locale. The dialog states that the prior action is unconfirmed and does not retry or execute anything.
+- Exact-SHA fast CI #51563314420 is queued for this code SHA. Earlier superseded runs #51560400042 and #51563233864 were cancelled by concurrency; they are not code-failure evidence. Do not call this SHA verified until the latest run finishes.
+- No emulator or OnePlus 9 Pro physical-device validation has been run for this batch.
