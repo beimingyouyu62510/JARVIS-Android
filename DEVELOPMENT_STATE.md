@@ -84,7 +84,7 @@ Confirmed flow-ordering discrepancy — corrected and validated on the current c
 - API 35 instrumentation coverage verifies preflight does not dispatch and a mismatched package identity is rejected without dispatch. Exact-SHA Android CI #369 and Instrumentation #53 both passed for candidate `a459a61d1587cb1608e0c5775e454625265057a6`.
 
 Open audit questions:
-- Clarify capability-risk semantics for low-risk navigation such as `app.launch`; the current registry labels it `READ_ONLY`. Do not change policy behavior until the intended meaning and confirmation contract are reconciled.
+- Clarify capability-risk semantics for low-impact navigation such as `app.launch`. `ExecutionPolicy` treats `READ_ONLY` as immediately executable once capability/permission are available and confidence is at least 85; `app.launch` still dispatches an external Android Intent, although it does not perform an in-app transaction. The current behavior may be appropriate for an explicitly requested, uniquely resolved app launch, but the `READ_ONLY` label is semantically imprecise. Candidate future taxonomy: distinguish `LOW_IMPACT_NAVIGATION` from genuinely read-only observation while preserving exact target resolution, explicit AI-plan review, authorization, and no in-app completion claims. This is a design review item, not a policy change; do not implement until the confirmation contract is agreed.
 - Complete call/dependency review across task lifecycle, persistence/recovery, verification and Android adapters before proposing any wider refactor.
 - Determine whether route revalidation at multiple boundaries is intentional defense-in-depth or unnecessary duplicated orchestration; preserve the security checks unless evidence supports a safe simplification.
 
