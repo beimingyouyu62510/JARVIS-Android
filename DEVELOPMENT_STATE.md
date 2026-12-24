@@ -1,3 +1,11 @@
+## Consent revocation hardening — 2026-12-24
+
+- Static review found that the observer re-checked Android Usage Access before each query, but the in-app opt-in was checked only before starting the observer thread.
+- The observer now receives a live consent predicate that re-checks both the in-app opt-in setting and Android Usage Access before every query. Turning the feature off during its bounded observation stops the next query; it does not affect the already-dispatched app launch.
+- Added API 35 instrumentation coverage proving that consent revocation after one poll prevents subsequent UsageEvents queries.
+- This is a narrow privacy-boundary fix. It does not broaden permissions, retain usage events, or change verification semantics.
+- Code and documentation changes are committed together; exact-SHA fast CI and API 35 instrumentation status must be recorded from their actual runs.
+
 ## Foreground verification CI checkpoint (2026-12-24)
 
 - Exact code SHA `71abfb5d9c87d9a62d93a421d441e876f10ef346` passed Android CI Run #321 (`51615691135`). Shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build, and both artifact uploads succeeded.
@@ -10,7 +18,7 @@
 - API 35+ uses UsageEventsQuery.Builder with both setPackageNames(exactTargetPackage) and setEventTypes(ACTIVITY_RESUMED). No other app's event records are returned by the filtered query.
 - On Android 8–14 (API 26–34), the optional verification feature reports unsupported and does not query UsageStats events. Normal app launching remains available.
 - This supersedes the earlier draft's API 26–28 MOVE_TO_FOREGROUND fallback. The permission remains explicit opt-in, disabled by default, and revocable.
-- Current code SHA: 71abfb5d9c87d9a62d93a421d441e876f10ef346. Exact-SHA fast CI Run #321 is pending; API 35 Instrumentation for this implementation is pending a manual run. No physical-device verification claim.
+- Current code SHA: 71abfb5d9c87d9a62d93a421d441e876f10ef346. Exact-SHA fast CI Run #321 passed; API 35 Instrumentation for this implementation is pending a manual run. No physical-device verification claim.
 ## Accepted app foreground observation — implementation checkpoint (2026-12-24)
 
 - User approved ADR-0019; status is now Accepted.

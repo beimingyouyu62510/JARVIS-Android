@@ -12,7 +12,7 @@ Task snapshots are connected to the live task lifecycle and process startup. The
 
 - Disabled by default. The user must opt in inside JARVIS and separately grant Android Usage Access in system settings.
 - Supported only on Android 15 (API 35) and later. Android 15's `UsageEventsQuery` supports system-side filtering by the exact target package and `ACTIVITY_RESUMED` event type. Older Android versions are deliberately not queried, because their Usage Events API cannot apply the same package filter.
-- The observer runs only after an explicit `app.launch` dispatch, queries a bounded interval, checks special access before every query, and binds the result to the exact package and dispatch timestamp.
+- The observer runs only after an explicit `app.launch` dispatch, queries a bounded interval, checks both the in-app opt-in and special access before every query, and binds the result to the exact package and dispatch timestamp.
 - Only the narrow statement “target app foreground observed” may be verified. It does not prove the intended screen loaded or that an in-app action (purchase, booking, message, ride, etc.) completed.
 - Missing events, timeout, locked/unavailable event data, permission denial/revocation, or an unsupported Android version leave the task unresolved. App launching itself remains available.
 - Usage events are not persisted, logged, uploaded, aggregated into analytics, or reused as memory. The observer retains only the matching event timestamp in memory long enough to close the current task.

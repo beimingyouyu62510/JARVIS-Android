@@ -21,7 +21,7 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 
 1. Usage Access is never requested at startup. Settings explains the special access and its limited purpose before opening Android's Usage Access settings.
 2. The feature is active only after the user enables it in JARVIS and grants Android Usage Access. Either can be revoked independently.
-3. The app checks Usage Access immediately before every event query. Revocation degrades to NEEDS_ATTENTION; launching apps remains available.
+3. Immediately before every event query, the observer re-checks both the in-app opt-in and Android Usage Access. Disabling consent in JARVIS or revoking special access stops subsequent queries and degrades to NEEDS_ATTENTION; launching apps remains available.
 4. Query only the short bounded interval associated with the current explicit launch request. API 35+ filters at the system query layer to the exact package and ACTIVITY_RESUMED event. No event history is persisted, logged, uploaded, aggregated, or reused.
 5. No background polling beyond the bounded one-shot observation, no always-on observer, no Accessibility service, no QUERY_ALL_PACKAGES, and no Root access is used.
 

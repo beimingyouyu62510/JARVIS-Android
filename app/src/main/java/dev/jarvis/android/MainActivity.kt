@@ -770,7 +770,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         ) {
             Thread({
                 val observation = try {
-                    AppForegroundObserver(applicationContext).awaitForeground(
+                    AppForegroundObserver(
+                        applicationContext,
+                        accessGranted = {
+                            SettingsStore.appForegroundVerificationEnabled &&
+                                AppForegroundObserver.hasUsageAccess(applicationContext)
+                        }
+                    ).awaitForeground(
                         result.packageName, result.dispatchStartedAtMillis
                     )
                 } catch (_: Exception) {

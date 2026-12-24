@@ -37,6 +37,40 @@ class AppForegroundObserverInstrumentedTest {
     }
 
     @Test
+    fun revokedInAppConsentStopsFurtherUsageQueries() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                var now = 2_000L
+                var accessChecks = 0
+                var queryCount = 0
+                val observer = AppForegroundObserver(
+                    context = activity,
+                    nowMillis = { now },
+                    sleep = { now += it },
+                    queryEvents = { _, _, _ -> queryCount++; null },
+                    accessGranted = { ++accessChecks == 1 }
+                )
+                val result = observer.awaitForeground(
+                    expectedPackage = "com.example.target",
+                    dispatchStartedAtMillis = 1_000L,
+                    timeoutMillis = 600L,
+                    pollIntervalMillis = 100L
+                )
+                assertTrue(result is AppForegroundObservation.Unavailable)
+                assertEquals(
+                    AppForegroundObservation.Reason.ACCESS_NOT_GRANTED,
+                    (result as AppForegroundObservation.Unavailable).reason
+                )
+                assertEquals(1, queryCount)
+                assertEquals(2, accessChecks)
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
     fun unavailableEventStreamNeverProducesPositiveObservation() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
