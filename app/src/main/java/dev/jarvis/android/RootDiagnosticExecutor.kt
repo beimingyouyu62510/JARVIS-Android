@@ -111,23 +111,14 @@ internal object RootCommandExecutor {
 
         fun output(): String = capture.output()
         fun stopProcess(running: Process) {
-            try {
-                running.destroy()
-                if (!running.waitFor(1, TimeUnit.SECONDS)) {
-                    running.destroyForcibly()
-                    running.waitFor(1, TimeUnit.SECONDS)
-                }
-            } catch (_: InterruptedException) {
-                try { running.destroyForcibly() } catch (_: Exception) { }
-                Thread.currentThread().interrupt()
-            } catch (_: Exception) {
-                try { running.destroyForcibly() } catch (_: Exception) { }
+            if (!RootProcessLifecycle.terminate(running)) {
+                AppLogger.warn("root_process_cleanup_incomplete", "Direct Root process did not exit within cleanup bounds")
             }
         }
         fun closeReader(running: Process) {
-            try { running.inputStream.close() } catch (_: Exception) { }
-            reader?.let {
-                try { it.join(500) } catch (e: InterruptedException) { Thread.currentThread().interrupt() }
+            if (!RootProcessLifecycle.closeOutputReader(running, reader)) {
+                AppLogger.warn("root_output_reader_cleanup_incomplete", "Root output reader did not exit within cleanup bounds")
+                capture.markIncomplete()
             }
         }
 
