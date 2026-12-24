@@ -1,11 +1,11 @@
 ## Latest verified checkpoint — 2026-12-25
 
-- Live `main` HEAD: `eea295c51c60c65487631e771c27ae2793f5708c`.
-- Exact-SHA Android CI #333 (run `51627376936`) completed successfully. The single `validate` job passed, including shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build and artifact uploads.
-- The batch binds each Accessibility action ticket to the code-owned workflow's registered expected postcondition. A successful claim carries the original ticket; its authorized claim creates at most one receipt, with task/step/attempt, workflow, exact package/version, operation, dispatch timestamp/outcome and expected postcondition copied from that ticket. The verifier consumes the receipt-bound expected postcondition; callers no longer supply an independent expected-state spec.
-- Regression coverage includes exact operation-to-postcondition binding, one receipt per claim, invalid timestamp handling, one-shot observation, stale/cross-attempt evidence, dispatch failure/unknown outcomes and unresolved mismatches.
-- ADR-0020 remains **Proposed**. The production workflow catalog is still empty; there is no AccessibilityService, manifest service/permission, UI inspection, concrete app workflow or user-facing automation.
-- Full API 35 instrumentation for this Accessibility batch and the recent foreground-observation changes remains a manual gate. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains a separate physical-device gate.
+- Latest code SHA: `eea295c51c60c65487631e771c27ae2793f5708c`; documentation checkpoint parent before this correction: `a68cead853c054d3e43d3302ddc7cf38fcbee05a`.
+- Exact-SHA Android CI #333 (run `51627376936`) passed. Its single `validate` job completed successfully, including shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build and artifact uploads.
+- Accessibility action tickets now carry the expected postcondition resolved from the immutable code-owned workflow definition for that exact operation. An authorized claim retains the original ticket and can create at most one receipt; the receipt copies task/step/attempt identity, workflow, exact package/version, operation, dispatch timestamp/outcome and expected postcondition. The verifier consumes the receipt-bound expectation rather than a caller-provided expected-state spec.
+- Regression tests cover operation-to-postcondition binding, one receipt per claim, invalid timestamps, one-shot observation, stale/cross-attempt evidence, dispatch failure/unknown outcomes and unresolved mismatches.
+- ADR-0020 remains **Proposed**. The production workflow catalog is empty; there is no AccessibilityService, manifest service/permission, UI inspection, concrete app workflow or user-facing automation.
+- Full API 35 instrumentation for this Accessibility batch and recent foreground-observation changes remains a manual gate. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains a separate physical-device gate.
 
 ## Latest code checkpoint — 2026-12-24
 
