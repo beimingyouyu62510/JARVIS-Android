@@ -4,7 +4,7 @@ Updated: 2026-12-25
 
 ## Current code and validation boundary
 
-- **Main:** documentation-only checkpoint `e1d784d52c7caf28a8236df6f755e5b2d89c9d98`; the new app-launch consent code is not merged.
+- **Main:** documentation-only checkpoint `004b253cd7ac21044f246c476865799fa0506da5`; the new app-launch consent code is not merged.
 - **Active product branch:** `work/ai-transcript-process-recovery`, candidate SHA `869754a2b418c14a7162620a433c2c531d94aa4b`.
 - **Branch baseline:** `b7ced66d1f721c32a0b80ae1a0247caddcbce6be`.
 - **Validation:** candidate has not been built; no tests or CI have run for this SHA. Do not describe it as build-verified. OnePlus 9 Pro / crDroid Android 17 validation is also pending.
