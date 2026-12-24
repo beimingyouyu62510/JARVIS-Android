@@ -51,6 +51,11 @@ object SettingsStore {
         get() = ready() && prefs.getBoolean("app_foreground_verification_setup_pending", false)
         set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_setup_pending", value).apply() }
 
+    /** True only when an app-launch command is waiting across the system-settings visit. */
+    var appForegroundVerificationLaunchPending: Boolean
+        get() = ready() && prefs.getBoolean("app_foreground_verification_launch_pending", false)
+        set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_launch_pending", value).apply() }
+
     /** True after the user has made an explicit first-use choice about foreground verification. */
     var appForegroundVerificationConsentPromptShown: Boolean
         get() = ready() && prefs.getBoolean("app_foreground_verification_consent_prompt_shown", false)

@@ -810,11 +810,14 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 } else {
                     pendingForegroundSetupCommand = command
                     SettingsStore.appForegroundVerificationSetupPending = true
+                    SettingsStore.appForegroundVerificationLaunchPending = true
                     try {
                         startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                     } catch (_: Exception) {
                         pendingForegroundSetupCommand = null
                         SettingsStore.appForegroundVerificationSetupPending = false
+                        SettingsStore.appForegroundVerificationLaunchPending = false
+                        SettingsStore.appForegroundVerificationConsentPromptShown = false
                         addChatMessage(false, SettingsStore.text(
                             "无法打开 Android 的 Usage Access 设置。本次没有启动应用；你可以稍后在 JARVIS 设置中启用验证，或重新发出打开应用的指令。",
                             "Android's Usage Access settings could not be opened. The app was not launched. You can enable verification later in JARVIS settings or repeat your app-launch request."
@@ -852,9 +855,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         platformAdapter.openSettings()
                     }
                 is CapabilityExecutionTarget.LaunchInstalledApp -> {
-                    if (AppForegroundObserver.isSupported() &&
-                        !SettingsStore.appForegroundVerificationConsentPromptShown &&
-                        !SettingsStore.appForegroundVerificationEnabled
+                    if (AppForegroundVerificationPolicy.shouldPromptFirstUse(
+                            AppForegroundObserver.isSupported(),
+                            SettingsStore.appForegroundVerificationEnabled,
+                            SettingsStore.appForegroundVerificationConsentPromptShown
+                        )
                     ) {
                         showFirstUseForegroundVerificationPrompt(command)
                     } else {
@@ -1175,6 +1180,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             SettingsStore.language="system"; SettingsStore.theme="dark"; SettingsStore.accent="cyan"; SettingsStore.fontScale=115
             SettingsStore.confirmRootActions=true; SettingsStore.memoryMode="local_first"; SettingsStore.logLevel="ALL"; currentLogFilter="ALL"
             SettingsStore.appForegroundVerificationEnabled=false; SettingsStore.appForegroundVerificationSetupPending=false
+            SettingsStore.appForegroundVerificationLaunchPending=false
             SettingsStore.appForegroundVerificationConsentPromptShown=false
             applyTheme(); showSettings(); AppLogger.info("settings_reset","Settings restored to defaults")
         })
@@ -1587,8 +1593,14 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         runtime.dispatchPendingCompletions()
         if (SettingsStore.appForegroundVerificationSetupPending) {
             SettingsStore.appForegroundVerificationSetupPending = false
-            val granted = AppForegroundObserver.isSupported() &&
+            val launchWasPending = SettingsStore.appForegroundVerificationLaunchPending
+            SettingsStore.appForegroundVerificationLaunchPending = false
+            val pendingCommand = pendingForegroundSetupCommand
+            pendingForegroundSetupCommand = null
+            val granted = AppForegroundVerificationPolicy.canEnable(
+                AppForegroundObserver.isSupported(),
                 AppForegroundObserver.hasUsageAccess(applicationContext)
+            )
             if (granted) {
                 SettingsStore.appForegroundVerificationEnabled = true
                 SettingsStore.appForegroundVerificationConsentPromptShown = true
@@ -1604,8 +1616,15 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     else "App foreground verification requires Android 15 (API 35) or later; the feature remains disabled."
                 ))
             }
-            val pendingCommand = pendingForegroundSetupCommand
-            pendingForegroundSetupCommand = null
+            if (AppForegroundVerificationPolicy.shouldReportInterruptedLaunch(
+                    launchWasPending, pendingCommand != null
+                )
+            ) {
+                addChatMessage(false, SettingsStore.text(
+                    "刚才的打开应用请求没有继续执行（应用界面在系统设置期间被重建或进程结束）。权限状态已更新；请重新发出打开应用指令。JARVIS 不会自动重放旧请求。",
+                    "The previous app-launch request was not resumed because the app Activity or process was recreated while system settings were open. Permission status has been updated; issue the app-launch request again. JARVIS will not replay the old request automatically."
+                ))
+            }
             if (pendingCommand != null) {
                 if (granted) {
                     AlertDialog.Builder(this)
