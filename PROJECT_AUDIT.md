@@ -430,3 +430,13 @@ The earlier finding that verification evidence lacked task/step/capability/attem
 #### Process ownership and durable lifecycle implementation update (2026-12-24)
 
 The P1 process-runtime and live snapshot integration is now implemented in source: `JarvisApplication` owns a process-scoped `TaskRuntime`; task/authorization/verification coordination and the diagnostic worker are no longer recreated per Activity. `TaskLifecycleCoordinator` commits the snapshot transition before publishing it to the in-memory orchestrator, including a RUNNING write-ahead marker before any platform side effect. Repository write failure prevents the task from entering RUNNING. Startup recovery classifies potentially dispatched work as NEEDS_ATTENTION and never replays it. JVM regression tests cover these contracts. Remaining validation: Android instrumentation for Activity recreation and actual AtomicFile behavior, plus target-device Root/background execution checks. This does not claim work survives OS process death; only its safe metadata recovery does.
+
+
+#### Activity completion ownership remediation (2026-12-24)
+
+- [x] Root diagnostic execution has been extracted from MainActivity into a process-owned `DiagnosticTaskRunner`; the worker closure no longer captures the Activity.
+- [x] Completion is delivered through an acknowledgement-based process mailbox. Pending events survive Activity replacement, listeners are weakly referenced, and only a resumed Activity acknowledges a result after UI handling.
+- [x] Busy state remains asserted until the result is acknowledged, avoiding overlapping work while a completion waits for presentation.
+- [x] JVM tests cover mailbox retention, Activity listener replacement and acknowledgement/no-redelivery.
+- [ ] Android instrumentation for actual Activity recreation/background transitions and real AtomicFile behavior remains pending.
+- Current exact checkpoint `5d0f2987d3057ca31c32f37de5ce7283f631ba49`; Android CI #51480272422 completed successfully. No physical-device validation is claimed.

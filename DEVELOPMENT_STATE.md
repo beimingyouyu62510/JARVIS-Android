@@ -151,3 +151,14 @@ This milestone is implementation + JVM/CI evidence only. Actual Android Activity
 - Remaining P1: worker completion closures still originate in MainActivity and can retain/reference an obsolete Activity after recreation. Introduce a process-owned completion event channel and have the currently resumed Activity observe/consume results.
 - Remaining platform validation: real Android AtomicFile behavior, Activity recreation/background execution, and OnePlus 9 Pro / Android 17 / KernelSU Next. No physical-device validation is claimed.
 - CI #236 verifies configured lint, JVM tests, Debug APK build and KernelSU module packaging only.
+
+
+## Activity-safe diagnostic completion delivery (2026-12-24)
+
+The process-owned worker no longer performs UI callbacks through a MainActivity-capturing closure. Root diagnostic execution moved into `DiagnosticTaskRunner`, which receives the process runtime and immutable task inputs. It publishes a compact `DiagnosticCompletion` to `DiagnosticCompletionMailbox`.
+
+The mailbox keeps unacknowledged completions across Activity replacement, stores listeners as weak references, and supports explicit acknowledgement after the resumed Activity has handled the result on the UI thread. The process busy flag remains set until that acknowledgement, preventing a second diagnostic from starting while the previous result is still waiting for presentation. MainActivity registers/unregisters with its lifecycle and replays pending events on resume.
+
+Added JVM coverage for pending delivery to a replacement Activity, acknowledgement/no-redelivery, and pending event retention. Initial implementation commit `743c2f4d13f5f4c16ee9e07981fa3dcf9f3c02f9` exposed a Kotlin public/internal visibility error; follow-up `57d0b7b04f85b98893cd8d58fb716a840ce0bbec` fixed it, and `5d0f2987d3057ca31c32f37de5ce7283f631ba49` completed the busy-until-ack behavior. Exact-SHA CI #51480272422 passed for current HEAD.
+
+Remaining: actual Activity recreation/background execution instrumentation and Android AtomicFile tests, then OnePlus 9 Pro / Android 17 / KernelSU Next manual validation. CI is not device validation.

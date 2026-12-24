@@ -7,12 +7,13 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
-- Verified HEAD: `0e26b641ea48d47c1cca49428c8e52515497ec37`
-- Commit: `Use explicit nullable task-state checks`
-- Android CI: [run #236](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51479464723) — completed successfully for this exact SHA.
-- Previous execution-failure lifecycle fix: [run #235](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51479234795) — completed successfully for `6c5b466fa1a260d03de9d74764ae83ba46420923`.
-- Process-runtime and snapshot integration: [run #233](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51478815223) — completed successfully for `063438a7f407ec167dfd6f73a2455b6e8c1a67cc`.
-- Earlier intermediate CI failures #230 and #232 are historical failures on superseded commits; they are not failures of current HEAD.
+- Verified HEAD: `5d0f2987d3057ca31c32f37de5ce7283f631ba49`
+- Commit: `Keep task busy until completion is acknowledged`
+- Android CI: [run #51480272422](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51480272422) — completed successfully for this exact SHA.
+- The preceding completion API visibility fix [run #51480235715](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51480235715) also completed successfully.
+- The first event-mailbox implementation commit `743c2f4d13f5f4c16ee9e07981fa3dcf9f3c02f9` had a Kotlin visibility compile failure; the public API visibility correction is in the passing follow-up commits. Treat the failure as historical, not current HEAD.
+- Previous lifecycle fix: [CI #235](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51479234795) passed for `6c5b466fa1a260d03de9d74764ae83ba46420923`.
+- Process-runtime and snapshot integration: [CI #233](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51478815223) passed for `063438a7f407ec167dfd6f73a2455b6e8c1a67cc`.
 - CI verifies configured lint, JVM tests, Debug APK build and KernelSU module packaging. It does **not** establish physical-device, ROM, Root-manager, battery, thermal, AtomicFile rollback or process-death validation.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
@@ -176,3 +177,13 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Follow-up lifecycle fix: execution failures are legal from RUNNING and VERIFYING in both coordinator and orchestrator; MainActivity records failures from either state. Regression tests cover non-persisted and persisted lifecycle paths.
 - Immediate next task: remove Activity capture from process-owned worker completion paths using a process-level event/result channel; then add actual AtomicFile/instrumentation coverage.
 - Current device status: OnePlus 9 Pro / crDroid / Android 17 / KernelSU Next validation remains pending. Do not install an unverified module or describe CI as device validation.
+
+
+## 12. Latest continuation record — 2026-12-24 (Activity-safe completion)
+
+- Current HEAD `5d0f2987d3057ca31c32f37de5ce7283f631ba49`; exact-SHA Android CI #51480272422 completed successfully.
+- Added `DiagnosticTaskRunner` to remove Activity ownership from the process worker's execution closure.
+- Added `DiagnosticCompletionMailbox`: pending completions survive Activity replacement, listeners are weak references, UI delivery is acknowledged, and busy remains asserted until the resumed Activity acknowledges the result.
+- Added JVM tests for delivery after Activity replacement, acknowledgement, no redelivery after acknowledgement and pending completion retention.
+- Initial compile failure on `743c2f4` was a public/internal Kotlin API visibility mismatch; corrected in `57d0b7b`. The exact current HEAD CI passes.
+- Next: add platform-level AtomicFile/Activity recreation tests and test the new event flow on OnePlus 9 Pro / Android 17. No physical-device validation is claimed.
