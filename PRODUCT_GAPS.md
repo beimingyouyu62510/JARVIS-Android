@@ -1,3 +1,19 @@
+## Latest continuation — AI planner lifecycle hardening (2026-12-24)
+
+- Live main HEAD before this documentation checkpoint: `2f156313a1743dab7e426e9125ad6ddafd8f5d4d`.
+- Exact-SHA Android fast CI #315 (run `51613458023`) completed successfully. All 21 job steps passed, including Shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build and APK/module artifact uploads.
+- Code change in `AiPlanningCoordinator`: a fatal planner `Error` is still rethrown, but the single-flight gate is released in `finally`; regression test `fatalPlannerErrorIsRethrownButDoesNotStrandSingleFlightGate` passed in JVM CI.
+- Prior exact-SHA API 35 AOSP ATD instrumentation #32 (run `51612658744`) passed 23 tests with zero failures/errors/skips on the preceding coordinator implementation. The latest patch changes only the coordinator fatal-error cleanup/JVM regression path; no claim is made that #32 executed the latest SHA.
+- OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains pending.
+
+## Current product-facing execution checkpoint
+
+- Android Settings and exact-name app launch are dispatch-only capabilities. UI copy correctly distinguishes “request accepted/launched requested” from task completion; the verifier leaves these outcomes unresolved rather than marking them successful.
+- Platform review found no justified permission-free signal that proves the destination app's semantic task completed. Activity lifecycle callbacks are not destination evidence; Usage Access only indicates package foreground/usage; broad Accessibility is not enabled by default.
+- Next: inspect the live UI/task lifecycle and design a minimal, explicit user acknowledgement path for dispatch-only actions. User acknowledgement must remain separate from trusted verification, must not authorize retry, and must never mutate the immutable execution outcome. No new ambient permission is justified for this step.
+
+---
+
 # Product gap analysis and capability roadmap
 
 This document compares JARVIS with mature Android automation and voice-assistant patterns. It is a design reference, not a claim that these capabilities are implemented.
