@@ -57,6 +57,51 @@ jobs:
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
+
+      - name: Configure persistent signing keys
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.JARVIS_DEBUG_KEYSTORE_BASE64 }}
+          DEBUG_STORE_PASSWORD: ${{ secrets.JARVIS_DEBUG_STORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.JARVIS_DEBUG_KEY_ALIAS }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.JARVIS_DEBUG_KEY_PASSWORD }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.JARVIS_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.JARVIS_RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.JARVIS_RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.JARVIS_RELEASE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          configure_key() {
+            local prefix="$1"
+            local base64_value="$2"
+            local store_password="$3"
+            local alias="$4"
+            local key_password="$5"
+            local path="$RUNNER_TEMP/jarvis-${prefix,,}.jks"
+            local present=0
+            for value in "$base64_value" "$store_password" "$alias" "$key_password"; do
+              if [[ -n "$value" ]]; then present=$((present + 1)); fi
+            done
+            if [[ "$present" -eq 0 ]]; then
+              if [[ "$prefix" == "DEBUG" ]]; then
+                echo "::warning::Persistent JARVIS Debug signing is not configured; this APK uses the runner's temporary debug key and is not guaranteed to upgrade an APK from another run."
+              fi
+              return 0
+            fi
+            if [[ "$present" -ne 4 ]]; then
+              echo "::error::Incomplete $prefix signing secrets. Configure all four JARVIS_${prefix}_* secrets."
+              exit 1
+            fi
+            printf '%s' "$base64_value" | base64 --decode > "$path"
+            chmod 600 "$path"
+            echo "JARVIS_${prefix}_KEYSTORE_PATH=$path" >> "$GITHUB_ENV"
+            echo "JARVIS_${prefix}_STORE_PASSWORD=$store_password" >> "$GITHUB_ENV"
+            echo "JARVIS_${prefix}_KEY_ALIAS=$alias" >> "$GITHUB_ENV"
+            echo "JARVIS_${prefix}_KEY_PASSWORD=$key_password" >> "$GITHUB_ENV"
+          }
+          configure_key DEBUG "$DEBUG_KEYSTORE_BASE64" "$DEBUG_STORE_PASSWORD" "$DEBUG_KEY_ALIAS" "$DEBUG_KEY_PASSWORD"
+          configure_key RELEASE "$RELEASE_KEYSTORE_BASE64" "$RELEASE_STORE_PASSWORD" "$RELEASE_KEY_ALIAS" "$RELEASE_KEY_PASSWORD"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:

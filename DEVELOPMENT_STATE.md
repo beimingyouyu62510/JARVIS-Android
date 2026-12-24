@@ -688,3 +688,10 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Repository name `JARVIS-Android`, namespace and application ID `dev.jarvis.android` remain stable technical identifiers. Display-name changes must not change package identity.
 - Brand/naming acceptance criteria: `docs/strategy/BRAND_IDENTITY.md`.
 - Stable CI Debug signing and separate protected Release signing remain an open release-infrastructure task; do not present ephemeral-runner Debug APKs as reliably upgradeable until a persistent signing key is configured.
+
+
+## APK signing continuity — 2026-12-25
+
+- Signing audit: Debug build currently has no explicit signing config; CI runs `assembleDebug` on a fresh hosted runner, so the default debug keystore is not persistent across runs.
+- Planned implementation: optional persistent CI Debug signing from `JARVIS_DEBUG_*` Actions secrets, separate Release signing from `JARVIS_RELEASE_*` secrets, and a hard guard against unsigned Release builds.
+- Until Debug secrets are configured, CI artifacts remain ephemeral-signed and are not guaranteed to update previous CI installs. See `docs/strategy/APP_SIGNING.md`.
