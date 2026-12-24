@@ -6,7 +6,7 @@
 
 - **Repository:** `beimingyouyu62510/JARVIS-Android`, branch `main`.
 - **Repository sync:** fetch live `main` before any change; the authoritative implementation and validation checkpoint is the top of `DEVELOPMENT_STATE.md`.
-- **Live main before this docs update:** `eef59b8a5e6555857f7cdf60f5b9458e795185f8`. Latest code-bearing candidate: `1162485ce12ea5c2da5de559bfec2c80aa31a10e` (async AI transcript-placeholder cleanup plus three JVM regression tests).
+- **Last code-bearing main baseline before the lifecycle documentation updates:** `eef59b8a5e6555857f7cdf60f5b9458e795185f8`. Latest code-bearing candidate: `1162485ce12ea5c2da5de559bfec2c80aa31a10e` (async AI transcript-placeholder cleanup plus three JVM regression tests).
 - **Validation:** the three new JVM tests have not yet been executed; no exact-SHA consolidated CI is recorded for `1162485`. Latest successful Android CI #349 tested older SHA `de878fb463d390939d77e1979674af91cb417609`. Do not call this candidate build-verified. OnePlus 9 Pro runtime checks remain separate and pending.
 - **Current phase:** the 10-round engineering-efficiency foundation is complete. No further process-improvement phase is planned unless a concrete delivery bottleneck justifies one.
 - **Product batch:** transcript-placeholder fix is committed but validation-pending. Preserve the existing consolidated-CI policy; run focused checks and exact-SHA CI when the coherent product batch is ready, or earlier if a real risk/blocker requires it.

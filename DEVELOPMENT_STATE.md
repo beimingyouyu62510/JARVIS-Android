@@ -1,6 +1,6 @@
 # Authoritative current checkpoint — 2026-12-25 (product delivery resumed)
 
-- **Live main HEAD before this documentation update:** `eef59b8a5e6555857f7cdf60f5b9458e795185f8`.
+- **Last code-bearing main baseline before the lifecycle documentation updates:** `eef59b8a5e6555857f7cdf60f5b9458e795185f8`.
 - **Latest code-bearing candidate:** `1162485ce12ea5c2da5de559bfec2c80aa31a10e` (asynchronous AI pending-placeholder cleanup plus three JVM regression tests); later main commits in this checkpoint are documentation-only.
 - **Validation boundary:** the three focused JVM tests remain unexecuted; no exact-SHA Android CI is recorded for `1162485`. Latest successful Android CI run #349 tested older SHA `de878fb463d390939d77e1979674af91cb417609`, not this candidate. OnePlus 9 Pro device validation remains separate and pending. Do not claim build/runtime verification.
 - **Engineering-efficiency foundation:** all 10 substantive rounds are complete. Do not expand process mechanisms without a concrete delivery bottleneck.
