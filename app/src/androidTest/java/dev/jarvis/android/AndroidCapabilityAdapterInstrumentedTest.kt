@@ -40,6 +40,31 @@ class AndroidCapabilityAdapterInstrumentedTest {
     }
 
     @Test
+    fun resolvingAnAppIsNonDispatchingAndLaunchRejectsChangedPackageIdentity() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                var dispatchCount = 0
+                val adapter = AndroidCapabilityAdapter(activity) { dispatchCount += 1 }
+                val installedAppLabel = activity.applicationInfo
+                    .loadLabel(activity.packageManager)
+                    .toString()
+
+                val resolution = adapter.resolveInstalledApp(installedAppLabel)
+                assertTrue(resolution is InstalledAppResolution.Resolved)
+                assertEquals(0, dispatchCount)
+
+                val changedTarget = InstalledAppTarget(installedAppLabel, "dev.jarvis.not.the.real.package")
+                val launch = adapter.launchResolvedApp(changedTarget)
+                assertTrue(launch === AndroidCapabilityResult.ResolvedTargetChanged)
+                assertEquals(0, dispatchCount)
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
     fun unknownInstalledAppDoesNotDispatchAnyIntent() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
