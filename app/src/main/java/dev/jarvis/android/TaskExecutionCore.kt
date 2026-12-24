@@ -1,7 +1,5 @@
 package dev.jarvis.android
 
-import java.util.concurrent.atomic.AtomicBoolean
-
 data class TaskExecutionIdentity(val taskId: String, val stepId: String, val capabilityId: String, val attemptId: String) {
  init { require(taskId.isNotBlank()); require(stepId.isNotBlank()); require(capabilityId.isNotBlank()); require(attemptId.isNotBlank()) }
 }
@@ -13,46 +11,6 @@ data class TaskExecutionIdentity(val taskId: String, val stepId: String, val cap
  * It is the policy boundary between an untrusted plan and future platform adapters.
  */
  
-/**
- * One-shot capability invocation ticket issued only after grant consumption and the
- * durable RUNNING transition. Adapters complete this ticket to produce bound evidence.
- */
-internal class AuthorizedExecutionHandle private constructor(
-    val identity: TaskExecutionIdentity,
-    val route: CapabilityRoute
-) {
-    private val completed = AtomicBoolean(false)
-    private val verified = AtomicBoolean(false)
-    @Volatile private var completionToken: Any? = null
-
-    internal fun completeRootDiagnostic(result: RootCommandResult): CapabilityExecutionEvidence? {
-        if (route !in setOf(CapabilityRoute.DEVICE_DIAGNOSTIC, CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC)) return null
-        if (!completed.compareAndSet(false, true)) return null
-        val token = Any()
-        completionToken = token
-        return CapabilityExecutionEvidence.RootDiagnostic(this, result, token)
-    }
-
-    internal fun completeAndroidIntent(result: AndroidCapabilityResult): CapabilityExecutionEvidence? {
-        if (route !in setOf(CapabilityRoute.ANDROID_SETTINGS_INTENT, CapabilityRoute.INSTALLED_APP_LAUNCHER)) return null
-        if (!completed.compareAndSet(false, true)) return null
-        val token = Any()
-        completionToken = token
-        return CapabilityExecutionEvidence.AndroidIntent(this, result, token)
-    }
-
-    internal fun owns(evidence: CapabilityExecutionEvidence): Boolean =
-        evidence.invocation === this &&
-            completed.get() &&
-            completionToken != null &&
-            evidence.completionToken === completionToken &&
-            verified.compareAndSet(false, true)
-
-    companion object {
-        internal fun issue(identity: TaskExecutionIdentity, route: CapabilityRoute) =
-            AuthorizedExecutionHandle(identity, route)
-    }
-}
 
 enum class TaskState {
     PROPOSED,
