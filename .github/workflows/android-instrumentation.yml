@@ -1,7 +1,19 @@
 name: Android Instrumentation
 
 on:
-  # Emulator tests are intentionally batch-triggered after a coherent development batch.
+  # Run emulator validation automatically for Android/code changes in PRs.
+  # Keep workflow_dispatch for deliberate manual reruns and batch checks.
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - 'app/**'
+      - 'build.gradle'
+      - 'build.gradle.kts'
+      - 'settings.gradle'
+      - 'settings.gradle.kts'
+      - 'gradle/**'
+      - '.github/workflows/android-instrumentation.yml'
   workflow_dispatch:
 
 concurrency:
