@@ -44,7 +44,7 @@ internal object ChatTranscriptMessages {
         messages.removeAll { (fromUser, text) ->
             !fromUser && (
                 text in pendingTexts ||
-                    (hadUnresolvedRequest && reviewPrefixes.any(text::startsWith))
+                    (hadUnresolvedRequest && reviewPrefixes.any { prefix -> text.startsWith(prefix) })
                 )
         }
         messages += false to interruptionText
