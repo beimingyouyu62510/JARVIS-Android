@@ -19,6 +19,8 @@ data class CapabilityDefinition(
     val argumentNames: Set<String> = emptySet(),
     val requiresRoot: Boolean = false,
     val timeoutMillis: Long = 14_000L,
+    /** Maximum captured Root output in UTF-16 chars; kept below the local snapshot cap. */
+    val maxOutputChars: Int = 14_000,
     val idempotent: Boolean = true
 )
 
@@ -82,7 +84,9 @@ object CapabilityRegistry {
             route = CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC,
             risk = CapabilityRisk.SENSITIVE_ACTION,
             requiresRoot = true,
-            timeoutMillis = 120_000L
+            timeoutMillis = 120_000L,
+            // 192 Ki chars leaves headroom below AppLogger's 256 Ki-char snapshot limit.
+            maxOutputChars = 192 * 1024
         )
     ).associateBy { it.id }
 

@@ -31,7 +31,7 @@ internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
             }
             check(!runtime.diagnosticCancellationRequested.get()) { "Task cancelled before Root dispatch" }
             rawResult = RootCommandExecutor.executeDiagnostic(
-                capability.id, capability.timeoutMillis,
+                capability.id, capability.timeoutMillis, capability.maxOutputChars,
                 onStarted = {
                     processStarted = true
                     val dispatched = runtime.taskCoordinator.recordDispatched(taskId)

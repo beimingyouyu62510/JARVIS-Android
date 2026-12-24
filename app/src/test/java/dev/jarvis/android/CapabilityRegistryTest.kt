@@ -54,5 +54,9 @@ class CapabilityRegistryTest {
         assertTrue(logcat.requiresRoot)
         assertEquals(CapabilityRisk.SENSITIVE_ACTION, logcat.risk)
         assertEquals(120_000L, logcat.timeoutMillis)
+        assertEquals(192 * 1024, logcat.maxOutputChars)
+        assertTrue(logcat.maxOutputChars > 14_000)
+        assertTrue(logcat.maxOutputChars < 256 * 1024)
+        assertEquals(14_000, CapabilityRegistry.find("root.status")!!.maxOutputChars)
     }
 }

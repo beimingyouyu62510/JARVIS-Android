@@ -18,11 +18,13 @@ Version 1 stores only task ID, one of `NOT_REVIEWED`, `REVIEWED_UNRESOLVED`, `US
 - The Home recovery card and full recovery-history view expose review state and user-feedback actions. Review-store failure displays unavailable and disables mutations; it does not reset corrupt bytes.
 - The repository is strict UTF-8, duplicate/unknown-reference rejecting and bounded to 100 records / 16 KiB. Writes are durable before in-memory publication, timestamps cannot move backwards, and capacity fails closed.
 
-## Cross-store retention invariant — open audit item
+## Cross-store retention invariant — implemented in code SHA a337bb2
 
-The current design relies on retained `NEEDS_ATTENTION` snapshots not being evicted. However, the task state machine also permits `NEEDS_ATTENTION -> CANCELLED` and `NEEDS_ATTENTION -> FAILED`, while review-store initialization derives known IDs only from snapshots still in `NEEDS_ATTENTION`. If a reviewed task becomes terminal, its review record remains in the secondary store but is no longer in the startup known-ID set; the review store can fail closed as containing an unknown reference.
-
-There is currently no user-facing action that performs this transition, so this is a latent contract gap rather than a demonstrated user-flow failure. Before adding cancel/dismiss actions for recovered tasks or changing snapshot retention, choose and test a coordinated policy: retain referenced execution history, archive/delete review metadata atomically with snapshot pruning, or ensure review records cannot outlive their authoritative task identity. Do not weaken unknown-reference validation or silently discard review history.
+- Review repository initializes before snapshot retention policy is used and exposes the complete set of persisted review task IDs once initialization succeeds.
+- Snapshot eviction protects every task ID referenced by review metadata, including terminal tasks. If the review store is unavailable/corrupt, the protection callback returns unknown and terminal snapshots are not evicted (fail closed).
+- Startup review validation now uses every retained snapshot task ID, not only `NEEDS_ATTENTION`; strict unknown-reference validation remains enabled.
+- Added JVM regression tests for terminal-reference retention and unavailable-review-store fail-closed behavior, plus API 35 runtime-restart coverage.
+- Exact-SHA fast CI for this change passed: run `51633143468`, commit `a337bb2bf62fbfbbcda362e48b58dd7e38f7d10e`. API 35 instrumentation and physical-device validation for this SHA remain pending.
 
 ## Verification and limitations
 
