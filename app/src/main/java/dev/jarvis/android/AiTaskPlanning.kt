@@ -29,9 +29,6 @@ internal data class ValidatedAiPlan internal constructor(
     fun displaySummary(): String = when (definition.id) {
         "android.settings.open" -> "Open Android Settings"
         "app.launch" -> "Open app: ${arguments["label"].orEmpty()}"
-        "device.report" -> "Read device report"
-        "root.status" -> "Check Root status"
-        "kernelsu.modules" -> "List KernelSU modules"
         else -> "Unsupported action"
     }
 }
@@ -46,14 +43,15 @@ internal sealed class AiPlanValidationResult {
         TOO_MANY_ARGUMENTS,
         INVALID_ARGUMENT,
         ARGUMENT_SCHEMA_REJECTED,
+        ROOT_CAPABILITY_NOT_ALLOWED,
         NON_READ_ONLY_CAPABILITY
     }
 }
 
 /**
- * Security boundary for model proposals. The allowlist is intentionally narrower than
- * CapabilityRegistry: sensitive log capture and future state-changing operations cannot
- * be selected by an AI response. Every accepted argument is revalidated by the registry.
+ * Security boundary for model proposals. The allowlist is intentionally limited to
+ * non-Root Android intents. Root requirements are checked independently of the
+ * allowlist so a future registry/allowlist edit cannot accidentally expose Root.
  */
 internal object AiPlanValidator {
     private const val MAX_ARGUMENTS = 4
@@ -61,10 +59,7 @@ internal object AiPlanValidator {
 
     private val allowedCapabilityIds = setOf(
         "android.settings.open",
-        "app.launch",
-        "device.report",
-        "root.status",
-        "kernelsu.modules"
+        "app.launch"
     )
 
     fun validate(proposal: AiCapabilityProposal): AiPlanValidationResult {
@@ -102,6 +97,11 @@ internal object AiPlanValidator {
         if (accepted !is CapabilityValidation.Accepted) {
             return AiPlanValidationResult.Rejected(
                 AiPlanValidationResult.Reason.ARGUMENT_SCHEMA_REJECTED
+            )
+        }
+        if (accepted.definition.requiresRoot) {
+            return AiPlanValidationResult.Rejected(
+                AiPlanValidationResult.Reason.ROOT_CAPABILITY_NOT_ALLOWED
             )
         }
         if (accepted.definition.risk != CapabilityRisk.READ_ONLY) {

@@ -7,26 +7,43 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class AiPlanValidatorTest {
-    @Test fun acceptsOnlyRegisteredReadOnlyAppLaunchProposal() {
+    @Test fun acceptsOnlyRegisteredNonRootReadOnlyAppLaunchProposal() {
         val result = AiPlanValidator.validate(
             AiCapabilityProposal("app.launch", mapOf("label" to "WeChat"))
         )
         assertTrue(result is AiPlanValidationResult.Accepted)
         val plan = (result as AiPlanValidationResult.Accepted).plan
         assertEquals("app.launch", plan.definition.id)
+        assertFalse(plan.definition.requiresRoot)
         assertEquals("WeChat", plan.arguments["label"])
         assertEquals("Open app: WeChat", plan.displaySummary())
     }
 
-    @Test fun rejectsUnknownAndSensitiveCapabilities() {
-        assertEquals(
-            AiPlanValidationResult.Reason.CAPABILITY_NOT_ALLOWED,
-            (AiPlanValidator.validate(AiCapabilityProposal("shell.exec", emptyMap()))
-                as AiPlanValidationResult.Rejected).reason
+    @Test fun rejectsUnknownSensitiveAndRootCapabilities() {
+        val rejectedIds = listOf(
+            "shell.exec",
+            "system.logcat.capture",
+            "device.report",
+            "root.status",
+            "kernelsu.modules"
         )
+        rejectedIds.forEach { id ->
+            assertEquals(
+                "Unexpected acceptance for $id",
+                AiPlanValidationResult.Reason.CAPABILITY_NOT_ALLOWED,
+                (AiPlanValidator.validate(AiCapabilityProposal(id, emptyMap()))
+                    as AiPlanValidationResult.Rejected).reason
+            )
+        }
+    }
+
+    @Test fun registryRootRequirementIsIndependentlyEnforced() {
+        val original = CapabilityRegistry.find("device.report")
+            ?: error("Expected registered Root capability")
+        assertTrue(original.requiresRoot)
         assertEquals(
             AiPlanValidationResult.Reason.CAPABILITY_NOT_ALLOWED,
-            (AiPlanValidator.validate(AiCapabilityProposal("system.logcat.capture", emptyMap()))
+            (AiPlanValidator.validate(AiCapabilityProposal(original.id, emptyMap()))
                 as AiPlanValidationResult.Rejected).reason
         )
     }
@@ -86,5 +103,6 @@ class AiPlanValidatorTest {
         val command = plan.toCommandAfterUserReview(true)
         assertFalse(command.definition.risk == CapabilityRisk.DESTRUCTIVE_ACTION)
         assertEquals(CapabilityRisk.READ_ONLY, command.definition.risk)
+        assertFalse(command.definition.requiresRoot)
     }
 }
