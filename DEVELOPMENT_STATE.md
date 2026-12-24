@@ -204,3 +204,12 @@
 - Cleanup now reports incomplete direct-process or reader cleanup through structured logs; a reader that remains alive marks output incomplete. This does not terminate or verify descendant processes.
 - Exact-SHA fast CI for code commit `1745039e556350597442e0a0f934668eb78fec12` is queued as run #51557942083 at the last check. Do not claim it passed until the full run completes.
 - No API 35 instrumentation or physical-device test has been run for this batch. Descendant process behavior remains a OnePlus 9 Pro / crDroid / KernelSU Next device-validation gap.
+
+
+## Latest continuation record — 2026-12-24 (Root invocation cancellation boundaries)
+
+- Code commit: `35e1acb6aa03bc5895716470db84a955931ca19b` (`Test Root invocation cancellation boundaries`).
+- Added JVM tests proving cancellation before process attachment still terminates the late-attached process; cancellation after attachment terminates the attached process; and cancellation after detachment does not touch the detached process.
+- The tests exercise both sides of the `attachProcess`/cancel ordering and the cleanup boundary without changing the already-correct atomic synchronization implementation.
+- Exact-SHA Android CI #51560400042 was pending at the time of this record. The parent SHA's run #51558021690 was still in progress; neither is a successful validation result.
+- No API 35 emulator run or physical-device test was performed for this batch. Direct-process cleanup remains bounded; descendant-process termination is not guaranteed.
