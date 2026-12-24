@@ -29,22 +29,17 @@ internal class TaskRuntime(context: Context) {
     val recoveryReviewRepository = RecoveryReviewRepository(
         AtomicFileRecoveryReviewStore(File(context.filesDir, "task-recovery/review.v1"))
     )
-    private val reviewInitialization: Result<Unit> = if (!snapshotStorageReady) {
-        Result.failure(IllegalStateException("Primary task history is unavailable"))
-    } else {
-        try {
-            recoveryReviewRepository.initialize(
-                TaskRecoveryPresentation.reviewableTaskIds(snapshotRepository.all())
-            )
-            Result.success(Unit)
-        } catch (failure: Exception) {
-            // Preserve corrupt review bytes and keep primary task history operational.
-            Result.failure(failure)
-        }
-    }
-    val recoveryReviewStorageReady: Boolean = reviewInitialization.isSuccess
-    val recoveryReviewStorageFailure: String? =
-        reviewInitialization.exceptionOrNull()?.javaClass?.simpleName
+    private val reviewInitialization = initializeRecoveryReviewSafely(
+        repository = recoveryReviewRepository,
+        knownTaskIds = if (snapshotStorageReady) {
+            TaskRecoveryPresentation.reviewableTaskIds(snapshotRepository.all())
+        } else {
+            emptySet()
+        },
+        primarySnapshotStorageReady = snapshotStorageReady
+    )
+    val recoveryReviewStorageReady: Boolean = reviewInitialization.ready
+    val recoveryReviewStorageFailure: String? = reviewInitialization.failureType
 
     val taskCoordinator = TaskLifecycleCoordinator(repository = snapshotRepository)
     val authorizationGate = AuthorizedCapabilityGate()
