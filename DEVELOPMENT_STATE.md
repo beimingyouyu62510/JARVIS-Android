@@ -1,6 +1,6 @@
 # Development state
 
-> **Checkpoint (2026-12-24):** latest code-bearing `main` checkpoint is `cb1bed81ebd860de39ab5cf94e207abc6a332261`. Exact-SHA Android CI #51493174323 and API 35 instrumentation #51493174426 both passed. The emulator completed six tests (0 failed, 0 skipped), including the new AtomicFile recovery-after-runtime-recreation test. Previous checkpoint `25315a647440f57d565957fd03d09ad02cb589ca` passed CI and five API 35 emulator tests. Fetch live `main` and exact-SHA runs before every new edit.
+> **Checkpoint (2026-12-24):** latest code-bearing checkpoint is `a5daa767ea3127c72f6dae5d942ac7e77ff1e076`. Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 both passed; all seven emulator tests passed (0 failed, 0 skipped). The latest test verifies actual TaskRuntime startup fails closed on corrupt AtomicFile history without overwriting it. Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
 
@@ -33,7 +33,7 @@
 - API 35 AOSP ATD instrumentation #51493174426 passed all six tests (0 failed, 0 skipped): AtomicFile round-trip, interrupted-write rollback, corruption preservation, fresh-repository recovery policy, Activity recreation runtime identity, and stopped/resumed Activity completion delivery.
 - Previous exact-SHA API 35 instrumentation #51492340894 passed five tests (0 failed, 0 skipped); its log confirms `/dev/kvm` with rw permissions and hardware acceleration enabled (`disable-linux-hw-accel: false`). Test execution completed in 47 seconds.
 - JVM tests cover lifecycle transitions, authorization/replay/expiry, evidence binding, snapshot invariants/codec/repository, insertion-order eviction, partial task creation failure, runtime closure persistence faults, Root output-reader failure handling and completion mailbox behavior.
-- Android instrumentation verifies actual Android `AtomicFile` round-trip, failed-write rollback, corruption preservation, Activity recreation identity and completion delivery while stopped. The fresh-repository recovery test passed on the exact-SHA API 35 emulator run.
+- Android instrumentation verifies actual Android `AtomicFile` round-trip, failed-write rollback, corruption preservation, fresh-repository recovery, Activity recreation identity, completion delivery while stopped, and TaskRuntime fail-closed startup on corrupt history. All seven tests passed on exact-SHA API 35 run #51493723906.
 - The current recovery test models a fresh process runtime using a new repository instance over the same app-private file. It is not a force-stop/OS process kill and relaunch test.
 - Physical OnePlus 9 Pro / crDroid / Android 17 / KernelSU Next testing remains pending. CI/emulator success is not physical-device evidence.
 
@@ -122,7 +122,7 @@
 ### Android AtomicFile recovery after runtime recreation
 
 - Added a device-side test that persists PROPOSED/VALIDATING and RUNNING snapshots, creates a new repository instance over the same AtomicFile, and checks conservative recovery (CANCELLED before dispatch; NEEDS_ATTENTION after possible dispatch).
-- Exact-SHA Android CI #51493174323 and API 35 instrumentation #51493174426 both passed; six emulator tests completed successfully (0 failed, 0 skipped).
+- Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 both passed; seven emulator tests completed successfully (0 failed, 0 skipped).
 - This is fresh-runtime reconstruction against Android durable storage, not a real OS process kill/relaunch test.
 
 
@@ -131,3 +131,11 @@
 - Exact-SHA Android CI #51493174323 passed.
 - Exact-SHA API 35 instrumentation #51493174426 passed all six tests (0 failed, 0 skipped); the emulator test task completed in 36 seconds.
 - The fresh-repository test verified conservative recovery from actual Android AtomicFile data. It does not simulate an OS process kill/relaunch.
+
+
+### Corrupt AtomicFile runtime-startup test
+
+- The Android instrumentation suite now constructs a real `TaskRuntime` over an isolated app-files directory containing corrupt task history.
+- It verifies `snapshotStorageReady=false`, the corrupt bytes are not overwritten, and the snapshot repository remains unavailable rather than appearing empty.
+- Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 passed; all seven emulator tests passed (0 failed, 0 skipped).
+- Android CI now uses build-relevant path filters and same-ref concurrency cancellation; documentation-only updates do not trigger full Android builds.

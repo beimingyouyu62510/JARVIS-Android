@@ -179,10 +179,10 @@ GitHub Actions 当前执行：
 - Shell 脚本语法检查。
 - KernelSU 模块元数据、ZIP 文件布局和 CRC 检查。
 - Android Lint、JVM 单元测试和 Debug APK 构建。
-- API 35 AOSP ATD 模拟器 Instrumentation 测试：验证 AtomicFile 快照写入/回滚/损坏保护，以及 Activity 重建后的进程级任务运行时和完成消息投递。
+- API 35 AOSP ATD 模拟器 Instrumentation 测试：验证 AtomicFile 快照写入/回滚/损坏保护、任务恢复策略、Activity 重建后的运行时与完成消息投递，以及损坏历史下 TaskRuntime 安全启动。
 - 模拟器优先启用 KVM 硬件加速；不可用时保留软件模拟回退。文档-only 变更不会触发重型模拟器任务。
 
-单元测试覆盖能力注册与参数校验、本地任务规划和分发、电池指标格式化、诊断输出格式化、任务状态机、任务持久化故障注入（包括部分任务创建失败）、安全淘汰未启动任务、Android Intent 任务关闭失败处理、Root 输出读取异常分类、授权票据绑定与重放防护等。
+单元测试覆盖能力注册与参数校验、本地任务规划和分发、电池指标格式化、诊断输出格式化、任务状态机、任务持久化故障注入（包括部分任务创建失败）、安全淘汰未启动任务、Android Intent 任务关闭失败处理、Root 输出读取异常分类、授权票据绑定与重放防护等。当前 API 35 模拟器 Instrumentation 为 7 项测试，最近一次代码检查点全部通过。
 
 **CI 通过只说明自动化检查通过。** 模拟器测试也不能替代真机 Root 授权、KernelSU 模块生命周期、系统设置跳转、应用启动、ROM 差异、Doze/息屏、发热和耗电验证。
 
@@ -405,10 +405,10 @@ GitHub Actions currently performs:
 - Shell script syntax checks.
 - KernelSU module metadata, ZIP layout, and CRC validation.
 - Android Lint, JVM unit tests, and Debug APK compilation.
-- API 35 AOSP ATD emulator instrumentation for AtomicFile snapshot write/rollback/corruption behavior and process-owned task runtime/completion delivery across Activity recreation.
+- API 35 AOSP ATD emulator instrumentation for AtomicFile write/rollback/corruption, conservative recovery, Activity recreation/completion delivery, and fail-closed TaskRuntime startup on corrupt history (seven tests passed on the latest validated code checkpoint).
 - KVM hardware acceleration is enabled when available, with software-emulation fallback. Documentation-only changes do not trigger the heavyweight emulator workflow.
 
-Unit tests cover capability registration and argument validation, local planning and dispatch, battery metric formatting, diagnostic output formatting, task state transitions, persistence fault injection (including partial task creation failure), safe eviction of unstarted tasks, Android Intent task-closure failure handling, Root output-reader failure classification, authorization binding, and replay/concurrency/expiry protection.
+Unit tests cover capability registration and argument validation, local planning and dispatch, battery metric formatting, diagnostic output formatting, task state transitions, persistence fault injection (including partial task creation failure), safe eviction of unstarted tasks, Android Intent task-closure failure handling, Root output-reader failure classification, authorization binding, and replay/concurrency/expiry protection. The current API 35 emulator instrumentation suite contains seven tests, all passing on the latest validated code checkpoint.
 
 **A green CI run means that automated checks passed.** Emulator tests do not replace on-device validation of Root authorization, the KernelSU module lifecycle, Settings navigation, app launching, ROM differences, Doze/screen-off behavior, thermal conditions, or battery consumption.
 

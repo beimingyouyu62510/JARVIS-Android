@@ -7,18 +7,19 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
-- Latest code-bearing checkpoint: `cb1bed81ebd860de39ab5cf94e207abc6a332261` (`Test AtomicFile recovery without replay after runtime recreation`).
-- Exact-SHA Android CI #51493174323 passed, including lint, JVM tests, Debug APK build and KernelSU module validation/artifacts.
-- Exact-SHA API 35 AOSP ATD instrumentation #51493174426 passed: six tests completed successfully (0 failed, 0 skipped). The new Android AtomicFile recovery test passed against a fresh repository/runtime instance over the same durable file.
-- Previous exact-SHA checkpoint `25315a647440f57d565957fd03d09ad02cb589ca` passed Android CI #51492340882 and API 35 instrumentation #51492340894. The emulator completed five tests (0 failed, 0 skipped) in 47 seconds.
-- The latest successful emulator log confirms `/dev/kvm` exists with rw permissions and the runner resolved `disable-linux-hw-accel: false`; hardware acceleration is available on that hosted runner. The API 35 AOSP ATD test task completed in 47 seconds.
-- Root output capture polls reader failures while the process runs. Ordinary IO failures terminate the child promptly and become typed `OutputReaderFailure`; fatal `Error` values are recorded by the reader thread and rethrown by the command thread after cleanup.
+- Latest code-bearing checkpoint: `a5daa767ea3127c72f6dae5d942ac7e77ff1e076` (`Test fail-closed runtime startup on corrupt task history`).
+- Exact-SHA Android CI #51493723893 passed, including Android Lint, JVM unit tests, Debug APK build, shell validation and KernelSU module validation/artifacts.
+- Exact-SHA API 35 AOSP ATD instrumentation #51493723906 passed all seven tests (0 failed, 0 skipped); `connectedDebugAndroidTest` completed in 36 seconds.
+- The seven Android tests cover AtomicFile round-trip, interrupted-write rollback, corruption preservation, fresh-repository recovery, Activity recreation identity, stopped/resumed completion delivery, and actual `TaskRuntime` startup with corrupt durable history.
+- The corrupt-history runtime test confirms `snapshotStorageReady=false`, original file bytes remain unchanged, and repository reads remain unavailable rather than substituting empty history.
+- Previous code checkpoint `cb1bed81ebd860de39ab5cf94e207abc6a332261` passed six API 35 tests; the new seventh test passed on the latest code checkpoint.
+- Hosted runner logs confirm `/dev/kvm` exists with rw permissions; the emulator workflow reports hardware acceleration enabled. This is emulator validation, not a physical-device or OS process-kill/relaunch result.
+- Android CI workflow commit `a00e0d73c83b14d43953d1e792d5ede73efc3f3b` adds build-relevant path filters and same-ref concurrency cancellation to avoid wasting CI on docs-only changes.
 - Android Intent lifecycle closure is isolated in `AndroidCapabilityTaskCompletionHandler`; persistence failures are contained and surfaced as warnings instead of escaping the UI thread. Three JVM tests cover dispatch/verification write failures and accepted-but-unobservable Intent outcomes.
-- Failed task creation after a durable `PROPOSED` write removes only the unstarted in-memory task. A durable `PROPOSED` record is safe to evict under capacity pressure because it has no dispatch evidence; active tasks remain non-evictable. Fault-injection tests cover the partial-creation boundary.
-- Durable snapshot capacity eviction now follows insertion order, matching the in-memory orchestrator's terminal-history eviction order; a timestamp-inversion regression test covers this contract.
-- README Chinese/English CI sections describe API 35 instrumentation, KVM setup/fallback and documentation-only path filtering.
-- Superseded runs #51491576201 and earlier were cancelled or failed before the corrected test fixture; do not count them as passing.
-- CI/emulator results do not establish OnePlus 9 Pro / Android 17 / KernelSU Next physical-device behavior, Root-manager compatibility, battery/thermal behavior or real OS process-death behavior.
+- Root output capture polls reader failures while the process runs. Ordinary IO failures terminate the child promptly and become typed `OutputReaderFailure`; fatal `Error` values are recorded by the reader thread and rethrown by the command thread after cleanup.
+- Failed task creation after a durable `PROPOSED` write removes only the unstarted in-memory task. A durable `PROPOSED` record is safe to evict under capacity pressure because it has no dispatch evidence; active tasks remain non-evictable.
+- Durable snapshot capacity eviction follows insertion order, matching the in-memory orchestrator's terminal-history eviction order; a timestamp-inversion regression test covers this contract.
+- Physical OnePlus 9 Pro / Android 17 / KernelSU Next validation, Root-manager compatibility, battery/thermal behavior and real OS process-death behavior remain pending.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
 **Mandatory freshness check:** Before any code edit, fetch `main` and confirm its HEAD. Fetch the workflow run associated with that exact SHA; never assume the checkpoint above is still current. If HEAD has moved, inspect the intervening commits and use the new state.
@@ -287,3 +288,12 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - The new AtomicFile test confirmed that a fresh repository instance reading the same app-private file recovers pre-dispatch work as CANCELLED and possibly dispatched RUNNING work as NEEDS_ATTENTION.
 - The hosted runner exposed `/dev/kvm` with rw permissions. This test run is a successful emulator validation, not an OS-level process kill/relaunch test and not a physical-device validation.
 - Next reliability gate: test process-death recovery through a controlled Android lifecycle harness if it can be made deterministic; otherwise preserve the current explicit limitation and prioritize adapter postcondition verification.
+
+
+## 24. Runtime startup fails closed on corrupt AtomicFile history — 2026-12-24
+
+- Added `taskRuntimeFailsClosedOnCorruptAtomicFileWithoutReplacingIt` to Android instrumentation.
+- The test creates an isolated app files directory containing corrupt task-history bytes, constructs the actual `TaskRuntime` over that context, and verifies startup records `snapshotStorageReady=false`, preserves the original bytes and leaves repository reads unavailable.
+- Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 passed. All seven emulator tests passed (0 failed, 0 skipped); the instrumentation task completed in 36 seconds.
+- This closes the tested Android startup fail-closed path. It does not prove OS process kill/relaunch, OEM storage behavior or target-device compatibility.
+- CI workflow efficiency update: `a00e0d73c83b14d43953d1e792d5ede73efc3f3b` adds build-relevant paths and concurrency cancellation to Android CI. Documentation-only commits no longer trigger the Android build.

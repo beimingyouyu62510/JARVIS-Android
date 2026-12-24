@@ -1,6 +1,6 @@
 # JARVIS Android — Project Audit
 
-> **Current status correction (2026-12-24):** Current code-bearing `main` checkpoint is `cb1bed81ebd860de39ab5cf94e207abc6a332261`. Exact-SHA Android CI #51493174323 passed. API 35 instrumentation #51493174426 passed all six tests (0 failed, 0 skipped), including a fresh-repository recovery test over Android AtomicFile. Previous code checkpoint `25315a647440f57d565957fd03d09ad02cb589ca` passed CI and five API 35 emulator tests (0 failed, 0 skipped); the log confirms KVM hardware acceleration was enabled. Physical-device, actual OS process-death and long-run Root validation remain separate and pending.
+> **Current status correction (2026-12-24):** Current code-bearing checkpoint is `a5daa767ea3127c72f6dae5d942ac7e77ff1e076`. Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 passed all seven tests (0 failed, 0 skipped), including fresh-repository recovery and actual TaskRuntime fail-closed startup on corrupt AtomicFile history. Previous code checkpoint `25315a647440f57d565957fd03d09ad02cb589ca` passed CI and five API 35 emulator tests (0 failed, 0 skipped); the log confirms KVM hardware acceleration was enabled. Physical-device, actual OS process-death and long-run Root validation remain separate and pending.
 
 > **Still open:** OnePlus 9 Pro / Android 17 / KernelSU Next validation; actual Root authorization and module behavior; process-death recovery under device lifecycle pressure; end-to-end verification of Android destinations; remaining P2 release hardening. Do not treat emulator success as device certification.
 
@@ -498,3 +498,10 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - Exact-SHA Android CI #51493174323 and API 35 instrumentation #51493174426 passed for code checkpoint `cb1bed81ebd860de39ab5cf94e207abc6a332261`.
 - All six emulator tests passed (0 failed, 0 skipped). The new test recreated the repository over the same Android AtomicFile and confirmed conservative recovery for pre-dispatch and possibly dispatched tasks.
 - This validates Android durable-file recovery across runtime-object recreation. It is not an OS-level process kill/relaunch test, nor a substitute for OnePlus 9 Pro validation.
+
+
+#### Corrupt-history runtime startup and CI efficiency — 2026-12-24
+
+- Added Android instrumentation for constructing `TaskRuntime` over corrupt AtomicFile history. It confirms storage readiness is false, original bytes remain intact and the repository does not expose an empty-history fallback.
+- Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 passed; seven tests completed successfully (0 failed, 0 skipped).
+- Android CI workflow now filters out documentation-only commits and cancels superseded same-ref builds. This reduces unnecessary runner usage without weakening app/source/build validation.
