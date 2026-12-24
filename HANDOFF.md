@@ -5,7 +5,7 @@
 ## Live continuation state — 2026-12-25
 
 - **Repository:** `beimingyouyu62510/JARVIS-Android`, branch `main`.
-- **Main HEAD at handoff:** `eb96ec42e9134cc6a049198d569822326565832d` (Round 7 handoff cleanup commit).
+- **Round 7 cleanup baseline:** `c11a7eb4e1a092922fdc23c8e99c3979d4c7e436`; subsequent commits in this documentation-only cleanup synchronize the handoff and verify the archived content.
 - **Latest code-bearing commit:** `1162485ce12ea5c2da5de559bfec2c80aa31a10e` (async AI transcript-placeholder cleanup plus three JVM regression tests).
 - **Validation:** the three new JVM tests have not yet been executed; no exact-SHA consolidated CI is recorded for `1162485`. Do not call this candidate build-verified. OnePlus 9 Pro runtime checks for IME, typography, scrolling and Root/KernelSU behavior remain separate and pending.
 - **Current phase:** engineering-efficiency foundation, **Round 7/10 complete; next is Round 8/10**. Count only substantive work, not short “continue” messages. Do not start product implementation or trigger a build merely to advance this phase.
