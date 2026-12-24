@@ -1,5 +1,27 @@
 # Authoritative current checkpoint — 2026-12-25
 
+# Latest continuation checkpoint — 2026-12-25
+
+- **Latest branch HEAD:** `98699627d3c144bb06808d707308f823610e0615` (workflow-only changes).
+- **Validated product code candidate:** `e4aa93b1877f4267e6ae44278535eb67b29b4b90`.
+- **Android CI #373** (run ID `51683213533`) passed for exact candidate `e4aa93b...`: shell validation, KernelSU metadata/ZIP layout, Android Lint, JVM unit tests, Debug build and APK/module artifact uploads all passed; release steps were skipped as expected for a PR.
+- **Android Instrumentation #57** (run ID `51683213517`) passed for the same exact candidate on API 35 AOSP ATD; test-report upload passed. Instrumentation #55 (run ID `51683137165`) also passed for source-equivalent `e8f55b7...`; `e4aa93b` changed workflow filtering only.
+- The first-use Usage Access cancellation path now provides explicit bilingual chat feedback that the operation was cancelled, the app was not launched and no Usage Access permission was changed.
+- CI change detection was refined: PR actions other than `synchronize` and manual dispatches force full validation; subsequent synchronize events inspect the latest commit. Workflow-only changes are excluded from expensive-job relevance.
+- Expensive-job concurrency now belongs to the `validate` and `instrumentation` jobs, not the workflow level, with `cancel-in-progress: false`. A documentation/workflow-only commit cannot occupy those groups or cancel a running/pending code validation.
+- **Workflow behavior verified:** Android CI #375 (run ID `51684289871`) and Instrumentation #59 (run ID `51684289921`) passed for exact workflow-only HEAD `98699627...`; both lightweight change detectors passed and the expensive jobs were skipped.
+- **Physical-device boundary:** OnePlus 9 Pro / crDroid Android 17 validation remains pending.
+- **End-to-end boundary:** the full chat UI → AI review → authorization → real Intent → UsageEvents → final feedback/process-recovery path remains unproven as one integrated journey.
+- **PR #1** remains open, Draft and unmerged. No merge is authorized or implied by green checks.
+
+## Immediate next actions
+
+1. Review the complete app-launch path and task lifecycle behavior on preflight rejection, cancellation, permission denial and inconclusive foreground observation.
+2. Add only stable Activity-level regression coverage; avoid brittle UI tests.
+3. Perform OnePlus 9 Pro device validation separately and record real evidence.
+4. Continue the first app-launch vertical slice; no broad refactor or new process framework.
+
+
 ## Current code and validation
 
 - **Validated product candidate:** `a459a61d1587cb1608e0c5775e454625265057a6`.

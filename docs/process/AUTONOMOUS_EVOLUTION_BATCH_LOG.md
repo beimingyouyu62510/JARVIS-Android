@@ -263,3 +263,16 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - PR #1 remains open, Draft and unmerged. No merge authorization is implied by green checks.
 - A small UX follow-up remains: explicitly acknowledge when the user cancels the first-use Usage Access prompt, making clear the app was not launched and no additional permission was enabled. Keep this separate from the completed identity-continuity fix.
 - No Root, Accessibility, permission scope, data retention, background sensing or autonomous execution authority was expanded.
+
+
+## App-launch consent UX and validation workflow consolidation — 2026-12-25
+
+- **User-facing correction:** the neutral “Cancel this operation” action in the first-use Usage Access prompt previously only dismissed the dialog. It now emits explicit Chinese/English chat feedback that the action was cancelled, the app was not launched and Usage Access permissions were not changed, then returns to the home view. It does not record a consent choice, launch the app or alter permissions.
+- Product code commit: `e8f55b7c951ccc8f9123e0d9d92f04868d2a44e0`; subsequent `e4aa93b1877f4267e6ae44278535eb67b29b4b90` corrected the workflow filter syntax without changing app source.
+- Android CI #373 (run ID `51683213533`) passed for exact candidate `e4aa93b...`. Android Instrumentation #57 (run ID `51683213517`) passed for the same SHA on API 35 AOSP ATD; report upload passed. Instrumentation #55 (run ID `51683137165`) also passed on source-equivalent `e8f55b7...`.
+- **Workflow prevention improvement:** expensive-job concurrency moved from workflow scope to the actual `validate` and `instrumentation` jobs; both use `cancel-in-progress: false`. Thus lightweight documentation/configuration-only runs do not enter the expensive concurrency groups or cancel pending/running code validation.
+- PR opened/reopened/ready-for-review events and manual dispatches force full validation. Subsequent PR synchronize events inspect the latest commit. Workflow files remain in PR path filters to run the lightweight detector, but are excluded from the expensive build/test relevance patterns.
+- Workflow-only behavior was verified on exact HEAD `98699627d3c144bb06808d707308f823610e0615`: Android CI #375 (run ID `51684289871`) and Instrumentation #59 (run ID `51684289921`) both succeeded; their lightweight change jobs passed and expensive jobs were skipped.
+- **Disposition:** workflow behavior verified; no further build is needed for this documentation checkpoint. This does not validate force-push histories where an earlier code commit is hidden behind a latest documentation-only commit; that edge remains a known limitation of latest-commit-only filtering.
+- **Still pending:** OnePlus 9 Pro / crDroid Android 17 device validation and the integrated chat UI → AI review → authorization → real launch → foreground evidence → final feedback/process-recovery journey.
+- PR #1 remains open, Draft and unmerged. Passing Actions is not merge authorization.
