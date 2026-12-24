@@ -489,32 +489,58 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
             )
         }
 
-        val finalTask = when (result) {
-            AndroidCapabilityResult.SettingsDispatched,
-            is AndroidCapabilityResult.AppLaunched -> {
-                taskCoordinator.recordDispatched(taskId)
-                // Android accepted the Intent, but the destination state is not observable yet.
-                val evidence = invocation.completeAndroidIntent(result)
-                if (evidence == null) {
-                    AppLogger.error("android_execution_evidence_rejected", "Android result did not match its authorized invocation", mapOf("task_id" to taskId))
-                    taskCoordinator.recordExecutionFailure(taskId)
-                } else {
-                    val verification = verificationCoordinator.verify(evidence)
-                    taskCoordinator.recordVerification(taskId, invocation.identity, verification)
+        var finalTask: ManagedTask? = null
+        var closureFailureNotice: String? = null
+        try {
+            finalTask = when (result) {
+                AndroidCapabilityResult.SettingsDispatched,
+                is AndroidCapabilityResult.AppLaunched -> {
+                    taskCoordinator.recordDispatched(taskId)
+                    // Android accepted the Intent, but the destination state is not observable yet.
+                    val evidence = invocation.completeAndroidIntent(result)
+                    if (evidence == null) {
+                        AppLogger.error("android_execution_evidence_rejected", "Android result did not match its authorized invocation", mapOf("task_id" to taskId))
+                        taskCoordinator.recordExecutionFailure(taskId)
+                    } else {
+                        val verification = verificationCoordinator.verify(evidence)
+                        taskCoordinator.recordVerification(taskId, invocation.identity, verification)
+                    }
                 }
+                else -> taskCoordinator.recordExecutionFailure(taskId)
             }
-            else -> taskCoordinator.recordExecutionFailure(taskId)
+        } catch (e: Exception) {
+            val fault = taskCoordinator.recordRuntimeClosureFailure(taskId, e)
+            closureFailureNotice = if (fault != null) {
+                SettingsStore.text(
+                    "操作可能已经发起，但任务最终状态未能保存（最后持久状态：${fault.lastDurableState}）。请检查设备和任务记录，不要直接重复执行。",
+                    "The action may have been dispatched, but its final task state could not be saved (last durable state: ${fault.lastDurableState}). Check the device and task history; do not retry blindly."
+                )
+            } else {
+                SettingsStore.text(
+                    "任务结果未能可靠保存，请检查任务记录后再继续。",
+                    "The task result could not be reliably saved. Review task history before continuing."
+                )
+            }
+            AppLogger.error("android_task_lifecycle_closure_failed", "Android task result could not be durably committed", mapOf(
+                "task_id" to taskId,
+                "capability" to capabilityId,
+                "exception" to e.javaClass.simpleName
+            ))
         }
         AppLogger.info("android_task_lifecycle_finished", "Android capability dispatch classified", mapOf(
             "task_id" to taskId,
             "capability" to capabilityId,
-            "task_state" to finalTask.state.name,
-            "outcome" to finalTask.outcome.name
+            "task_state" to (finalTask?.state ?: taskCoordinator.get(taskId)?.state)?.name.orEmpty(),
+            "outcome" to (finalTask?.outcome ?: taskCoordinator.get(taskId)?.outcome)?.name.orEmpty(),
+            "closure_warning" to (closureFailureNotice != null).toString()
         ))
-        handleAndroidCapabilityResult(result)
+        handleAndroidCapabilityResult(result, closureFailureNotice)
     }
 
-    private fun handleAndroidCapabilityResult(result: AndroidCapabilityResult) {
+    private fun handleAndroidCapabilityResult(
+        result: AndroidCapabilityResult,
+        closureFailureNotice: String? = null
+    ) {
         when (result) {
             AndroidCapabilityResult.SettingsDispatched -> {
                 addChatMessage(false, SettingsStore.text(
@@ -540,6 +566,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
                 ))
             }
         }
+        closureFailureNotice?.let { addChatMessage(false, it) }
         showHome()
     }
 
