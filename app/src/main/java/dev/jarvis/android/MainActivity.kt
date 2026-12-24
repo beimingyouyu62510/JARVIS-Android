@@ -83,6 +83,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         SettingsStore.initialize(applicationContext)
         currentLogFilter = SettingsStore.logLevel
         restoreConversation(savedInstanceState)
+        reportInterruptedForegroundVerificationPrompt()
         AppLogger.initialize(applicationContext)
         if (!runtime.snapshotStorageReady) {
             AppLogger.error("task_snapshot_storage_unavailable", "Task history could not be safely loaded; capability execution is disabled", mapOf(
@@ -795,6 +796,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         command: LocalTaskCommand.InvokeCapability,
         resolvedTarget: InstalledAppTarget
     ) {
+        SettingsStore.appForegroundVerificationPromptPending = true
         AlertDialog.Builder(this)
             .setTitle(SettingsStore.text("开启应用前台验证？", "Enable app foreground verification?"))
             .setMessage(SettingsStore.text(
@@ -802,17 +804,15 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 "To confirm whether JARVIS opened the app you requested, Android's Usage Access is needed. When enabled, JARVIS checks only whether the specifically requested app entered the foreground for this launch attempt. It does not build usage analytics, store event history or upload those records. It cannot prove that an in-app action completed. You can revoke access in system settings at any time.\n\nYou can still open the app without enabling this; JARVIS simply cannot automatically confirm that it entered the foreground."
             ))
             .setNeutralButton(SettingsStore.text("取消本次操作", "Cancel this action")) { _, _ ->
-                addChatMessage(false, SettingsStore.text(
-                    "本次操作已取消，应用未启动，也没有更改 Usage Access 权限。",
-                    "This action was cancelled. The app was not launched, and Usage Access permissions were not changed."
-                ))
-                showHome()
+                cancelFirstUseForegroundVerificationPrompt()
             }
             .setNegativeButton(SettingsStore.text("继续，但不验证", "Continue without verification")) { _, _ ->
+                SettingsStore.appForegroundVerificationPromptPending = false
                 SettingsStore.appForegroundVerificationConsentChoiceRecorded = true
                 executeCapability(command, showStatusMessage = false, expectedAppTarget = resolvedTarget)
             }
             .setPositiveButton(SettingsStore.text("启用并前往设置", "Enable and open settings")) { _, _ ->
+                SettingsStore.appForegroundVerificationPromptPending = false
                 SettingsStore.appForegroundVerificationConsentChoiceRecorded = true
                 if (AppForegroundObserver.hasUsageAccess(applicationContext)) {
                     SettingsStore.appForegroundVerificationEnabled = true
@@ -842,7 +842,28 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     }
                 }
             }
+            .setOnCancelListener {
+                cancelFirstUseForegroundVerificationPrompt()
+            }
             .show()
+    }
+
+    private fun cancelFirstUseForegroundVerificationPrompt() {
+        SettingsStore.appForegroundVerificationPromptPending = false
+        addChatMessage(false, SettingsStore.text(
+            "本次操作已取消，应用未启动，也没有更改 Usage Access 权限。",
+            "This action was cancelled. The app was not launched, and Usage Access permissions were not changed."
+        ))
+        showHome()
+    }
+
+    private fun reportInterruptedForegroundVerificationPrompt() {
+        if (!SettingsStore.appForegroundVerificationPromptPending) return
+        SettingsStore.appForegroundVerificationPromptPending = false
+        addChatMessage(false, SettingsStore.text(
+            "刚才的打开应用请求因应用界面重建或进程结束而中断。应用没有启动，旧请求也不会自动重放；请重新发出指令。",
+            "The previous app-launch request was interrupted when the Activity or process was recreated. The app was not launched and the old request will not be replayed; please issue the request again."
+        ))
     }
 
     private fun reportAppResolutionFailure(result: AndroidCapabilityResult) {

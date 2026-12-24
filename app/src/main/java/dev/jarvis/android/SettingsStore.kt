@@ -51,6 +51,14 @@ object SettingsStore {
         get() = ready() && prefs.getBoolean("app_foreground_verification_setup_pending", false)
         set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_setup_pending", value).apply() }
 
+    /**
+     * Durable interruption marker only; the pending command and app target are never stored.
+     * Commit synchronously so Activity/process recreation can report the abandoned prompt.
+     */
+    var appForegroundVerificationPromptPending: Boolean
+        get() = ready() && prefs.getBoolean("app_foreground_verification_prompt_pending", false)
+        set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_prompt_pending", value).commit() }
+
     /** True only when an app-launch command is waiting across the system-settings visit. */
     var appForegroundVerificationLaunchPending: Boolean
         get() = ready() && prefs.getBoolean("app_foreground_verification_launch_pending", false)
