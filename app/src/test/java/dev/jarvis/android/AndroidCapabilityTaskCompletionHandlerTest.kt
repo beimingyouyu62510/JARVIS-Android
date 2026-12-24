@@ -26,16 +26,16 @@ class AndroidCapabilityTaskCompletionHandlerTest {
         val invocation: AuthorizedExecutionHandle
     )
 
-    private fun fixture(): Fixture {
+    private fun fixture(capabilityId: String = "android.settings.open"): Fixture {
         val store = MemoryStore()
         val repository = TaskSnapshotRepository(store, nowMillis = { 100L })
         repository.initialize()
         val lifecycle = TaskLifecycleCoordinator(nowMillis = { 100L }, repository = repository)
-        val pending = lifecycle.createForAuthorization("android.settings.open")
+        val pending = lifecycle.createForAuthorization(capabilityId)
         val running = lifecycle.beginAuthorizedExecution(pending.taskId)
         val invocation = AuthorizedExecutionHandle.issue(
             running.executionIdentity!!,
-            CapabilityRoute.ANDROID_SETTINGS_INTENT
+            CapabilityRegistry.find(capabilityId)!!.route
         )
         return Fixture(store, repository, lifecycle, running, invocation)
     }
@@ -74,7 +74,7 @@ class AndroidCapabilityTaskCompletionHandlerTest {
 
 
     @Test fun preRecordedDispatchCanBeVerifiedWithoutRecordingDispatchTwice() {
-        val f = fixture()
+        val f = fixture("app.launch")
         f.lifecycle.recordDispatched(f.task.taskId)
         val writesAfterDispatch = f.store.writes
 

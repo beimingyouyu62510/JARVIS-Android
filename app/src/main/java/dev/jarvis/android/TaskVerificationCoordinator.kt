@@ -94,10 +94,22 @@ internal class AndroidIntentCapabilityVerifier : CapabilityVerifier {
     override fun supports(
         definition: CapabilityDefinition,
         evidence: CapabilityExecutionEvidence
-    ): Boolean = definition.route in setOf(
-        CapabilityRoute.ANDROID_SETTINGS_INTENT,
-        CapabilityRoute.INSTALLED_APP_LAUNCHER
-    ) && evidence is CapabilityExecutionEvidence.AndroidIntent
+    ): Boolean {
+        val androidEvidence = evidence as? CapabilityExecutionEvidence.AndroidIntent ?: return false
+        if (androidEvidence.invocation.route != definition.route) return false
+        return when (definition.id) {
+            "android.settings.open" ->
+                androidEvidence.result is AndroidCapabilityResult.SettingsDispatched ||
+                    androidEvidence.result is AndroidCapabilityResult.Failed
+            "app.launch" ->
+                androidEvidence.result is AndroidCapabilityResult.AppLaunchDispatched ||
+                    androidEvidence.result is AndroidCapabilityResult.AppNotFound ||
+                    androidEvidence.result is AndroidCapabilityResult.AmbiguousAppName ||
+                    androidEvidence.result is AndroidCapabilityResult.MissingLaunchIntent ||
+                    androidEvidence.result is AndroidCapabilityResult.Failed
+            else -> false
+        }
+    }
 
     override fun verify(evidence: CapabilityExecutionEvidence): TaskVerificationResult {
         val result = (evidence as? CapabilityExecutionEvidence.AndroidIntent)?.result
@@ -105,6 +117,9 @@ internal class AndroidIntentCapabilityVerifier : CapabilityVerifier {
         return when (result) {
             AndroidCapabilityResult.SettingsDispatched -> TaskVerificationResult.NEEDS_ATTENTION
             is AndroidCapabilityResult.AppLaunchDispatched -> {
+                if (result.label.isBlank() || result.packageName.isBlank() ||
+                    result.dispatchStartedAtMillis < 0L
+                ) return TaskVerificationResult.FAILED
                 val observedAt = result.foregroundObservedAtMillis
                 if (observedAt != null && observedAt >= result.dispatchStartedAtMillis) {
                     TaskVerificationResult.VERIFIED
@@ -131,6 +146,7 @@ internal class TaskVerificationCoordinator(
         if (!evidence.invocation.owns(evidence)) return TaskVerificationResult.FAILED
         val definition = CapabilityRegistry.find(evidence.identity.capabilityId)
             ?: return TaskVerificationResult.FAILED
+        if (evidence.invocation.route != definition.route) return TaskVerificationResult.FAILED
         val verifier = verifiers.firstOrNull { it.supports(definition, evidence) }
             ?: return TaskVerificationResult.FAILED
         return verifier.verify(evidence)

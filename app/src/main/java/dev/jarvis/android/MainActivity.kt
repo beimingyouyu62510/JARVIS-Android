@@ -764,28 +764,27 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             )
         }
 
-        if (result is AndroidCapabilityResult.AppLaunchDispatched &&
+        val observeForeground = result is AndroidCapabilityResult.AppLaunchDispatched &&
             SettingsStore.appForegroundVerificationEnabled &&
             AppForegroundObserver.hasUsageAccess(applicationContext)
-        ) {
-            // The app launch has already been dispatched. Persist VERIFYING before
-            // waiting for the optional foreground event so process death cannot leave
-            // a known-dispatched task durably labelled RUNNING.
-            val dispatchRecorded = try {
-                taskCoordinator.recordDispatched(taskId)
-                true
-            } catch (_: Exception) {
-                false
-            }
-            if (!dispatchRecorded) {
-                // Let the completion handler make one bounded closure attempt and
-                // report a durable-write failure rather than starting an observer
-                // whose evidence could not be committed to the task lifecycle.
-                finishAndroidCapabilityTask(taskId, capabilityId, invocation, result)
-                return
-            }
 
-            Thread({
+        // Lifecycle persistence and bounded observation run off the UI thread.
+        // If observation is enabled, persist VERIFYING before the first UsageEvents query.
+        Thread({
+            if (observeForeground && result is AndroidCapabilityResult.AppLaunchDispatched) {
+                val dispatchRecorded = try {
+                    taskCoordinator.recordDispatched(taskId)
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+                if (!dispatchRecorded) {
+                    // Make one closure attempt through the standard failure-reporting path;
+                    // do not query usage events when the durable verification state is unavailable.
+                    finishAndroidCapabilityTask(taskId, capabilityId, invocation, result)
+                    return@Thread
+                }
+
                 val observation = try {
                     AppForegroundObserver(
                         applicationContext,
@@ -808,11 +807,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     taskId, capabilityId, invocation, observedResult,
                     dispatchAlreadyRecorded = true
                 )
-            }, "jarvis-app-foreground-observer").apply { isDaemon = true }.start()
-            return
-        }
-
-        finishAndroidCapabilityTask(taskId, capabilityId, invocation, result)
+            } else {
+                finishAndroidCapabilityTask(taskId, capabilityId, invocation, result)
+            }
+        }, "jarvis-android-task-closure").apply { isDaemon = true }.start()
     }
 
     private fun finishAndroidCapabilityTask(

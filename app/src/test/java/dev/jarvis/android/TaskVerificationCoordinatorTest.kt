@@ -67,6 +67,37 @@ class TaskVerificationCoordinatorTest {
         assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(stale))
     }
 
+    @Test fun appForegroundEvidenceCannotVerifySettingsCapability() {
+        val evidence = invocation("android.settings.open").completeAndroidIntent(
+            AndroidCapabilityResult.AppLaunchDispatched(
+                "Other app", "com.example.other", 1_000L, foregroundObservedAtMillis = 1_250L
+            )
+        )!!
+        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(evidence))
+    }
+
+    @Test fun evidenceWithWrongInvocationRouteCannotVerify() {
+        val handle = AuthorizedExecutionHandle.issue(
+            TaskExecutionIdentity("task-route", "step-1", "android.settings.open", "attempt-1"),
+            CapabilityRoute.INSTALLED_APP_LAUNCHER
+        )
+        val evidence = handle.completeAndroidIntent(
+            AndroidCapabilityResult.AppLaunchDispatched(
+                "Other app", "com.example.other", 1_000L, foregroundObservedAtMillis = 1_250L
+            )
+        )!!
+        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(evidence))
+    }
+
+    @Test fun malformedAppLaunchEvidenceCannotVerify() {
+        val evidence = invocation("app.launch").completeAndroidIntent(
+            AndroidCapabilityResult.AppLaunchDispatched(
+                "", "", -1L, foregroundObservedAtMillis = 1_000L
+            )
+        )!!
+        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(evidence))
+    }
+
     @Test fun androidDispatchErrorsAreFailures() {
         val evidence = invocation("app.launch").completeAndroidIntent(AndroidCapabilityResult.AppNotFound("unknown"))!!
         assertEquals(TaskVerificationResult.FAILED, coordinator.verify(evidence))
