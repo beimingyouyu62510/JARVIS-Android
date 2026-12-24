@@ -247,3 +247,10 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - User-reported completion remains separate review metadata; the authoritative task snapshot must remain `NEEDS_ATTENTION`. No retry, grant restoration, adapter or Root side effect is introduced.
 - Validation is pending exact-SHA fast CI and manual API 35 instrumentation.
 
+
+
+## User handoff closure — first safe increment (2026-12-24)
+
+- Low-confidence requests now have a clear UI response: no action was executed; the user should restate the goal or target. The restated request is a new task, not a replay.
+- Same-task revalidation from `AWAITING_USER` and `NEEDS_ATTENTION` is blocked to preserve task identity and the ADR-0013 fresh-task rule. Explicit approval of a still-pending `AWAITING_APPROVAL` task remains separate.
+- Remaining work: surface pending `AWAITING_USER` records in a compact task history, provide an explicit safe dismissal/acknowledgement path, and eventually learn only from verified outcomes—not from self-report. Do not add broad monitoring permissions to solve this UI gap.

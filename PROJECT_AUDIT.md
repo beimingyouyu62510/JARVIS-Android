@@ -631,3 +631,12 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - Corrected stale test claims: the prior API 35 run #51586283287 passed 19 tests on its tested code tree; the newer live-session recovery code has a green fast CI #51590325821, but its matching full API 35 instrumentation run remains pending. No physical OnePlus device validation is claimed.
 - README states app V0.5.0, minSdk 26, compileSdk 35, JDK 17, Gradle 8.9, AGP 8.7.3, and optional KernelSU helper v0.1.1 based on current build/module metadata.
 - Documentation-only change; no production source, permissions, build logic, or tests changed. No Android CI run is expected from the README-only commit.
+
+
+## Audit finding and correction — user handoff identity (2026-12-24)
+
+- Finding: the live policy could persist `AWAITING_USER`, but the UI presented it as a generic authorization failure. In addition, `TaskOrchestrator` permitted same-ID revalidation from `AWAITING_USER` and `NEEDS_ATTENTION`, contradicting accepted ADR-0013's requirement for a new task ID after user takeover/recheck.
+- Correction: handoff UI now clearly reports that no action ran and requests a fresh, clearer user instruction. Same-ID transitions back to `VALIDATING` from `AWAITING_USER` and `NEEDS_ATTENTION` are prohibited. Approval-only revalidation from `AWAITING_APPROVAL` remains unchanged.
+- Regression coverage: durable low-confidence handoff snapshot, no execution identity, no RUNNING transition, fresh task ID after handoff, and rejection of same-ID revalidation for unresolved states.
+- Code commit: `000c4c45bde1df952f29d2e6844f65a1755dbf9b`. Exact-SHA CI and API 35 instrumentation pending.
+- No permission expansion, destination observer, or self-report trust promotion.

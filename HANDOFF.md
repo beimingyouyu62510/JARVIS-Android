@@ -581,3 +581,13 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Corrected stale test claims: the prior API 35 run #51586283287 passed 19 tests on its tested code tree; the newer live-session recovery code has a green fast CI #51590325821, but its matching full API 35 instrumentation run remains pending. No physical OnePlus device validation is claimed.
 - README states app V0.5.0, minSdk 26, compileSdk 35, JDK 17, Gradle 8.9, AGP 8.7.3, and optional KernelSU helper v0.1.1 based on current build/module metadata.
 - Documentation-only change; no production source, permissions, build logic, or tests changed. No Android CI run is expected from the README-only commit.
+
+
+## Current implementation batch — explicit user handoff and fresh task identity (2026-12-24)
+
+- Static review found that low-confidence policy decisions already persisted `AWAITING_USER`, but MainActivity displayed them as generic authorization failures. The orchestrator also allowed same-task revalidation from `AWAITING_USER` and `NEEDS_ATTENTION`, conflicting with ADR-0013.
+- Updated the UI to explain that no action was executed and ask the user to restate the goal/target. The new message is a fresh request, not a continuation of the old task.
+- Removed same-task revalidation from `AWAITING_USER` and `NEEDS_ATTENTION`; explicit `AWAITING_APPROVAL` revalidation remains available. Added a durable low-confidence handoff regression test and updated orchestrator tests to require a new task ID.
+- No Accessibility/Usage Access permissions, foreground monitoring, adapter side effects, or user-report trust changes were introduced.
+- Code commit: `000c4c45bde1df952f29d2e6844f65a1755dbf9b`. Exact-SHA fast CI and matching API 35 instrumentation are pending. Physical OnePlus validation remains pending.
+- Accepted decision: [ADR-0015](docs/decisions/ADR-0015-explicit-user-handoff-fresh-task.md).
