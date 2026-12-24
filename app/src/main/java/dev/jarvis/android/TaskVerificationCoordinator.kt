@@ -106,6 +106,7 @@ internal class AndroidIntentCapabilityVerifier : CapabilityVerifier {
                     androidEvidence.result is AndroidCapabilityResult.AppNotFound ||
                     androidEvidence.result is AndroidCapabilityResult.AmbiguousAppName ||
                     androidEvidence.result is AndroidCapabilityResult.MissingLaunchIntent ||
+                    androidEvidence.result is AndroidCapabilityResult.ResolvedTargetChanged ||
                     androidEvidence.result is AndroidCapabilityResult.Failed
             else -> false
         }
@@ -130,6 +131,7 @@ internal class AndroidIntentCapabilityVerifier : CapabilityVerifier {
             is AndroidCapabilityResult.AppNotFound,
             AndroidCapabilityResult.AmbiguousAppName,
             AndroidCapabilityResult.MissingLaunchIntent,
+            AndroidCapabilityResult.ResolvedTargetChanged,
             is AndroidCapabilityResult.Failed -> TaskVerificationResult.FAILED
         }
     }
