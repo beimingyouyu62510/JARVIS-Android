@@ -524,3 +524,11 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Manual API 35 instrumentation run for this exact SHA is absent. Provider parser and Keystore Android instrumentation are compiled but not emulator-executed. Physical OnePlus validation remains pending.
 - Source review: Android Intent dispatch is correctly treated as unverified (`NEEDS_ATTENTION`), and persistence closure failures preserve last durable state with explicit UI warning. No destination-state observer or semantic task completion is implemented.
 - Source review found the remote AI planning thread is Activity-owned. Activity destruction can discard a response; recreation can allow a second request while the original network call still runs. This is a potential duplicate API cost / lost-response issue, not an authorization bypass. Next batch should move request ownership and one-in-flight coordination to the process-scoped runtime, with lifecycle-safe result delivery and no automatic proposal execution after recreation.
+
+
+## Process-owned AI request lifecycle — implementation batch (2026-12-24)
+
+- AI provider requests now belong to process-scoped `TaskRuntime`, not an Activity thread. A single-flight coordinator prevents duplicate remote calls across Activity recreation.
+- Results are held in a weak-listener mailbox until an active Activity presents the proposal and the user explicitly approves/cancels it. The pending proposal is not persisted or replayed after process death, and is never auto-executed after recreation.
+- Activity registers the result listener while resumed; an off-screen completion is delivered when the next Activity resumes. Explicit proposal review remains required, and a pending review blocks a second remote request.
+- Added JVM tests for request single-flight, pending-review gate, recreation redelivery, acknowledgement and provider exception containment. Exact-SHA CI/emulator validation is pending.

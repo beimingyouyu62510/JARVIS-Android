@@ -329,3 +329,11 @@ The first AI experience supports only a single proposed action: open Android Set
 - Android Settings/app-launch dispatch is deliberately classified as `NEEDS_ATTENTION`; a successful Intent dispatch is not a verified destination state. No Usage Access or broad Accessibility observer is enabled by default.
 - Newly identified P1 lifecycle issue: remote AI planning is currently launched by an Activity-owned thread. Destroying the Activity before callback delivery can discard the result; recreating the Activity can permit a duplicate request while the original call remains active. This may waste paid API usage and lose UI state. It does not currently bypass local validation, user review, authorization, or task lifecycle.
 - Next: make AI request ownership process-scoped and result delivery lifecycle-safe, enforce one in-flight request across Activity recreation, and ensure a returned proposal is only displayed for explicit user review—never auto-executed after recreation. Add deterministic tests for recreation, duplicate submission, completion while no Activity is resumed, and provider failure.
+
+
+## AI lifecycle reliability — process-owned request handling (2026-12-24)
+
+- Implemented process-scoped ownership for remote AI planning, replacing Activity-owned request threads. A single-flight gate spans Activity recreation, and a weak-listener mailbox retains completed results until explicit user review.
+- Pending proposals block new provider requests until approved or cancelled. Dialog Back/outside dismissal is disabled; explicit Cancel is required to acknowledge and discard a proposal.
+- Requests/results remain process-local and are never replayed after process death. A proposal is never auto-executed after Activity recreation; local validation and explicit confirmation remain required.
+- Deterministic JVM coverage added. Awaiting exact-SHA CI and manual API 35 instrumentation; physical OnePlus validation remains pending.

@@ -20,7 +20,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import java.util.concurrent.atomic.AtomicBoolean
 
-class MainActivity : Activity(), DiagnosticCompletionListener {
+class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningCompletionListener {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private val runtime: TaskRuntime get() = (application as JarvisApplication).taskRuntime
@@ -31,8 +31,6 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
     private val verificationCoordinator: TaskVerificationCoordinator get() = runtime.verificationCoordinator
     private val worker get() = runtime.worker
     private val platformAdapter by lazy { AndroidCapabilityAdapter(this) }
-    private val aiCredentialStore by lazy { AiCredentialStore(applicationContext) }
-    private var aiRequestPending = false
     private val diagnosticButtons = mutableListOf<Button>()
     private var currentTab = "home"
     private var currentLogFilter = "ALL"
@@ -43,6 +41,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
     private var chatDiagnosticPending = false
     private var activityResumed = false
     private val handledCompletionIds = mutableSetOf<String>()
+    private val handledAiPlanningIds = mutableSetOf<Long>()
 
     private val bg: Int get() = if (SettingsStore.theme == "light") Color.rgb(242,247,250) else Color.rgb(7,15,29)
     private val panel: Int get() = if (SettingsStore.theme == "light") Color.WHITE else Color.rgb(15,29,49)
@@ -344,7 +343,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
             content.addView(warning)
         }
         statusCard.addView(statusLine(SettingsStore.text("Root 能力", "ROOT ACCESS"), SettingsStore.text("按需授权", "ON DEMAND"), cyan))
-        val aiConfigured = runCatching { aiCredentialStore.hasApiKey() }.getOrDefault(false)
+        val aiConfigured = runCatching { runtime.aiCredentialStore.hasApiKey() }.getOrDefault(false)
         statusCard.addView(statusLine(
             SettingsStore.text("AI 服务", "AI PROVIDER"),
             if (aiConfigured) SettingsStore.text("已配置 · 云端规划", "CONFIGURED · REMOTE PLANNING")
@@ -515,56 +514,76 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
     private fun handleChatMessage(raw: String) {
         val message = raw.trim()
         if (message.isEmpty()) return
-        if (aiRequestPending) {
-            addChatMessage(false, SettingsStore.text("AI 正在处理上一条请求，请稍候。", "AI is still processing the previous request. Please wait."))
-            showHome()
-            return
-        }
         addChatMessage(true, message)
-        val configured = runCatching { aiCredentialStore.hasApiKey() }.getOrDefault(false)
+        val configured = runCatching { runtime.aiCredentialStore.hasApiKey() }.getOrDefault(false)
         if (!configured) {
             handleLocalChatMessage(message, null)
             return
         }
 
-        aiRequestPending = true
-        addChatMessage(false, SettingsStore.text("正在安全地分析你的任务…", "Planning your task securely…"))
-        AppLogger.info("ai_planning_started", "Remote task planning started", mapOf(
-            "input_chars" to message.length.toString()
-        ))
-        showHome()
+        when (runtime.aiPlanningCoordinator.submit(message)) {
+            is AiPlanningSubmission.Accepted -> {
+                addChatMessage(false, SettingsStore.text("正在安全地分析你的任务…", "Planning your task securely…"))
+                AppLogger.info("ai_planning_started", "Remote task planning started", mapOf(
+                    "input_chars" to message.length.toString()
+                ))
+                showHome()
+            }
+            AiPlanningSubmission.AlreadyRunning -> {
+                addChatMessage(false, SettingsStore.text(
+                    "AI 正在处理上一条请求，请稍候。",
+                    "AI is still processing the previous request. Please wait."
+                ))
+                showHome()
+            }
+            AiPlanningSubmission.AwaitingReview -> {
+                addChatMessage(false, SettingsStore.text(
+                    "上一条 AI 建议仍待你确认或取消，请先处理它。",
+                    "The previous AI proposal is still awaiting your review. Please approve or cancel it first."
+                ))
+                showHome()
+            }
+            AiPlanningSubmission.SchedulingFailed -> {
+                AppLogger.warn("ai_provider_fallback", "Remote planning could not be scheduled; using local planner")
+                handleLocalChatMessage(message, SettingsStore.text(
+                    "云端 AI 请求未能启动，没有执行任何操作；正在使用本地规则规划。",
+                    "The remote AI request could not be started; nothing was executed. Falling back to the local planner."
+                ))
+            }
+        }
+    }
 
-        Thread({
-            val result = OpenAiCompatibleTaskPlanner(aiCredentialStore).plan(message)
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                aiRequestPending = false
-                removePendingAiMessage()
-                when (result) {
-                    is AiProviderResult.Proposal -> when (val validation = AiPlanValidator.validate(result.value)) {
-                        is AiPlanValidationResult.Accepted -> showAiPlanReview(validation.plan)
-                        is AiPlanValidationResult.Rejected -> {
-                            AppLogger.warn("ai_proposal_rejected", "Remote proposal failed local capability policy", mapOf(
-                                "reason" to validation.reason.name
-                            ))
-                            handleLocalChatMessage(message, SettingsStore.text(
-                                "AI 提案未通过本机安全校验，未执行；正在尝试本地规则规划。",
-                                "The AI proposal failed local safety validation and was not executed. Trying the local planner."
-                            ))
-                        }
-                    }
-                    is AiProviderResult.Failure -> {
-                        AppLogger.warn("ai_provider_fallback", "Remote planning unavailable; using local planner", mapOf(
-                            "reason" to result.reason.name
+    override fun onAiPlanningCompletion(event: AiPlanningCompletion) {
+        runOnUiThread {
+            if (!activityResumed || isFinishing || isDestroyed) return@runOnUiThread
+            if (!handledAiPlanningIds.add(event.requestId)) return@runOnUiThread
+            removePendingAiMessage()
+            when (val result = event.result) {
+                is AiProviderResult.Proposal -> when (val validation = AiPlanValidator.validate(result.value)) {
+                    is AiPlanValidationResult.Accepted -> showAiPlanReview(validation.plan, event.requestId)
+                    is AiPlanValidationResult.Rejected -> {
+                        AppLogger.warn("ai_proposal_rejected", "Remote proposal failed local capability policy", mapOf(
+                            "reason" to validation.reason.name
                         ))
-                        handleLocalChatMessage(message, SettingsStore.text(
-                            "云端 AI 暂不可用（${result.reason.name}），没有执行任何操作；正在使用本地规则规划。",
-                            "Remote AI is unavailable (${result.reason.name}); nothing was executed. Falling back to the local planner."
+                        handleLocalChatMessage(event.userText, SettingsStore.text(
+                            "AI 提案未通过本机安全校验，未执行；正在尝试本地规则规划。",
+                            "The AI proposal failed local safety validation and was not executed. Trying the local planner."
                         ))
+                        runtime.aiPlanningCoordinator.acknowledge(event.requestId)
                     }
                 }
+                is AiProviderResult.Failure -> {
+                    AppLogger.warn("ai_provider_fallback", "Remote planning unavailable; using local planner", mapOf(
+                        "reason" to result.reason.name
+                    ))
+                    handleLocalChatMessage(event.userText, SettingsStore.text(
+                        "云端 AI 暂不可用（${result.reason.name}），没有执行任何操作；正在使用本地规则规划。",
+                        "Remote AI is unavailable (${result.reason.name}); nothing was executed. Falling back to the local planner."
+                    ))
+                    runtime.aiPlanningCoordinator.acknowledge(event.requestId)
+                }
             }
-        }, "jarvis-ai-planner").apply { isDaemon = true }.start()
+        }
     }
 
     private fun removePendingAiMessage() {
@@ -597,14 +616,14 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         }
     }
 
-    private fun showAiPlanReview(plan: ValidatedAiPlan) {
+    private fun showAiPlanReview(plan: ValidatedAiPlan, requestId: Long) {
         showHome()
         val summary = when (plan.definition.id) {
             "android.settings.open" -> SettingsStore.text("打开 Android 系统设置", "Open Android system Settings")
             "app.launch" -> SettingsStore.text("启动应用：", "Launch app: ") + plan.arguments["label"].orEmpty()
             else -> SettingsStore.text("未知操作", "Unknown action")
         }
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle(SettingsStore.text("请确认 AI 计划", "Review AI plan"))
             .setMessage(
                 summary + "\n\n" + SettingsStore.text(
@@ -613,17 +632,23 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
                 )
             )
             .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
+                runtime.aiPlanningCoordinator.acknowledge(requestId)
                 addChatMessage(false, SettingsStore.text("已取消，未执行任何操作。", "Cancelled. Nothing was executed."))
                 showHome()
             }
             .setPositiveButton(SettingsStore.text("确认并继续", "Approve and continue")) { _, _ ->
+                runtime.aiPlanningCoordinator.acknowledge(requestId)
                 AppLogger.info("ai_plan_user_approved", "User explicitly approved a validated AI proposal", mapOf(
                     "capability" to plan.definition.id
                 ))
                 val command = plan.toCommandAfterUserReview(userConfirmed = true)
                 executeCapability(command)
             }
-            .show()
+            .create()
+        // Keep the process-owned proposal pending across Activity recreation until the
+        // user explicitly approves or cancels it. Back/outside dismissal cannot lose it.
+        dialog.setCancelable(false)
+        dialog.show()
     }
 
     private fun requestCapability(capabilityId: String) {
@@ -875,7 +900,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         settingsRow(SettingsStore.text("默认日志筛选","Default log filter"),SettingsStore.logLevel) { chooseSetting("log_level",arrayOf("ALL","INFO","WARN","ERROR"),arrayOf("ALL","INFO","WARN","ERROR")) }
         settingsRow(SettingsStore.text("清除本地日志","Clear local logs"),SettingsStore.text("需要确认","Confirmation required")) { confirmClearLogs() }
         settingsSection(SettingsStore.text("语音与 AI","VOICE & AI"))
-        val aiConfigured = runCatching { aiCredentialStore.hasApiKey() }.getOrDefault(false)
+        val aiConfigured = runCatching { runtime.aiCredentialStore.hasApiKey() }.getOrDefault(false)
         settingsRow(
             SettingsStore.text("OpenAI API 密钥", "OpenAI API key"),
             if (aiConfigured) SettingsStore.text("已安全保存", "Securely saved")
@@ -895,7 +920,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
     }
 
     private fun showAiCredentialDialog() {
-        val configured = runCatching { aiCredentialStore.hasApiKey() }.getOrDefault(false)
+        val configured = runCatching { runtime.aiCredentialStore.hasApiKey() }.getOrDefault(false)
         val input = EditText(this).apply {
             hint = SettingsStore.text("粘贴 OpenAI API Key", "Paste OpenAI API key")
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -915,7 +940,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         if (configured) {
             builder.setNeutralButton(SettingsStore.text("移除密钥", "Remove key")) { _, _ ->
                 try {
-                    aiCredentialStore.removeApiKey()
+                    runtime.aiCredentialStore.removeApiKey()
                     AppLogger.info("ai_credential_removed", "AI provider credential removed")
                     showSettings()
                 } catch (_: Exception) {
@@ -930,7 +955,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val key = input.text?.toString().orEmpty()
                 try {
-                    aiCredentialStore.saveApiKey(key)
+                    runtime.aiCredentialStore.saveApiKey(key)
                     input.text?.clear()
                     AppLogger.info("ai_credential_saved", "AI provider credential saved securely")
                     dialog.dismiss()
@@ -1172,11 +1197,14 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
     override fun onResume() {
         super.onResume()
         activityResumed = true
+        runtime.addAiPlanningListener(this)
+        runtime.dispatchPendingAiPlanning()
         runtime.dispatchPendingCompletions()
     }
 
     override fun onPause() {
         activityResumed = false
+        runtime.removeAiPlanningListener(this)
         super.onPause()
     }
 
@@ -1202,6 +1230,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
 
     override fun onDestroy() {
         runtime.removeCompletionListener(this)
+        runtime.removeAiPlanningListener(this)
         super.onDestroy()
     }
 }
