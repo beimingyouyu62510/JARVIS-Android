@@ -16,7 +16,8 @@ internal sealed class AppForegroundObservation {
         ACCESS_NOT_GRANTED,
         SERVICE_UNAVAILABLE,
         EVENTS_UNAVAILABLE,
-        TIMEOUT
+        TIMEOUT,
+        UNSUPPORTED_API
     }
 }
 
@@ -30,18 +31,14 @@ internal class AppForegroundObserver(
     private val sleep: (Long) -> Unit = SystemClock::sleep,
     private val queryEvents: (String, Long, Long) -> UsageEvents? = { expectedPackage, begin, end ->
         val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
-        if (manager == null) {
+        if (manager == null || Build.VERSION.SDK_INT < 35) {
             null
-        } else if (Build.VERSION.SDK_INT >= 35) {
+        } else {
             val query = android.app.usage.UsageEventsQuery.Builder(begin, end)
                 .setPackageNames(expectedPackage)
                 .setEventTypes(UsageEvents.Event.ACTIVITY_RESUMED)
                 .build()
             manager.queryEvents(query)
-        } else {
-            // API 26–34 have no package-filtered UsageEvents query. Keep the time
-            // window short and retain only the exact target package's foreground event.
-            manager.queryEvents(begin, end)
         }
     },
     private val accessGranted: () -> Boolean = { hasUsageAccess(context) }
@@ -52,6 +49,9 @@ internal class AppForegroundObserver(
         timeoutMillis: Long = 4_000L,
         pollIntervalMillis: Long = 300L
     ): AppForegroundObservation {
+        if (Build.VERSION.SDK_INT < 35) {
+            return AppForegroundObservation.Unavailable(AppForegroundObservation.Reason.UNSUPPORTED_API)
+        }
         if (expectedPackage.isBlank() || dispatchStartedAtMillis < 0L ||
             timeoutMillis !in 1L..10_000L || pollIntervalMillis !in 50L..1_000L
         ) return AppForegroundObservation.Unavailable(AppForegroundObservation.Reason.EVENTS_UNAVAILABLE)
@@ -77,13 +77,9 @@ internal class AppForegroundObserver(
                 val event = UsageEvents.Event()
                 while (usageEvents.hasNextEvent()) {
                     if (!usageEvents.getNextEvent(event)) break
-                    val isForegroundEvent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        event.eventType == UsageEvents.Event.ACTIVITY_RESUMED
-                    } else {
-                        @Suppress("DEPRECATION")
-                        event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
-                    }
-                    if (isForegroundEvent && event.packageName == expectedPackage) {
+                    if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED &&
+                        event.packageName == expectedPackage
+                    ) {
                         matches += AppForegroundEvent(event.packageName, event.timeStamp, true)
                     }
                 }
@@ -102,6 +98,8 @@ internal class AppForegroundObserver(
     }
 
     companion object {
+        fun isSupported(): Boolean = Build.VERSION.SDK_INT >= 35
+
         fun hasUsageAccess(context: Context): Boolean {
             return try {
                 val appOps = context.applicationContext.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager

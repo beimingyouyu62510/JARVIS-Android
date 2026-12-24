@@ -941,6 +941,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         val usageAccess = AppForegroundObserver.hasUsageAccess(applicationContext)
         val foregroundStatus = when {
             !SettingsStore.appForegroundVerificationEnabled -> SettingsStore.text("关闭","Off")
+            !AppForegroundObserver.isSupported() -> SettingsStore.text("需要 Android 15+","Requires Android 15+")
             usageAccess -> SettingsStore.text("已启用","Enabled")
             else -> SettingsStore.text("权限未授予或已撤销","Access not granted or revoked")
         }
@@ -950,8 +951,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         ) { showAppForegroundVerificationDialog() }
         content.addView(label(
             SettingsStore.text(
-                "仅在你明确开启后，筛选本次启动目标应用的前台事件。不建立使用统计、不保存事件历史；不会验证应用内部操作是否完成。",
-                "Only after you explicitly enable it, JARVIS filters foreground events for the app launched by this request. It does not build usage analytics, store event history or verify completion of actions inside the app."
+                "仅在你明确开启后，Android 15 及以上会在系统查询层按目标应用过滤本次启动的前台事件。不建立使用统计、不保存事件历史；不会验证应用内部操作是否完成。",
+                "Only after you explicitly enable it, Android 15 and later filter foreground events for the target app at the system query layer. JARVIS does not build usage analytics, store event history or verify completion of actions inside the app."
             ),10f,muted
         ))
         settingsSection(SettingsStore.text("长期记忆","LONG-TERM MEMORY"))
@@ -982,6 +983,17 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     }
 
     private fun showAppForegroundVerificationDialog() {
+        if (!AppForegroundObserver.isSupported()) {
+            AlertDialog.Builder(this)
+                .setTitle(SettingsStore.text("当前 Android 版本不支持", "Android version not supported"))
+                .setMessage(SettingsStore.text(
+                    "为避免读取其他应用的使用事件，自动前台验证仅支持 Android 15（API 35）及以上。你仍然可以正常启动应用。",
+                    "To avoid querying usage events for other apps, automatic foreground verification requires Android 15 (API 35) or later. App launching remains available."
+                ))
+                .setPositiveButton(SettingsStore.text("知道了","OK"), null)
+                .show()
+            return
+        }
         if (SettingsStore.appForegroundVerificationEnabled &&
             !AppForegroundObserver.hasUsageAccess(applicationContext)
         ) {
@@ -1315,13 +1327,19 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         runtime.dispatchPendingCompletions()
         if (SettingsStore.appForegroundVerificationSetupPending) {
             SettingsStore.appForegroundVerificationSetupPending = false
-            if (AppForegroundObserver.hasUsageAccess(applicationContext)) {
+            if (AppForegroundObserver.isSupported() &&
+                AppForegroundObserver.hasUsageAccess(applicationContext)
+            ) {
                 SettingsStore.appForegroundVerificationEnabled = true
                 AppLogger.info("app_foreground_verification_enabled", "User enabled app foreground verification")
             } else {
                 addChatMessage(false, SettingsStore.text(
-                    "未授予 Usage Access，应用前台验证保持关闭。",
-                    "Usage Access was not granted; app foreground verification remains disabled."
+                    if (AppForegroundObserver.isSupported())
+                        "未授予 Usage Access，应用前台验证保持关闭。"
+                    else "应用前台验证需要 Android 15（API 35）及以上，当前功能保持关闭。",
+                    if (AppForegroundObserver.isSupported())
+                        "Usage Access was not granted; app foreground verification remains disabled."
+                    else "App foreground verification requires Android 15 (API 35) or later; the feature remains disabled."
                 ))
             }
             if (currentTab == "settings") showSettings()
