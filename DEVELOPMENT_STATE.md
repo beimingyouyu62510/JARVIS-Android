@@ -1,6 +1,6 @@
 # Development state
 
-> **Checkpoint (2026-12-24):** current `main` HEAD and latest code-bearing checkpoint are `fa2597b530e37ec7e23a837367bb6c5662e6be3b`. Exact-SHA Android CI #51496081963 and API 35 instrumentation #51496081974 both completed successfully. The API 35 run executed `connectedDebugAndroidTest`, reported `BUILD SUCCESSFUL`, and uploaded report artifact `17731084429`. Four Android adapter instrumentation cases cover successful dispatch boundaries and rejected dispatch outcomes. Fetch live `main` and exact-SHA runs before every new edit.
+> **Checkpoint (2026-12-24):** attempted `main` checkpoint `0450a0d2813f2677746511358e8dc278de38c245` failed exact-SHA Android CI #51496944357 because one completion-handler consumer retained the old `AppLaunched` symbol. The fix is being applied to `AndroidCapabilityTaskCompletionHandler.kt`; do not treat this checkpoint as buildable. Its API 35 instrumentation run #51496944392 was still in progress at last check. The prior `fa2597b...` checkpoint passed Android CI #51496081963 and API 35 instrumentation #51496081974. Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
 
