@@ -521,3 +521,13 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - Exact-SHA Android CI #51495461805 and instrumentation #51495461845 succeeded; the emulator reported hardware acceleration enabled and `BUILD SUCCESSFUL`.
 - The test-report artifact is retained as ID `17731816372`. No exact test count is stated here because the job log excerpt exposes task success rather than the XML summary.
 - This does not establish destination Activity postconditions or physical-device compatibility. Intent dispatch remains unverified under ADR-0009.
+
+
+## CI incident closure — zero-timeout Thread.join deadlock (2026-12-24)
+
+- Root cause confirmed from run #51569632447: Gradle reached `:app:testDebugUnitTest` at 10:54:31 UTC and made no further progress because `RootProcessLifecycleTest.reportsReaderThatDoesNotExitWithinBoundedJoin` deadlocked.
+- Java `Thread.join(0)` means wait indefinitely. The test released its reader latch only after the call returned, so it could never finish.
+- Fixed in `d949bdc79561fe07c1408fdc689e1e6b0a3f4c3a`: zero-duration join now performs an immediate liveness check; positive durations retain bounded joining. The regression test has a 2-second timeout.
+- Exact-SHA Android CI #51580336041 passed on the fix commit. Gradle reported `BUILD SUCCESSFUL in 57s`; the complete workflow took about 102 seconds. Lint, JVM unit tests, Android test-source compilation, Debug APK assembly and artifact uploads completed.
+- Added CI safety limits: validation job timeout 15 minutes and combined Gradle validation step timeout 10 minutes. The single Gradle invocation is retained to avoid repeated configuration/startup overhead; task progress remains visible in its log.
+- This closes the 2026-12-24 CI hang. It does not constitute emulator instrumentation or physical-device validation.

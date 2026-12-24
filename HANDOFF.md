@@ -464,3 +464,12 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Production code forwarded zero to `Thread.join(0)`. Java defines `join(0)` as an unbounded wait, creating a deterministic deadlock. This was not an Android SDK download, Gradle dependency, lint, APK packaging or emulator issue.
 - Fix: zero join duration now performs an immediate reader-liveness check without calling `join`; positive durations retain bounded joining. The regression test has a 2-second JUnit timeout so a future regression fails instead of hanging CI indefinitely.
 - The cancelled run did not validate the source SHA. Verify the fix with the next exact-SHA fast CI before resuming feature work.
+
+## CI incident closure — zero-timeout Thread.join deadlock (2026-12-24)
+
+- Root cause confirmed from run #51569632447: Gradle reached `:app:testDebugUnitTest` at 10:54:31 UTC and made no further progress because `RootProcessLifecycleTest.reportsReaderThatDoesNotExitWithinBoundedJoin` deadlocked.
+- Java `Thread.join(0)` means wait indefinitely. The test released its reader latch only after the call returned, so it could never finish.
+- Fixed in `d949bdc79561fe07c1408fdc689e1e6b0a3f4c3a`: zero-duration join now performs an immediate liveness check; positive durations retain bounded joining. The regression test has a 2-second timeout.
+- Exact-SHA Android CI #51580336041 passed on the fix commit. Gradle reported `BUILD SUCCESSFUL in 57s`; the complete workflow took about 102 seconds. Lint, JVM unit tests, Android test-source compilation, Debug APK assembly and artifact uploads completed.
+- Added CI safety limits: validation job timeout 15 minutes and combined Gradle validation step timeout 10 minutes. The single Gradle invocation is retained to avoid repeated configuration/startup overhead; task progress remains visible in its log.
+- This closes the 2026-12-24 CI hang. It does not constitute emulator instrumentation or physical-device validation.
