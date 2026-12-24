@@ -4,6 +4,22 @@
 - Status: Active delivery strategy
 - First usable-assistant target: 30–45 days (an aggressive planning target, not a guaranteed release date)
 
+## Re-baselined first vertical slice — 2026-12-25
+
+The first narrow execution slice is now implemented in the codebase and has CI + API 35 emulator evidence. It is deliberately smaller than general phone automation:
+
+1. User asks to open a named installed app in Chinese or English.
+2. Local rules or the optional configured AI provider produce a typed single-step proposal.
+3. The user explicitly reviews and approves the proposal.
+4. JARVIS dispatches the Android launcher intent through the existing authorization/task lifecycle.
+5. If the user separately enables the feature and grants Android Usage Access on API 35+, JARVIS may verify only that the exact target package entered foreground.
+6. If foreground evidence is absent, unavailable or revoked, the task remains unresolved; no automatic retry occurs.
+
+**Current evidence:** exact-SHA fast CI #338 passed for code SHA `f87cc78`; API 35 AOSP ATD Instrumentation #34 passed 27 tests on direct descendant `b1397b8`. Neither is physical-device validation.
+
+**Immediate next milestone:** validate this already-implemented slice on OnePlus 9 Pro / crDroid Android 17 / KernelSU Next. Do not build a new generic Accessibility service or expand infrastructure before this gate. The production Accessibility workflow catalog remains empty. A semantic in-app workflow requires a user-selected target app, one reversible action and an independent postcondition.
+
+
 ## Why the sequence is changing
 
 The project has invested in durable task state, authorization, Root isolation, verification boundaries and recovery. Those foundations are valuable, but continuing to expand infrastructure before delivering visible intelligence would delay the product indefinitely.

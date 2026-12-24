@@ -1,3 +1,15 @@
+## Continuation checkpoint — 2026-12-25 (re-baselined first vertical slice)
+
+- Live `main` HEAD when this note was written: `e1013aa41bb5575760cb6a41c786e496352a13ec`. The latest code-bearing SHA remains `f87cc78696fec015b8c5f20471fdb290414f6f34`; commits after it are documentation-only. No new CI run is implied by this note.
+- Exact-SHA Android CI #338 (`51635534416`) passed for `f87cc78`. API 35 AOSP ATD Instrumentation Run #34 (`51637273422`) passed 27 tests with 0 failures/errors/skips on descendant `b1397b8164adeeff3af775834c8acce2ce85d95c`.
+- Re-baselined first executable slice: natural-language request → local/AI single-step plan → explicit review → exact-name app launch → optional API 35+ exact-package foreground observation → honest result/recovery. The implementation already exists; it is not yet a semantic in-app workflow and is not physically validated.
+- Immediate next milestone is target-device validation on OnePlus 9 Pro / crDroid Android 17 / KernelSU Next, not another generic framework or Accessibility service. Test Root grant/diagnostics, exact app launch, Usage Access enable/revoke and foreground observation, cancellation/process cleanup, and KernelSU helper install/boot/uninstall. Keep results separated by evidence level.
+- Accessibility remains disabled and production workflow catalog empty. Do not request Accessibility access until a specific reversible app action and an independently observable semantic postcondition have been selected.
+- The first target-device smoke test can use app launch/foreground only; if Usage Access is unavailable or denied, launch remains usable and outcome must stay unresolved. Never treat package foreground as proof that an in-app task completed.
+- Next assistant session: read this checkpoint, verify live branch/CI again, and ask only for the missing physical-device result if needed. Do not create another HEAD-only documentation commit unless a substantive batch is ready.
+
+---
+
 ## Latest handoff — 2026-12-25
 
 - Live `main` HEAD at this checkpoint: `f6909f770ea2f81727b1508a62edef269828f37c`; latest code-bearing SHA: `f87cc78696fec015b8c5f20471fdb290414f6f34`.
