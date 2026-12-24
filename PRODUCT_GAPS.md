@@ -5,7 +5,7 @@
 ## P0 — First real user workflow is not yet proven end to end
 
 - [ ] Complete the narrow app-launch vertical slice: user names one installed app; JARVIS resolves it unambiguously; presents the exact target; receives explicit user review; launches only that app; independently confirms target-package foreground entry before reporting verified success.
-- [ ] First-use Usage Access explanation/choice and safe interrupted-settings recovery are implemented on the isolated, unvalidated branch `work/ai-transcript-process-recovery` at `a2173f16595b15442dafb3f97385c2168e35587a`. The command is never persisted or replayed after Activity/process recreation.
+- [ ] First-use Usage Access explanation/choice and safe interrupted-settings recovery are implemented on the isolated, unvalidated branch `work/ai-transcript-process-recovery` at `b9e1ce0dce79c94b0d40141b8fa071de84246510`. The command is never persisted or replayed after Activity/process recreation.
 - [~] Added three deterministic JVM pipeline tests for local planning/dispatch, canonical authorization, task completion and foreground-evidence outcomes. They cover verified success, dispatch-only NEEDS_ATTENTION, and ambiguous-target failure. They do not cover the full chat/AI proposal/review/UI-to-platform path; all tests remain unexecuted.
 - [ ] Run all 15 focused JVM tests and exact-SHA consolidated Android CI before merging. Keep API 35 instrumentation and OnePlus 9 Pro / crDroid Android 17 validation separate.
 - [ ] If the user declines Usage Access, app launch remains available as dispatch-only and the result must clearly say foreground entry was not independently confirmed. If access is revoked or evidence is unavailable/inconclusive, never claim verified success; leave the task NEEDS_ATTENTION and hand off the uncertainty.
@@ -14,7 +14,7 @@
 
 ## P1 — AI transcript and process lifecycle consistency
 
-- [~] Implemented on the isolated, unvalidated branch `work/ai-transcript-process-recovery` (head `a2173f16595b15442dafb3f97385c2168e35587a`): request-ID-idempotent proposal summaries while rebuilding the review card; process-session-aware interruption of stale pending/review transcript state; no proposal persistence or replay.
+- [~] Implemented on the isolated, unvalidated branch `work/ai-transcript-process-recovery` (head `b9e1ce0dce79c94b0d40141b8fa071de84246510`): request-ID-idempotent proposal summaries while rebuilding the review card; process-session-aware interruption of stale pending/review transcript state; no proposal persistence or replay.
 - [x] Added five additional deterministic JVM regression cases alongside the three existing transcript-placeholder tests (eight focused tests total). Source-level review only; tests have not run.
 - [ ] Run all eight focused transcript tests and exact-SHA Android CI before merging.
 
@@ -39,3 +39,6 @@
 
 
 - [~] Post-settings confirmation now requires a still-pending launch, a live in-memory command, and no already-visible confirmation. Explicit continue/cancel/dismissal closes the handoff; a command lost during Activity recreation is reported, never replayed. One policy regression test and two Activity instrumentation cases were added. All remain unexecuted.
+
+
+- [ ] Static review correction on candidate `b9e1ce0dce79c94b0d40141b8fa071de84246510`: the post-settings confirmation now captures a non-null command before callback use, avoiding the nullable-to-non-null Kotlin type mismatch. This source correction is not build-verified; exact-SHA CI remains required.
