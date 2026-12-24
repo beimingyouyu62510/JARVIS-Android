@@ -463,3 +463,12 @@
 - Follow-up commit: `0e5f54cba8cdc468741c144b18a6e8f16baba2ae`.
 - Exact-SHA Android CI run #51592639746 is pending at the time of this note. The earlier run for `000c4c45` is superseded by this follow-up; only the latest exact-SHA result should be used.
 - API 35 instrumentation for the latest code is not yet dispatched. Physical-device validation remains pending.
+
+## Latest authoritative checkpoint — 2026-12-24
+
+- Live `main` HEAD: `52cacbb196a26b02455ca7e5eb3dcf8a66be19eb`.
+- Android CI #51594515037 (run 306) passed for this exact SHA. The Gradle step, lint, JVM tests, instrumentation-source compilation, Debug APK and artifact uploads all succeeded.
+- The fresh-task handoff tests now agree with ADR-0015: a recovered `NEEDS_ATTENTION` task cannot resume validation under its old ID; fresh user intent must create a new task.
+- Product sequencing is accelerated by [DELIVERY_ACCELERATION_PLAN.md](docs/strategy/DELIVERY_ACCELERATION_PLAN.md): AI planning and the first visible end-to-end capability now advance alongside bounded reliability work.
+- Actual current limitation: chat still routes through deterministic `LocalTaskPlanner`; no AI provider, voice pipeline or Accessibility service exists. The next implementation should make AI proposals structured, validated and non-authoritative, then connect them to the existing authorization/task pipeline.
+- The 30–45 day first-usable-assistant target is aspirational and depends on provider setup and OnePlus real-device validation.

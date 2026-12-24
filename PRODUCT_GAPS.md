@@ -254,3 +254,16 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - Low-confidence requests now have a clear UI response: no action was executed; the user should restate the goal or target. The restated request is a new task, not a replay.
 - Same-task revalidation from `AWAITING_USER` and `NEEDS_ATTENTION` is blocked to preserve task identity and the ADR-0013 fresh-task rule. Explicit approval of a still-pending `AWAITING_APPROVAL` task remains separate.
 - Remaining work: surface pending `AWAITING_USER` records in a compact task history, provide an explicit safe dismissal/acknowledgement path, and eventually learn only from verified outcomes—not from self-report. Do not add broad monitoring permissions to solve this UI gap.
+
+## Delivery acceleration update (2026-12-24)
+
+The sequence above is now accelerated: do not defer AI until every recovery and reliability enhancement is complete. Keep the existing safety core, but develop AI planning and the first user-visible end-to-end task in parallel. The active execution plan is [DELIVERY_ACCELERATION_PLAN.md](docs/strategy/DELIVERY_ACCELERATION_PLAN.md).
+
+Immediate priority:
+1. Provider-neutral AI planning contract and strict structured-output validation.
+2. User-configured provider with secure credential handling and deterministic local fallback.
+3. AI plan preview → capability validation → authorization → execution → honest result/handoff.
+4. A separately opt-in, revocable Accessibility adapter for one narrow semantic UI workflow.
+5. Target-phone validation before expanding to more apps or autonomy.
+
+The 30–45 day first-usable-assistant target is an aggressive planning target, not a delivery guarantee. Existing safety invariants remain unchanged: models cannot issue shell commands, grant permissions, choose risk levels or claim verification.

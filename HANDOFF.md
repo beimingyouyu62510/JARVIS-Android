@@ -599,3 +599,13 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Follow-up commit: `0e5f54cba8cdc468741c144b18a6e8f16baba2ae`.
 - Exact-SHA Android CI run #51592639746 is pending at the time of this note. The earlier run for `000c4c45` is superseded by this follow-up; only the latest exact-SHA result should be used.
 - API 35 instrumentation for the latest code is not yet dispatched. Physical-device validation remains pending.
+
+## Latest authoritative checkpoint — 2026-12-24
+
+- Live `main` HEAD at this checkpoint: `52cacbb196a26b02455ca7e5eb3dcf8a66be19eb`.
+- Exact-SHA Android CI #51594515037 (run 306) completed successfully: shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, Android instrumentation-source compilation, Debug APK build and both artifact uploads.
+- Fixed two stale test expectations from the fresh-task handoff change: the durable `app.launch` test now supplies its required label; recovery tests now assert that `NEEDS_ATTENTION` cannot transition back to `VALIDATING` under the same task ID.
+- The preceding code run #51592639746 failed only those two unit tests; the new exact-SHA run is green.
+- Next product direction: follow [DELIVERY_ACCELERATION_PLAN.md](docs/strategy/DELIVERY_ACCELERATION_PLAN.md). Advance AI planning and a thin user-visible task loop in parallel with bounded reliability work; do not continue infrastructure-only expansion.
+- No AI provider or Accessibility service is implemented yet. Do not imply the accelerated plan itself is code.
+- Before the next code batch, inspect current main, the actual planner/chat flow, capability registry and tests. First implementation target is a strict provider-neutral AI plan contract with no model-controlled privilege or execution authority.
