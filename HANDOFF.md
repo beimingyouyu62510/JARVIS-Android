@@ -1,3 +1,12 @@
+## Project health review policy — adopted 2026-12-25
+
+- Every 7 days: lightweight health check of live main/CI, blockers, progress and documentation freshness.
+- Every 14 days: comprehensive audit with a dated report and prioritized, testable work plan.
+- At each major milestone: focused end-to-end milestone audit.
+- Trigger an immediate focused review for material security, data-integrity, authorization or release-blocking issues.
+- Policy and required evidence/output format: [docs/strategy/PROJECT_HEALTH_REVIEW_CADENCE.md](docs/strategy/PROJECT_HEALTH_REVIEW_CADENCE.md).
+- First lightweight check due 2027-01-01; first comprehensive audit due 2027-01-08. These are due dates, not an automatic background scheduler.
+
 ## Latest verified checkpoint — 2026-12-25
 
 - Latest code-bearing SHA: `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`; exact-SHA Android CI #336 (run `51631074949`) passed all fast validation and artifact-upload steps.

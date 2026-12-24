@@ -85,3 +85,14 @@ These windows are targets for sequencing and prioritization. Provider credential
 ## Operating rule
 
 For every infrastructure change, identify the next user-visible capability it enables. If a task does not improve safety, unblock the next vertical slice or resolve a confirmed defect, defer it.
+
+## Project health review cadence (adopted 2026-12-25)
+
+The project now follows [Project health review cadence](PROJECT_HEALTH_REVIEW_CADENCE.md):
+
+- Lightweight health check every 7 days.
+- Comprehensive audit every 14 days, with a dated report and prioritized executable work plan.
+- Milestone-specific audits after major vertical slices.
+- Immediate focused review for material security, data-integrity, authorization or release-blocking findings.
+
+Audits must distinguish static review, JVM/unit tests, instrumentation compilation, emulator runtime evidence and physical-device evidence. Related fixes are batched to reduce redundant CI. Each finding carries severity, evidence, impact, dependencies, relative effort, tests and acceptance criteria. The cadence is an engineering policy, not an automatic background scheduler; it runs during project work sessions and a missed review is performed at the next session.
