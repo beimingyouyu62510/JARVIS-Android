@@ -1,9 +1,8 @@
 # JARVIS Android — Project Audit
 
-> **Current status correction (2026-12-24):** This audit is a historical ledger and contains older findings below that were subsequently resolved. The last code-bearing checkpoint is `1d376b0f5ac9372f77bf6b80971ec07d3e0db148`; its Android CI #51483463069 and API 35 instrumentation #51483463041 were queued. A documentation-only handoff refresh follows; always refresh the live main HEAD and its runs. The following earlier findings are resolved in current source: planner false-positive guard; live trusted-confidence policy; snapshot invariants/strict UTF-8; process-level task ownership; live persist-before-side-effect task snapshots; conservative non-replaying startup recovery; Activity-safe diagnostic completion mailbox; fail-closed handling of snapshot initialization failures. Do not interpret older unchecked boxes or statements such as “repository is not connected” as current status.
+> **Current status correction (2026-12-24):** Current `main` is `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb`. Exact-SHA Android CI #51490877673 passed. API 35 instrumentation #51490877676 was still running at this checkpoint. The preceding fully validated code checkpoint `d6438e92e40a33656162f5d78169eef8ca20101c` passed CI and five API 35 instrumentation tests (0 skipped, 0 failed). The latest source contains durable lifecycle closure fault handling for both Root and Android Intent paths, Root reader fail-fast behavior, and a bilingual README update. Physical-device, process-death and long-run Root validation remain separate and pending.
 
-> **Still open:** Android instrumentation and real AtomicFile tests; target-device/background/process-death validation; remaining P2 release hardening. Invocation-bound one-shot evidence provenance was implemented in ADR-0006. Android instrumentation sources now cover AtomicFile and Activity recreation; exact-HEAD emulator validation is pending. Physical-device validation remains separate and pending.
-
+> **Still open:** OnePlus 9 Pro / Android 17 / KernelSU Next validation; actual Root authorization and module behavior; process-death recovery under device lifecycle pressure; end-to-end verification of Android destinations; remaining P2 release hardening. Do not treat emulator success as device certification.
 
 **Status: IN PROGRESS — first-pass architecture/product audit recorded; full audit not complete.**
 
@@ -465,3 +464,14 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - [ ] Root output reader ordinary exceptions mark captured output incomplete; fatal Errors are propagated to the command thread after reader cleanup.
 - [ ] Fault-injection and output-capture tests require exact-SHA CI confirmation.
 - Emulator baseline: five API 35 instrumentation tests passed on `95d9a1a...`; no physical-device validation is claimed.
+
+
+#### Android Intent closure and Root reader hardening — 2026-12-24
+
+- [x] Android Intent task closure extracted into a testable handler; persistence failures no longer escape directly to the UI thread.
+- [x] JVM fault-injection tests added for failed dispatch and verification writes; accepted-but-unobservable Intent remains NEEDS_ATTENTION.
+- [x] Root output-reader ordinary failures are typed and polled to prevent child-process pipe stalls.
+- [x] Fatal reader Errors are propagated on the command thread after cleanup, not thrown uncaught from the reader thread.
+- [x] Exact-SHA Android CI #51490877673 passed.
+- [ ] Exact-SHA API 35 instrumentation #51490877676 was pending at this checkpoint.
+- [ ] Physical-device and process-death validation remain pending.

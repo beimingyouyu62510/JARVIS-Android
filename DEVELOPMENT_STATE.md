@@ -1,6 +1,6 @@
 # Development state
 
-> **Checkpoint (2026-12-24):** current `main` is `7761728a3fcd2222adcd0edceb834de7727bdc29` (workflow-only change). Android CI #51489048698 passed. Instrumentation #51489048706 completed its emulator test step successfully and is finishing cleanup. The preceding code-bearing SHA `95d9a1a1714c062f512d2859f7b11a8211b752a4` passed five API 35 instrumentation tests (0 skipped, 0 failed). Fetch live `main` and exact-SHA runs before every new edit.
+> **Checkpoint (2026-12-24):** current `main` is `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb`. Exact-SHA Android CI #51490877673 passed. API 35 instrumentation #51490877676 is in progress and must be refreshed before claiming emulator validation. The preceding fully validated code SHA `d6438e92e40a33656162f5d78169eef8ca20101c` passed CI and five API 35 instrumentation tests. Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
 
@@ -98,3 +98,12 @@
 - Fatal reader Errors cross the thread boundary and are rethrown after process/reader cleanup.
 - Process-stop interruption restores the interrupt flag.
 - New tests cover reader-failure classification and fatal propagation; exact-SHA CI/emulator validation is pending.
+
+
+### Android Intent lifecycle closure and Root reader containment
+
+- `AndroidCapabilityTaskCompletionHandler` contains exceptions from durable dispatch/verification closure and reports the last durable state without throwing onto the UI thread.
+- Three JVM tests cover dispatch persistence failure, verification persistence failure, and the accepted-Intent NEEDS_ATTENTION classification.
+- Root reader IOException is polled by the command thread, terminates the child promptly and returns typed OutputReaderFailure.
+- Fatal reader Errors are recorded by the reader thread and rethrown only by the command thread after cleanup; the reader thread itself does not throw uncaught Errors.
+- Exact-SHA Android CI #51490877673 passed; API 35 instrumentation #51490877676 was pending at this checkpoint.
