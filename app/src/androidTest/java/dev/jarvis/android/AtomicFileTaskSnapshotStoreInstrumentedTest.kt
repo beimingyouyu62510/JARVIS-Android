@@ -1,6 +1,7 @@
 package dev.jarvis.android
 
 import android.content.Context
+import android.content.ContextWrapper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
@@ -8,6 +9,7 @@ import android.util.AtomicFile
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -130,6 +132,35 @@ class AtomicFileTaskSnapshotStoreInstrumentedTest {
             TaskExecutionOutcome.NEEDS_ATTENTION,
             restartedRepository.get("task-maybe-dispatched")?.outcome
         )
+    }
+
+
+    @Test
+    fun taskRuntimeFailsClosedOnCorruptAtomicFileWithoutReplacingIt() {
+        val isolatedFiles = File(directory, "runtime-files").apply { mkdirs() }
+        val snapshotFile = File(isolatedFiles, "task-recovery/snapshots.v1").apply {
+            parentFile?.mkdirs()
+        }
+        val corrupt = "corrupt-task-history-must-survive".toByteArray(Charsets.UTF_8)
+        snapshotFile.writeBytes(corrupt)
+
+        val isolatedContext = object : ContextWrapper(context) {
+            override fun getFilesDir(): File = isolatedFiles
+        }
+        val runtime = TaskRuntime(isolatedContext)
+        try {
+            assertFalse(runtime.snapshotStorageReady)
+            assertEquals("IllegalArgumentException", runtime.snapshotStorageFailure)
+            assertArrayEquals(corrupt, snapshotFile.readBytes())
+            try {
+                runtime.snapshotRepository.all()
+                fail("A runtime with corrupt history must not expose an empty repository")
+            } catch (_: IllegalStateException) {
+                // Expected: failed initialization leaves the repository unavailable.
+            }
+        } finally {
+            runtime.worker.shutdownNow()
+        }
     }
 
 }
