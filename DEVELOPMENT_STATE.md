@@ -3,7 +3,7 @@
 - Latest code-bearing SHA `f87cc78696fec015b8c5f20471fdb290414f6f34` passed exact-SHA Android CI Run #338 (`51635534416`): Shell validation, KernelSU module ZIP validation, Android Lint, JVM tests, Debug APK build, and APK/module artifact uploads all succeeded.
 - `system.logcat.capture` receives a 192 Ki-character bounded output budget for its fixed 500-line request; ordinary Root diagnostics retain 14,000 characters. Registry regression assertions cover the dedicated budget and unchanged defaults. The budget is below the 256 Ki-character local snapshot cap; actual device-side truncation behavior remains to be observed.
 - Recovery-review retention fix in `a337bb2bf62fbfbbcda362e48b58dd7e38f7d10e` passed exact-SHA fast CI Run `51633143468`; reviewed terminal snapshots are protected from eviction and storage-unavailable behavior remains fail-closed.
-- Latest `main` HEAD at this checkpoint is documentation commit `1bcff5c3948c1670772ff48321455373b71d31d0`; latest code-bearing SHA remains `f87cc78696fec015b8c5f20471fdb290414f6f34`.
+- Latest `main` HEAD at this checkpoint is documentation commit `f6909f770ea2f81727b1508a62edef269828f37c`; latest code-bearing SHA remains `f87cc78696fec015b8c5f20471fdb290414f6f34`.
 - API 35 full instrumentation passed Run #34 (`51637273422`), head `b1397b8164adeeff3af775834c8acce2ce85d95c`, direct descendant of code SHA `f87cc78`; inspected XML: 27 tests, 0 failures, 0 errors, 0 skipped on API 35 AOSP ATD. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next physical-device validation remains pending.
 
 ## Latest verified checkpoint — 2026-12-25
