@@ -49,3 +49,12 @@ A generic model-directed clicker is not acceptable. App content can contain prom
 - Which installed app and reversible workflow should be the first concrete vertical slice?
 - Can the chosen app expose stable resource IDs and an independently observable postcondition?
 - Which Android versions and OEM Accessibility event behaviors must be supported?
+
+
+## Implementation checkpoint — code-owned catalog (2026-12-25)
+
+- The preparatory session gate now resolves workflow bindings through `AccessibilityWorkflowRegistry`, an immutable code-owned catalog. Production catalog is empty until a reviewed workflow definition is added in source.
+- Session creation takes a workflow ID, exact target package and app version; it does not accept a caller-constructed binding. Unknown workflow IDs and package/version mismatches fail closed.
+- JVM tests cover the empty production catalog, duplicate workflow IDs and exact package/version resolution, alongside session/ticket lifetime and replay controls.
+- Exact-SHA fast CI #326 / run `51621918171` passed for commit `e90bfaf44f441b2b17df74d70de6f7af2629f064`.
+- This does not change the ADR status: **Proposed**. There is still no AccessibilityService, manifest permission, user permission flow, UI inspection or concrete app workflow. Manual API 35 instrumentation and physical-device validation remain outstanding.

@@ -426,3 +426,13 @@ The first AI experience supports only a single proposed action: open Android Set
 - API 35 AOSP ATD Instrumentation #32 passed on the same SHA; inspected report: 23 tests, 0 failures, 0 errors, 0 skipped. AI provider parser/Keystore, capability adapter, AtomicFile persistence, Root process/pipe and TaskRuntime lifecycle suites all ran.
 - This is emulator evidence only; no real OpenAI network request, process-kill recovery, or OnePlus 9 Pro physical validation is claimed.
 - A follow-up hardening change releases the coordinator single-flight gate in `finally` if a fatal planner `Error` propagates while the process remains alive. A regression test is added; awaiting its own fast CI.
+
+
+## Accessibility workflow registration checkpoint (2026-12-25)
+
+- The session gate now resolves workflow bindings from an immutable code-owned `AccessibilityWorkflowRegistry`; production catalog is intentionally empty. Model/provider output cannot register a workflow or pass an arbitrary binding into session creation.
+- Exact-SHA fast CI #326 / run `51621918171` passed on `e90bfaf44f441b2b17df74d70de6f7af2629f064`, including Lint, JVM tests, instrumentation-source compilation, Debug APK and APK/KernelSU artifact uploads.
+- Tests cover production-empty behavior, unknown workflow, exact package/version matching and duplicate IDs in addition to existing session/ticket controls.
+- Still absent: AccessibilityService, manifest service, user permission flow, UI-node inspection, real workflow, app-specific postcondition verifier and cross-app execution.
+- ADR-0020 remains Proposed. Next engineering slice is fake-backed workflow resolution and verifier contracts. Choosing the first real workflow requires a confirmed installed app and a reversible operation with a reliable independent postcondition; do not assume either.
+- Manual API 35 instrumentation for this exact code and OnePlus 9 Pro physical validation remain pending. CI source compilation is not runtime proof.

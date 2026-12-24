@@ -616,3 +616,14 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Exact-SHA API 35 AOSP ATD instrumentation #32 / run `51612658744` passed. Its downloaded XML report confirms 23 tests, 0 failures, 0 errors and 0 skipped. Coverage includes AI provider parser/Keystore (3), capability adapter (4), review AtomicFile (3), task snapshot AtomicFile (5), Root process/pipe (2), and TaskRuntime/recovery lifecycle (6).
 - The API 35 result does not prove real provider network behavior or OS process-death recovery. Physical OnePlus validation remains pending.
 - Follow-up static review found fatal planner `Error` could strand the process-local single-flight flag if the process survived. A `finally` release and regression test have been added; this follow-up SHA still needs fast CI.
+
+
+## Accessibility workflow catalog — fast CI validated (2026-12-25)
+
+- Live `main` HEAD at this checkpoint: `e90bfaf44f441b2b17df74d70de6f7af2629f064`.
+- Exact-SHA fast Android CI #326 / run `51621918171` passed. All steps succeeded: shell scripts, KernelSU ZIP metadata/layout/CRC, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build, APK artifact upload and KernelSU module artifact upload.
+- Added `AccessibilityWorkflowRegistry` as an immutable code-owned catalog. Production returns an empty catalog; definitions can only be added by reviewed source changes. There is no provider/runtime registration API.
+- Session creation now resolves a workflow ID against exact package name and app version through the catalog; arbitrary caller-supplied workflow bindings are no longer accepted. Added tests for empty production catalog, unknown/mismatched definitions and duplicate IDs.
+- This code is a preparatory gate only. No AccessibilityService, manifest service, permission request, UI tree access, gesture, real app workflow or automation claim is present.
+- ADR-0020 remains Proposed. Manual API 35 instrumentation for this exact batch and physical OnePlus validation are not yet complete.
+- Next: continue fake-backed workflow contract and independent postcondition-verification design; do not add an AccessibilityService or select a concrete target app without a device-grounded reversible workflow.

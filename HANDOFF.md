@@ -781,3 +781,14 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - The AI planning coordinator JVM suite is included in the successful fast CI unit-test task; API 35 instrumentation does not claim to test real provider network requests or actual process death/restart.
 - A follow-up hardening issue was identified in source review: a fatal `Error` from the planner (as distinct from an ordinary `Exception`) could leave the in-process single-flight flag set if the process survived. A small follow-up now releases that flag in `finally` while allowing fatal errors to propagate, with a deterministic regression test. This follow-up needs its own exact-SHA fast CI; the already-passed #314/#32 results apply only to the prior SHA.
 - OnePlus 9 Pro / crDroid Android 17 / KernelSU Next physical-device validation remains pending.
+
+
+## Accessibility workflow registry and CI checkpoint (2026-12-25)
+
+- Exact-SHA fast Android CI #326 / run `51621918171` passed for `e90bfaf44f441b2b17df74d70de6f7af2629f064`. Shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build, and both artifact uploads completed successfully.
+- Added `AccessibilityWorkflowRegistry`, an immutable code-owned catalog. The production catalog is intentionally empty until a concrete workflow is reviewed and added in source.
+- `AccessibilitySessionRegistry.openSession` now accepts only workflow ID, exact target package and app version, then resolves the binding through the catalog. Callers can no longer supply an arbitrary `AccessibilityWorkflowBinding` to create a session.
+- Tests cover empty production catalog, unknown workflow, package/version mismatch and duplicate workflow IDs, while retaining session expiry, ticket identity, one-shot claim and action-budget tests.
+- This remains preparatory authorization infrastructure: no AccessibilityService, manifest service declaration, permission prompt, screen/node inspection, real workflow or cross-app action exists.
+- ADR-0020 remains Proposed. Do not choose a target app or invent an installed-app workflow. The next safe engineering step is to review the registry/session boundary and build fake-backed workflow resolution/verification contracts without adding a platform service. Selecting the first real app-specific workflow remains a user/device-dependent decision.
+- Manual API 35 instrumentation for the latest Accessibility/session changes is still pending; fast CI compilation is not emulator runtime evidence. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains pending.
