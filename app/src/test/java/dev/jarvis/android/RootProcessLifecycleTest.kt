@@ -55,7 +55,8 @@ class RootProcessLifecycleTest {
         assertFalse(reader.isAlive)
     }
 
-    @Test fun reportsReaderThatDoesNotExitWithinBoundedJoin() {
+    @Test(timeout = 2_000)
+    fun reportsReaderThatDoesNotExitWithinBoundedJoin() {
         val process = FakeProcess()
         val release = java.util.concurrent.CountDownLatch(1)
         process.input = object : InputStream() {

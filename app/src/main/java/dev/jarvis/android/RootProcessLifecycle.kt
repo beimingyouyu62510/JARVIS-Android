@@ -47,7 +47,10 @@ internal object RootProcessLifecycle {
         }
         if (reader == null) return true
         return try {
-            reader.join(joinMillis.coerceAtLeast(0))
+            // Thread.join(0) means wait forever, not "do not wait".
+            // Treat zero as an immediate liveness check to preserve bounded cleanup.
+            val boundedWaitMillis = joinMillis.coerceAtLeast(0)
+            if (boundedWaitMillis > 0) reader.join(boundedWaitMillis)
             !reader.isAlive
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()

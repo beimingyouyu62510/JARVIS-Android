@@ -455,3 +455,12 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Code commits: `bf5a48993c11786b3e5c285983b3dcfc24fb66e5`, `429cefc76deb58f169c119ab51fff58e608afbb0`, `1baab0d2932b76c6cd14615f2635fe54d2a9d6bb`.
 - These commits supersede the earlier in-progress CI target; check the exact-SHA run for the latest source. No emulator or physical-device validation has been performed.
 - Next: run exact-SHA CI, then add review state/history UI with explicit self-report labels and no execution side effects.
+
+
+## CI incident — JVM test deadlock caused by zero-duration Thread.join (2026-12-24)
+
+- Android CI run #51569632447 (`1baab0d2932b76c6cd14615f2635fe54d2a9d6bb`) was manually cancelled after 53m26s. The log proves Gradle reached `:app:testDebugUnitTest` at 10:54:31 UTC and emitted no later task completion before cancellation at 11:45:53 UTC.
+- Root cause: `RootProcessLifecycleTest.reportsReaderThatDoesNotExitWithinBoundedJoin` called `closeOutputReader(..., joinMillis = 0)` while the reader thread waited on a latch that the test released only after the call returned.
+- Production code forwarded zero to `Thread.join(0)`. Java defines `join(0)` as an unbounded wait, creating a deterministic deadlock. This was not an Android SDK download, Gradle dependency, lint, APK packaging or emulator issue.
+- Fix: zero join duration now performs an immediate reader-liveness check without calling `join`; positive durations retain bounded joining. The regression test has a 2-second JUnit timeout so a future regression fails instead of hanging CI indefinitely.
+- The cancelled run did not validate the source SHA. Verify the fix with the next exact-SHA fast CI before resuming feature work.
