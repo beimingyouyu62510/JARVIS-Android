@@ -8,7 +8,9 @@ package dev.jarvis.android
 internal class TaskSnapshotRepository(
     private val store: TaskSnapshotStore,
     private val nowMillis: () -> Long = System::currentTimeMillis,
-    private val maxSnapshots: Int = TaskSnapshotCodec.MAX_SNAPSHOTS
+    private val maxSnapshots: Int = TaskSnapshotCodec.MAX_SNAPSHOTS,
+    /** Null means review history is unavailable, so terminal snapshots must not be evicted. */
+    private val protectedSnapshotTaskIds: () -> Set<String>? = { emptySet() }
 ) {
     private val snapshots = LinkedHashMap<String, TaskRecoverySnapshot>()
     private var initialized = false
@@ -92,8 +94,12 @@ internal class TaskSnapshotRepository(
      * PROPOSED has no dispatch evidence and cannot represent a side effect. It can
      * be evicted like terminal history if a creation attempt failed mid-transition.
      */
-    private fun isEvictable(snapshot: TaskRecoverySnapshot): Boolean =
-        snapshot.state in terminalStates || snapshot.state == TaskState.PROPOSED
+    private fun isEvictable(snapshot: TaskRecoverySnapshot): Boolean {
+        if (snapshot.state == TaskState.PROPOSED) return true
+        if (snapshot.state !in terminalStates) return false
+        val protectedIds = protectedSnapshotTaskIds() ?: return false
+        return snapshot.taskId !in protectedIds
+    }
 
     private companion object {
         val terminalStates = setOf(

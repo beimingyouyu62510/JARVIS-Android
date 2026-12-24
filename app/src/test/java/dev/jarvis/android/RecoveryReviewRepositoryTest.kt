@@ -89,6 +89,29 @@ class RecoveryReviewRepositoryTest {
     }
 
     @Test
+    fun terminalTaskCanRemainAValidReferenceForPersistedReviewMetadata() {
+        val store = MemoryStore()
+        val first = RecoveryReviewRepository(store)
+        first.initialize(setOf("terminal-task"))
+        first.put("terminal-task", RecoveryReviewState.USER_REPORTED_COMPLETED, 40L)
+
+        val reopened = RecoveryReviewRepository(store)
+        reopened.initialize(setOf("terminal-task"))
+
+        assertEquals(
+            RecoveryReviewState.USER_REPORTED_COMPLETED,
+            reopened.get("terminal-task")
+        )
+        assertEquals(setOf("terminal-task"), reopened.retainedTaskIdsOrNull())
+    }
+
+    @Test
+    fun unavailableReviewRepositoryReturnsNullRetentionProtection() {
+        val repository = RecoveryReviewRepository(MemoryStore())
+        assertEquals(null, repository.retainedTaskIdsOrNull())
+    }
+
+    @Test
     fun failedWriteDoesNotPublishReviewState() {
         val store = MemoryStore()
         val repository = RecoveryReviewRepository(store)

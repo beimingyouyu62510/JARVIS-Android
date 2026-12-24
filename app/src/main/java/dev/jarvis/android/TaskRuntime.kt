@@ -16,8 +16,12 @@ internal class TaskRuntime(
         File(context.filesDir, "task-recovery/review.v1")
     )
 ) {
+    // Initialize the secondary review repository first so snapshot retention can protect
+    // every task ID that has durable user-review metadata.
+    val recoveryReviewRepository = RecoveryReviewRepository(reviewStore)
     val snapshotRepository = TaskSnapshotRepository(
-        AtomicFileTaskSnapshotStore(File(context.filesDir, "task-recovery/snapshots.v1"))
+        store = AtomicFileTaskSnapshotStore(File(context.filesDir, "task-recovery/snapshots.v1")),
+        protectedSnapshotTaskIds = { recoveryReviewRepository.retainedTaskIdsOrNull() }
     )
     private val initialization: Result<List<TaskRecoveryResult>> = try {
         Result.success(snapshotRepository.initialize())
@@ -31,13 +35,10 @@ internal class TaskRuntime(
 
     // Review metadata is deliberately isolated from the authoritative execution history.
     // A review-store failure must never disable task execution or hide recovered snapshots.
-    val recoveryReviewRepository = RecoveryReviewRepository(
-        reviewStore
-    )
     private val reviewInitialization = initializeRecoveryReviewSafely(
         repository = recoveryReviewRepository,
         knownTaskIds = if (snapshotStorageReady) {
-            TaskRecoveryPresentation.reviewableTaskIds(snapshotRepository.all())
+            snapshotRepository.all().mapTo(linkedSetOf()) { it.taskId }
         } else {
             emptySet()
         },

@@ -126,6 +126,48 @@ class TaskRuntimeLifecycleInstrumentedTest {
         }
     }
 
+
+    @Test
+    fun terminalSnapshotKeepsItsPersistedReviewReferenceAcrossRuntimeRestart() {
+        val (root, context) = isolatedRuntimeContext("terminal-review-reference")
+        val snapshotFile = File(root, "task-recovery/snapshots.v1")
+        val reviewFile = File(root, "task-recovery/review.v1")
+        val terminal = TaskRecoverySnapshot(
+            taskId = "reviewed-terminal-task",
+            capabilityId = "device.report",
+            state = TaskState.CANCELLED,
+            outcome = TaskExecutionOutcome.CANCELLED,
+            revision = 2L,
+            createdAtMillis = 100L,
+            updatedAtMillis = 200L,
+            dispatchStartedAtMillis = null
+        )
+        AtomicFileTaskSnapshotStore(snapshotFile).save(listOf(terminal))
+        AtomicFileRecoveryReviewStore(reviewFile).save(
+            listOf(
+                RecoveryReviewRecord(
+                    taskId = terminal.taskId,
+                    state = RecoveryReviewState.USER_REPORTED_NOT_COMPLETED,
+                    updatedAtMillis = 250L
+                )
+            )
+        )
+
+        val runtime = TaskRuntime(context)
+        try {
+            assertTrue(runtime.snapshotStorageReady)
+            assertTrue(runtime.recoveryReviewStorageReady)
+            assertEquals(terminal, runtime.snapshotRepository.get(terminal.taskId))
+            assertEquals(
+                RecoveryReviewState.USER_REPORTED_NOT_COMPLETED,
+                runtime.recoveryReviewRepository.get(terminal.taskId)
+            )
+        } finally {
+            runtime.worker.shutdownNow()
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     fun corruptSecondaryReviewStoreDoesNotHideHealthyPrimaryHistory() {
         val (root, context) = isolatedRuntimeContext("corrupt-secondary")

@@ -204,6 +204,45 @@ class TaskSnapshotRepositoryTest {
         assertTrue(repository.get("done-2") != null)
     }
 
+    @Test fun capacityNeverEvictsTerminalSnapshotReferencedByReviewMetadata() {
+        val protectedIds = setOf("reviewed-terminal")
+        val repository = TaskSnapshotRepository(
+            store = MemoryStore(),
+            maxSnapshots = 3,
+            protectedSnapshotTaskIds = { protectedIds }
+        )
+        repository.initialize()
+        insertSucceeded(repository, "reviewed-terminal", 100L)
+        insertSucceeded(repository, "unreviewed-terminal", 200L)
+        repository.put(snapshot("active-proposed", created = 300L))
+
+        repository.put(snapshot("new-proposed", created = 400L))
+
+        assertTrue(repository.get("reviewed-terminal") != null)
+        assertNull(repository.get("unreviewed-terminal"))
+        assertTrue(repository.get("new-proposed") != null)
+    }
+
+    @Test fun unavailableReviewHistoryPreventsTerminalSnapshotEviction() {
+        val repository = TaskSnapshotRepository(
+            store = MemoryStore(),
+            maxSnapshots = 2,
+            protectedSnapshotTaskIds = { null }
+        )
+        repository.initialize()
+        insertCancelled(repository, "possibly-reviewed-terminal", 100L)
+        var active = snapshot("active", created = 200L)
+        repository.put(active)
+        active = advance(repository, active, TaskState.VALIDATING, TaskExecutionOutcome.NONE, 201L)
+        advance(repository, active, TaskState.RUNNING, TaskExecutionOutcome.NONE, 202L, 202L)
+
+        assertThrows(IllegalStateException::class.java) {
+            repository.put(snapshot("new-task", created = 300L))
+        }
+        assertTrue(repository.get("possibly-reviewed-terminal") != null)
+        assertTrue(repository.get("active") != null)
+    }
+
     @Test fun capacityRejectsNewWorkWhenAllSnapshotsAreActive() {
         val repository = TaskSnapshotRepository(MemoryStore(), maxSnapshots = 1)
         repository.initialize()

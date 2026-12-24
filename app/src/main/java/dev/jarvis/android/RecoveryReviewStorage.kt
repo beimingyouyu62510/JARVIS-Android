@@ -237,6 +237,16 @@ internal class RecoveryReviewRepository(
         knownTaskIds.add(taskId)
     }
 
+    /**
+     * Snapshot retention consumes this after review initialization. Null is fail-closed:
+     * if the secondary store could not be loaded, no terminal snapshot may be evicted.
+     */
+    @Synchronized
+    fun retainedTaskIdsOrNull(): Set<String>? {
+        if (!initialized) return null
+        return records.keys.toSet()
+    }
+
     @Synchronized
     fun get(taskId: String): RecoveryReviewState {
         check(initialized) { "Recovery review repository has not been initialized" }
