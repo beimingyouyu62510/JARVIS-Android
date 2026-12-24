@@ -202,3 +202,12 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - The installed-label fixture correction is awaiting API 35 instrumentation on exact candidate `50856fa3115ce3c3236ed451ad29bf716444575e`.
 - The PR-trigger automation is merged; the first candidate runs after enabling it are queued as Android CI #354 and Instrumentation #38. Their completion and exact-SHA reports remain the next verification gate.
 - OnePlus 9 Pro / crDroid Android 17 behavior remains a separate physical-device check.
+
+
+## Recurrence-prevention policy adopted — 2026-12-25
+
+- Decision: recurrence prevention is a permanent part of the engineering-efficiency mechanism, not an eleventh foundation-phase round or a new documentation subsystem.
+- A failure is fully closed only when its cause is sufficiently established, a proportionate prevention control exists, and that control has been exercised. Otherwise label it corrected-but-prevention-pending or unresolved.
+- Prefer regression tests, type/state invariants, static checks and CI guards over documentation-only reminders for deterministic defects. Keep human guidance for judgment and device-specific caveats.
+- Preserve exact SHA/run attribution, distinguish confirmed causes from hypotheses, retain unknowns as unknown, and do not weaken assertions or safety boundaries to get green checks.
+- Reuse the existing batch log and source-of-truth files; no incident tracker, dashboard or mandatory form is added. Apply this policy to real failures while keeping product delivery as the priority.
