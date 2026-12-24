@@ -11,6 +11,7 @@ internal data class AccessibilityWorkflowBinding(
     val targetPackage: String,
     val appVersionCode: Long,
     val allowedOperationIds: Set<String>,
+    val postconditionIdsByOperation: Map<String, String>,
     val sessionTtlMillis: Long,
     val maxActions: Int
 )
@@ -77,6 +78,7 @@ internal class AccessibilitySessionRegistry(
     private data class ActiveSession(
         val handle: AccessibilitySessionHandle,
         val allowedOperationIds: Set<String>,
+        val postconditionIdsByOperation: Map<String, String>,
         var actionsClaimed: Int = 0,
         var pendingTicket: AccessibilityActionTicket? = null
     )
@@ -124,7 +126,7 @@ internal class AccessibilitySessionRegistry(
             maxActions = binding.maxActions,
             nonce = UUID.randomUUID().toString()
         )
-        active = ActiveSession(handle, binding.allowedOperationIds.toSet())
+        active = ActiveSession(handle, binding.allowedOperationIds.toSet(), binding.postconditionIdsByOperation.toMap())
         return AccessibilitySessionOpenResult.Opened(handle)
     }
 

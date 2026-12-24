@@ -14,6 +14,7 @@ internal class AccessibilityWorkflowRegistry private constructor(
         val targetPackage: String,
         val appVersionCode: Long,
         val allowedOperationIds: Set<String>,
+        val postconditionIdsByOperation: Map<String, String>,
         val sessionTtlMillis: Long = DEFAULT_SESSION_TTL_MILLIS,
         val maxActions: Int = DEFAULT_MAX_ACTIONS
     )
@@ -25,7 +26,8 @@ internal class AccessibilityWorkflowRegistry private constructor(
         definitions.forEach(::validateDefinition)
         definitions.associate { definition ->
             definition.workflowId to definition.copy(
-                allowedOperationIds = definition.allowedOperationIds.toSet()
+                allowedOperationIds = definition.allowedOperationIds.toSet(),
+                postconditionIdsByOperation = definition.postconditionIdsByOperation.toMap()
             )
         }
     }
@@ -45,6 +47,7 @@ internal class AccessibilityWorkflowRegistry private constructor(
             targetPackage = definition.targetPackage,
             appVersionCode = definition.appVersionCode,
             allowedOperationIds = definition.allowedOperationIds,
+            postconditionIdsByOperation = definition.postconditionIdsByOperation,
             sessionTtlMillis = definition.sessionTtlMillis,
             maxActions = definition.maxActions
         )
@@ -56,6 +59,8 @@ internal class AccessibilityWorkflowRegistry private constructor(
         require(definition.appVersionCode > 0L) { "Invalid app version" }
         require(definition.allowedOperationIds.isNotEmpty()) { "Workflow must declare an operation" }
         require(definition.allowedOperationIds.all(::isIdentifier)) { "Invalid operation ID" }
+        require(definition.postconditionIdsByOperation.keys == definition.allowedOperationIds) { "Every operation must declare exactly one postcondition" }
+        require(definition.postconditionIdsByOperation.values.all(::isIdentifier)) { "Invalid postcondition ID" }
         require(definition.sessionTtlMillis in 1L..MAX_SESSION_TTL_MILLIS) { "Invalid session TTL" }
         require(definition.maxActions in 1..MAX_ACTIONS) { "Invalid action budget" }
     }

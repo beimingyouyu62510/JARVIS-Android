@@ -12,7 +12,8 @@ class AccessibilitySessionRegistryTest {
     )
     private val definition = AccessibilityWorkflowRegistry.Definition(
         workflowId = "demo.open_search", targetPackage = "com.example.shop",
-        appVersionCode = 42L, allowedOperationIds = setOf("focus_search")
+        appVersionCode = 42L, allowedOperationIds = setOf("focus_search"),
+        postconditionIdsByOperation = mapOf("focus_search" to "search_field_focused")
     )
     private val workflowRegistry = AccessibilityWorkflowRegistry.forTesting(listOf(definition))
     private val registry = AccessibilitySessionRegistry(workflowRegistry) { now }
@@ -118,7 +119,10 @@ class AccessibilitySessionRegistryTest {
 
     @Test fun sessionBudgetsComeOnlyFromTheRegisteredWorkflow() {
         val twoActionDefinition = definition.copy(
-            allowedOperationIds = setOf("focus_search", "submit_search"), maxActions = 2
+            allowedOperationIds = setOf("focus_search", "submit_search"),
+            postconditionIdsByOperation = mapOf(
+                "focus_search" to "search_field_focused", "submit_search" to "results_visible"
+            ), maxActions = 2
         )
         val twoActionRegistry = AccessibilitySessionRegistry(
             AccessibilityWorkflowRegistry.forTesting(listOf(twoActionDefinition))
