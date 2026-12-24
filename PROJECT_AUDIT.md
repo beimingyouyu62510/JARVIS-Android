@@ -1,6 +1,6 @@
 # JARVIS Android — Project Audit
 
-> **Current status correction (2026-12-24):** Current `main` is `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb`. Exact-SHA Android CI #51490877673 and API 35 instrumentation #51490877676 both passed; five API 35 emulator tests completed successfully (0 failed, 0 skipped). The preceding fully validated code checkpoint `d6438e92e40a33656162f5d78169eef8ca20101c` passed CI and five API 35 instrumentation tests (0 skipped, 0 failed). The latest source contains durable lifecycle closure fault handling for both Root and Android Intent paths, Root reader fail-fast behavior, and a bilingual README update. Physical-device, process-death and long-run Root validation remain separate and pending.
+> **Current status correction (2026-12-24):** Current code-bearing `main` checkpoint is `cb1bed81ebd860de39ab5cf94e207abc6a332261`. Exact-SHA Android CI #51493174323 passed. API 35 instrumentation #51493174426 was still running and adds a fresh-repository recovery test over Android AtomicFile. Previous code checkpoint `25315a647440f57d565957fd03d09ad02cb589ca` passed CI and five API 35 emulator tests (0 failed, 0 skipped); the log confirms KVM hardware acceleration was enabled. Physical-device, actual OS process-death and long-run Root validation remain separate and pending.
 
 > **Still open:** OnePlus 9 Pro / Android 17 / KernelSU Next validation; actual Root authorization and module behavior; process-death recovery under device lifecycle pressure; end-to-end verification of Android destinations; remaining P2 release hardening. Do not treat emulator success as device certification.
 
@@ -483,3 +483,11 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - [x] PROPOSED records are safely evictable under capacity because no dispatch evidence exists; active tasks are never evicted.
 - [x] Fault-injection tests verify no in-memory orphan and successful subsequent task creation.
 - Exact-SHA Android CI #51491634077 and API 35 instrumentation #51491634092 both passed; five API 35 emulator tests completed successfully (0 failed, 0 skipped).
+
+
+#### Android AtomicFile recovery test — 2026-12-24
+
+- Added an Android instrumentation test that writes lifecycle snapshots through the actual AtomicFile store, then initializes a fresh repository instance over the same file.
+- The test expects pre-dispatch PROPOSED/VALIDATING work to recover as CANCELLED and possibly dispatched RUNNING work to recover as NEEDS_ATTENTION; recovery never invokes a capability executor.
+- Exact-SHA Android CI #51493174323 passed; API 35 instrumentation #51493174426 was pending at the last check.
+- This does not simulate an OS-level process kill or prove behavior under vendor-specific process reclamation.

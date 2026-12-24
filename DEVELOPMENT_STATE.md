@@ -1,6 +1,6 @@
 # Development state
 
-> **Checkpoint (2026-12-24):** latest code-bearing `main` checkpoint is `5349c5c74521be3ba67f3251465d9f7c737e948f`. Exact-SHA Android CI #51491634077 passed. API 35 instrumentation #51491634092 also passed: five tests completed, zero failed and zero skipped. The preceding code SHA `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb` passed CI and five API 35 instrumentation tests. Fetch live `main` and exact-SHA runs before every new edit.
+> **Checkpoint (2026-12-24):** latest code-bearing `main` checkpoint is `cb1bed81ebd860de39ab5cf94e207abc6a332261`. Exact-SHA Android CI #51493174323 passed. API 35 instrumentation #51493174426 was still running and includes a new AtomicFile recovery-after-runtime-recreation test. Previous checkpoint `25315a647440f57d565957fd03d09ad02cb589ca` passed CI and five API 35 emulator tests. Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
 
@@ -29,19 +29,21 @@
 
 ## Verification and test coverage
 
-- Exact current HEAD has not yet completed its workflows. The previous stable baseline `b9a7c98323453f30e5d9c695a5061e4d5fa0c13b` passed Android CI #51481861632.
-- JVM tests cover lifecycle transitions, authorization/replay/expiry, evidence binding, snapshot invariants/codec/repository, recovery policy and completion mailbox behavior.
-- New Android instrumentation tests cover AtomicFile round-trip, failed-write rollback, corruption preservation and process runtime survival across Activity recreation. The first successful emulator result remains pending.
-- API 35 emulator workflow and regular Android CI were queued for code checkpoint `1d376b0f5ac9372f77bf6b80971ec07d3e0db148`; the docs-only follow-up has its own fresh runs.
+- Exact-SHA Android CI #51493174323 passed for code checkpoint `cb1bed81ebd860de39ab5cf94e207abc6a332261`, including lint, JVM unit tests, Debug APK build, shell validation and KernelSU module metadata/ZIP validation.
+- API 35 AOSP ATD instrumentation #51493174426 was in progress at the last check. It includes six tests: AtomicFile round-trip, interrupted-write rollback, corruption preservation, fresh-repository recovery policy, Activity recreation runtime identity, and stopped/resumed Activity completion delivery. Do not mark the new six-test suite green until this exact-SHA run completes.
+- Previous exact-SHA API 35 instrumentation #51492340894 passed five tests (0 failed, 0 skipped); its log confirms `/dev/kvm` with rw permissions and hardware acceleration enabled (`disable-linux-hw-accel: false`). Test execution completed in 47 seconds.
+- JVM tests cover lifecycle transitions, authorization/replay/expiry, evidence binding, snapshot invariants/codec/repository, insertion-order eviction, partial task creation failure, runtime closure persistence faults, Root output-reader failure handling and completion mailbox behavior.
+- Android instrumentation verifies actual Android `AtomicFile` round-trip, failed-write rollback, corruption preservation, Activity recreation identity and completion delivery while stopped. The newly added fresh-repository recovery test is pending the exact-SHA emulator result.
+- The current recovery test models a fresh process runtime using a new repository instance over the same app-private file. It is not a force-stop/OS process kill and relaunch test.
 - Physical OnePlus 9 Pro / crDroid / Android 17 / KernelSU Next testing remains pending. CI/emulator success is not physical-device evidence.
 
 ## Remaining priorities
 
-1. **P1 — Platform validation:** obtain green exact-HEAD Android CI and API 35 instrumentation runs. Fix any failures before expanding scope.
-2. **P1 — Lifecycle instrumentation:** extend Activity tests to background/foreground completion delivery, pending mailbox acknowledgement, and process-death recovery without replay.
-3. **P1 — Adapter validation:** add targeted Android adapter and Root process instrumentation; test on the user's OnePlus 9 Pro only after emulator checks are green.
+1. **P1 — Recovery lifecycle validation:** complete the new exact-SHA AtomicFile recovery test; add a genuine OS process kill/relaunch test only when the instrumentation harness can reliably control process lifecycle without introducing flaky test-only behavior.
+2. **P1 — Adapter validation:** add targeted Android adapter and Root process instrumentation; later test on the OnePlus 9 Pro after emulator checks are green.
+3. **P1 — Destination verification:** Android Intent acceptance is still not destination-state verification. Implement observable postconditions for supported intents before claiming end-to-end success.
 4. **P2 — Reliability hardening:** streamed log capture/truncation semantics, Android edge-to-edge/WindowInsets, KernelSU stale-marker handling, APK signer continuity and supply-chain checks.
-5. **P2 — Product progress:** once the reliability foundation is validated, prioritize one genuine end-to-end assistant task before broad Accessibility, voice or AI-provider expansion.
+5. **P2 — Product progress:** prioritize one genuine end-to-end assistant task with preview, permission, execution, read-back verification and failure recovery before broad Accessibility, voice or AI-provider expansion.
 
 ## Session protocol
 
@@ -115,3 +117,10 @@
 - PROPOSED snapshots are safe to evict under bounded history because they contain no dispatch evidence. Active nonterminal tasks remain protected.
 - Fault-injection tests verify durable-state preservation, in-memory orphan removal and subsequent creation under a one-record capacity.
 - Exact-SHA Android CI #51491634077 and API 35 instrumentation #51491634092 passed; five emulator tests completed successfully.
+
+
+### Android AtomicFile recovery after runtime recreation
+
+- Added a device-side test that persists PROPOSED/VALIDATING and RUNNING snapshots, creates a new repository instance over the same AtomicFile, and checks conservative recovery (CANCELLED before dispatch; NEEDS_ATTENTION after possible dispatch).
+- Exact-SHA Android CI #51493174323 passed. API 35 instrumentation #51493174426 was pending at this documentation checkpoint.
+- This is fresh-runtime reconstruction against Android durable storage, not a real OS process kill/relaunch test.

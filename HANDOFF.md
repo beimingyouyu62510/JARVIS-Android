@@ -7,16 +7,18 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
-- Latest code-bearing checkpoint: `5349c5c74521be3ba67f3251465d9f7c737e948f` (`Fix task creation fault-injection test fixture`). The most recent code changes include Root reader fail-fast, Android Intent closure fault handling, and cleanup of partially persisted task creation.
-- Exact-SHA Android CI #51491634077 passed, including Android Lint, JVM unit tests and Debug APK build.
-- Exact-SHA API 35 AOSP ATD instrumentation #51491634092 passed: five tests completed successfully (0 failed, 0 skipped); emulator test task completed in 36 seconds.
-- The preceding code checkpoint `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb` passed Android CI #51490877673 and API 35 instrumentation #51490877676 (five tests, zero failed/skipped).
+- Latest code-bearing checkpoint: `cb1bed81ebd860de39ab5cf94e207abc6a332261` (`Test AtomicFile recovery without replay after runtime recreation`).
+- Exact-SHA Android CI #51493174323 passed, including lint, JVM tests, Debug APK build and KernelSU module validation/artifacts.
+- Exact-SHA API 35 AOSP ATD instrumentation #51493174426 was still running at this checkpoint. It includes six tests, adding Android AtomicFile recovery after a fresh repository/runtime instance is created over the same durable file. Refresh its exact result before treating the new test as validated.
+- Previous exact-SHA checkpoint `25315a647440f57d565957fd03d09ad02cb589ca` passed Android CI #51492340882 and API 35 instrumentation #51492340894. The emulator completed five tests (0 failed, 0 skipped) in 47 seconds.
+- The latest successful emulator log confirms `/dev/kvm` exists with rw permissions and the runner resolved `disable-linux-hw-accel: false`; hardware acceleration is available on that hosted runner. The API 35 AOSP ATD test task completed in 47 seconds.
 - Root output capture polls reader failures while the process runs. Ordinary IO failures terminate the child promptly and become typed `OutputReaderFailure`; fatal `Error` values are recorded by the reader thread and rethrown by the command thread after cleanup.
 - Android Intent lifecycle closure is isolated in `AndroidCapabilityTaskCompletionHandler`; persistence failures are contained and surfaced as warnings instead of escaping the UI thread. Three JVM tests cover dispatch/verification write failures and accepted-but-unobservable Intent outcomes.
-- Failed task creation after a durable `PROPOSED` write now removes only the unstarted in-memory task. A durable `PROPOSED` record is safe to evict under capacity pressure because it has no dispatch evidence; active tasks remain non-evictable. Fault-injection tests cover the partial-creation boundary.
+- Failed task creation after a durable `PROPOSED` write removes only the unstarted in-memory task. A durable `PROPOSED` record is safe to evict under capacity pressure because it has no dispatch evidence; active tasks remain non-evictable. Fault-injection tests cover the partial-creation boundary.
+- Durable snapshot capacity eviction now follows insertion order, matching the in-memory orchestrator's terminal-history eviction order; a timestamp-inversion regression test covers this contract.
 - README Chinese/English CI sections describe API 35 instrumentation, KVM setup/fallback and documentation-only path filtering.
 - Superseded runs #51491576201 and earlier were cancelled or failed before the corrected test fixture; do not count them as passing.
-- CI/emulator results do not establish OnePlus 9 Pro / Android 17 / KernelSU Next physical-device behavior, Root-manager compatibility, battery/thermal behavior or real process-death behavior.
+- CI/emulator results do not establish OnePlus 9 Pro / Android 17 / KernelSU Next physical-device behavior, Root-manager compatibility, battery/thermal behavior or real OS process-death behavior.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
 **Mandatory freshness check:** Before any code edit, fetch `main` and confirm its HEAD. Fetch the workflow run associated with that exact SHA; never assume the checkpoint above is still current. If HEAD has moved, inspect the intervening commits and use the new state.
@@ -267,3 +269,12 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Under bounded-history pressure, `PROPOSED` is safely evictable alongside terminal history: it has no dispatch timestamp and cannot represent a started operation. `VALIDATING`, `RUNNING`, `VERIFYING`, `AWAITING_USER` and other nonterminal states remain protected.
 - Fault-injection tests verify that a failed PROPOSED→VALIDATING write leaves durable PROPOSED state, removes the in-memory orphan, and allows later task creation to evict the safe proposal.
 - Exact-SHA Android CI #51491634077 and API 35 instrumentation #51491634092 both passed; five emulator tests completed successfully (0 failed, 0 skipped).
+
+
+## 22. AtomicFile recovery after runtime recreation — 2026-12-24
+
+- Added `atomicFileRecoveryAfterRuntimeRecreationNeverReplaysPossiblyDispatchedWork` to Android instrumentation coverage.
+- The test writes PROPOSED→VALIDATING and PROPOSED→VALIDATING→RUNNING snapshots through Android `AtomicFile`, then creates a fresh repository instance against the same file to model a new process runtime.
+- Expected policy: pre-dispatch work becomes CANCELLED; possibly dispatched RUNNING work becomes NEEDS_ATTENTION with no automatic replay.
+- This is a real Android AtomicFile persistence/recovery test, but it is not an OS-level kill/relaunch test. Do not describe it as proving Android process-death behavior.
+- Exact-SHA Android CI #51493174323 passed. API 35 instrumentation #51493174426 was running at this checkpoint; it must complete before this new test is marked validated.
