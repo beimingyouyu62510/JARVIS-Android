@@ -5,20 +5,21 @@
 ## Live continuation state — 2026-12-25
 
 - **Repository:** `beimingyouyu62510/JARVIS-Android`.
-- **Current candidate branch:** `work/ai-transcript-process-recovery`.
-- **Code candidate validated:** `50856fa3115ce3c3236ed451ad29bf716444575e`.
-- **PR #1:** [Validate AI transcript process recovery](https://github.com/beimingyouyu62510/JARVIS-Android/pull/1), still open and draft; not merged.
-- **Exact-SHA validation:** Android CI #354 succeeded; Android Instrumentation #38 succeeded on the API 35 emulator. See DEVELOPMENT_STATE.md for the evidence boundary and run IDs.
+- **Branch:** `work/ai-transcript-process-recovery`.
+- **Current code candidate:** `c48b1203e57b5a3455b29584d852d54866ad9b77`.
+- **PR #1:** [Validate AI transcript process recovery](https://github.com/beimingyouyu62510/JARVIS-Android/pull/1), open, draft, mergeable and not merged.
+- **Android CI #358:** passed for the exact code candidate.
+- **Android Instrumentation #42:** still running for the exact code candidate at the last checkpoint. Do not infer success before checking the run and report.
 - **Device validation:** OnePlus 9 Pro is still pending; do not infer device behavior from emulator results.
-- **Current phase:** finish the module dependency/contract audit, then continue the first real app-launch vertical slice. The 10-round engineering-efficiency foundation is complete; do not reopen it without a concrete bottleneck.
+- **Current product phase:** complete the first app-launch vertical slice. The 10-round engineering-efficiency foundation is complete; do not reopen it without a concrete bottleneck.
 
 ## Next safe actions
 
-1. Continue the architecture audit from the actual code, not from stale historical notes. Confirm module ownership, call direction, task identity contracts, lifecycle/persistence boundaries, and execution/evidence separation.
-2. Resolve the documented open question around the meaning and authorization contract of the `app.launch` capability before changing policy behavior.
-3. Keep the first workflow narrow: user names one installed app; JARVIS resolves it unambiguously, obtains the required review/authorization, launches only that target, and reports foreground entry only with independent package-filtered evidence.
-4. Extract Activity orchestration only where it directly supports this vertical slice. Avoid a broad MainActivity rewrite, new Gradle modules, global event bus or generic automation framework.
-5. Validate the exact resulting SHA. Keep Android CI, emulator instrumentation and OnePlus 9 Pro device evidence distinct.
+1. Check Instrumentation #42 result for exact code SHA `c48b1203e57b5a3455b29584d852d54866ad9b77`.
+2. Fix the confirmed ordering issue: exact installed-app resolution must happen before the optional first-use Usage Access prompt. Revalidate the same package/label before dispatch.
+3. Add focused regression coverage for unknown/ambiguous targets, multi-word labels, consent choices, dispatch and uncertain verification.
+4. Extract Activity orchestration only where it directly supports this workflow. Avoid broad MainActivity rewrites, new Gradle modules, global event bus or generic automation framework.
+5. Validate the exact resulting code SHA. Keep Android CI, emulator instrumentation and OnePlus 9 Pro device evidence distinct.
 
 ## Source-of-truth rules
 

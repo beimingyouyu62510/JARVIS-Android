@@ -211,3 +211,17 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Prefer regression tests, type/state invariants, static checks and CI guards over documentation-only reminders for deterministic defects. Keep human guidance for judgment and device-specific caveats.
 - Preserve exact SHA/run attribution, distinguish confirmed causes from hypotheses, retain unknowns as unknown, and do not weaken assertions or safety boundaries to get green checks.
 - Reuse the existing batch log and source-of-truth files; no incident tracker, dashboard or mandatory form is added. Apply this policy to real failures while keeping product delivery as the priority.
+
+
+## Multi-word app names and first-use permission ordering audit — 2026-12-25
+
+- Updated the deterministic local planner to accept multi-word app launcher labels (for example, Google Play Store and YouTube Music) instead of rejecting every target containing whitespace.
+- Replaced broad English substring checks for compound actions with word-boundary phrase matching. Regression coverage includes multi-word names and explicit compound requests such as opening WeChat and then sending a message. This prevents normal names from being rejected merely because a character sequence resembles a dangerous keyword.
+- Exact code candidate: `c48b1203e57b5a3455b29584d852d54866ad9b77`.
+- Android CI #358 (`51678529184`) passed for that exact SHA. Android Instrumentation #42 (`51678529061`) was still running at the time of this record; its result must be checked before closure.
+- No permission, Root, Accessibility or execution-authority expansion was made. App resolution remains exact and package-owned; the planner does not guess installed packages.
+- **Confirmed adjacent issue found during whole-flow review:** `MainActivity.executeCapability()` currently displays the first-use Usage Access prompt before `AndroidCapabilityAdapter.launchInstalledApp()` performs the exact installed-app lookup. This means an unknown or ambiguous target can trigger an optional privacy-permission prompt unnecessarily. This contradicts the intended order “resolve target → explain optional verification → obtain choice → dispatch”.
+- Planned prevention: add a non-dispatching exact app-resolution preflight; do not show Usage Access prompt unless one unique installed target is found; revalidate the package/label immediately before dispatch; add tests for not-found, ambiguous, changed target and consent branches.
+- This is a confirmed flow-ordering/UX defect, not evidence of an authorization bypass. Do not conflate it with the existing one-shot authorization grant, which still gates dispatch.
+- Do not broaden this into a MainActivity rewrite. Fix the vertical slice first; extract a cohesive coordinator only where it removes duplicated orchestration or makes the end-to-end contract testable.
+- Device validation on OnePlus 9 Pro remains separate from CI and emulator evidence.

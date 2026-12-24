@@ -2,13 +2,14 @@
 
 ## Current code and validation
 
-- **Product candidate:** `50856fa3115ce3c3236ed451ad29bf716444575e` on `work/ai-transcript-process-recovery`.
-- **Review status:** PR #1 remains open and draft. The candidate is not merged to `main`; do not treat it as the production baseline.
-- **Android CI:** run #354 (`51675318553`) completed successfully for the exact candidate SHA. Lint, JVM tests, debug build, AndroidTest Kotlin compilation, APK upload and KernelSU module upload succeeded. Release-asset publication steps were skipped in PR context as expected.
-- **Android instrumentation:** run #38 (`51675318576`) completed successfully for the exact candidate SHA. The API 35 emulator instrumentation job and report upload succeeded.
+- **Current code candidate:** `c48b1203e57b5a3455b29584d852d54866ad9b77` on `work/ai-transcript-process-recovery`.
+- **PR #1:** open, draft, mergeable and not merged. This branch is a review candidate, not the production baseline.
+- **Android CI #358** (`51678529184`): **success** for the exact code candidate. Lint, JVM tests, debug build, AndroidTest Kotlin compilation and artifact uploads completed.
+- **Android Instrumentation #42** (`51678529061`): running for the exact code candidate; do not mark passed until the job and report complete.
+- **Previous integrated candidate:** Android Instrumentation #39 succeeded for `a80f2315449446d891e5198f6ebb3ae7cf3513de`. It does not test the later multi-word planner change.
 - **Device boundary:** no OnePlus 9 Pro runtime result is claimed. Emulator success does not replace device validation.
-- **Candidate changes:** AI transcript proposal-summary idempotency and process-session-aware recovery; dynamic launcher-label fixture in the Android capability adapter tests; app-launch pipeline and lifecycle regression coverage.
-- **The app-launch workflow is not yet proven as a complete user-visible end-to-end flow.** Existing JVM integration tests exercise the typed planning/dispatch/authorization/completion/verification/lifecycle chain with controlled adapter outcomes. They do not prove the real chat UI, Android Intent, UsageEvents observation and user feedback together on a device.
+- **Current planner change:** deterministic local app-launch parsing now accepts multi-word launcher labels and uses word-boundary compound-action checks to avoid rejecting ordinary names such as “Candy Crush”. Regression cases cover multi-word labels and explicit compound requests. This does not introduce app-name guessing or expand execution authority.
+- **Full end-to-end boundary:** the app-launch workflow is not yet proven as a complete user-visible end-to-end flow. JVM integration tests exercise the typed planning/dispatch/authorization/completion/verification/lifecycle chain with controlled adapter outcomes. Adapter instrumentation checks Android intent construction, but does not yet prove the real chat UI, first-use Usage Access consent, Intent dispatch, UsageEvents observation and final user feedback together on a device.
 
 ## Product priority
 
@@ -34,6 +35,10 @@ Confirmed strengths:
 Confirmed maintainability concern:
 - `MainActivity.kt` is approximately 1,750 lines and mixes view construction/presentation with AI review, task-flow coordination, Usage Access setup, execution callbacks and recovery presentation. This is a cohesion risk, not proof of a current runtime defect. Prefer extracting one cohesive use-case coordinator around the app-launch vertical slice rather than a broad rewrite.
 
+Confirmed flow-ordering discrepancy:
+- The first-use Usage Access prompt is currently shown before `AndroidCapabilityAdapter.launchInstalledApp()` performs the exact installed-app lookup. Therefore an unknown or ambiguous app name can trigger a privacy-permission explanation before JARVIS knows whether the requested target exists. The intended workflow says target resolution should precede the optional Usage Access prompt. This is a UX/permission-ordering defect, not evidence of an authorization bypass.
+- Next correction: add a non-dispatching exact app-resolution preflight; show the first-use Usage Access prompt only after a unique installed target is resolved; revalidate the same package/label immediately before dispatch; add adapter and policy regression tests.
+
 Open audit questions:
 - Clarify capability-risk semantics for low-risk navigation such as `app.launch`; the current registry labels it `READ_ONLY`. Do not change policy behavior until the intended meaning and confirmation contract are reconciled.
 - Complete call/dependency review across task lifecycle, persistence/recovery, verification and Android adapters before proposing any wider refactor.
@@ -50,10 +55,10 @@ Open audit questions:
 
 ## Immediate next actions
 
-1. Finish the dependency/contract audit with exact source references; classify findings as confirmed, potential or unproven.
-2. Resolve the app-launch authorization/risk semantics before changing execution behavior.
-3. Use the smallest useful extraction to reduce Activity orchestration only if it directly improves the first end-to-end workflow.
-4. Add/retain integration tests that cover the shared path and failure handoff; then validate the exact resulting SHA through consolidated CI and instrumentation.
+1. Complete Instrumentation #42 for exact code SHA `c48b1203e57b5a3455b29584d852d54866ad9b77`.
+2. Correct the confirmed Usage Access prompt ordering: resolve one exact installed target first, prompt second, revalidate before dispatch.
+3. Add a focused end-to-end Activity-level test where feasible for target resolution, consent choice, dispatch and honest outcome messaging; keep the platform observer bounded and package-filtered.
+4. Extract Activity orchestration only where it directly supports this vertical slice. Avoid a broad MainActivity rewrite.
 5. Keep OnePlus 9 Pro device validation separate and record the actual observed result when performed.
 
 Do not restart the completed engineering-efficiency phase. Product delivery remains the priority.
