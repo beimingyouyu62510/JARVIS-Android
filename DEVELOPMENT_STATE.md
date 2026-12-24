@@ -413,3 +413,14 @@
 - No production code or permissions changed in this batch. The current narrow package query and verifier behavior are already correct; avoid adding an ambient observer just to create a green success state.
 - Next: inspect UI presentation and cancellation semantics for launched-app tasks, then design a small user-facing acknowledgement/handoff path that cannot promote self-report into `VERIFIED`. Physical-device validation remains open.
 
+
+
+## Current implementation batch — live unresolved-task review (2026-12-24)
+
+- Live main HEAD before this batch: `45f24be941697701f7918589e6ddc201c463c80b`.
+- Confirmed gap: Home derived its unresolved card only from immutable startup `recoveryResults`. A task newly reaching `NEEDS_ATTENTION` during the current process was durably saved but not shown until the next process start.
+- Fix in this batch: project pending items from the authoritative current snapshot repository; allow the review repository to register a task only after TaskRuntime confirms its persisted snapshot is currently `NEEDS_ATTENTION`; keep review data separate from execution outcome.
+- Added JVM coverage for current-session presentation and dynamic review registration, plus API 35 instrumentation for writing a current-session self-report and recovering it after a fresh runtime is created.
+- User-reported completion remains separate review metadata; the authoritative task snapshot must remain `NEEDS_ATTENTION`. No retry, grant restoration, adapter or Root side effect is introduced.
+- Validation is pending exact-SHA fast CI and manual API 35 instrumentation.
+

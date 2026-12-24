@@ -81,6 +81,19 @@ class TaskRecoveryPresentationTest {
     }
 
     @Test
+    fun currentSessionAttentionSnapshotsAreImmediatelyPresented() {
+        val snapshots = listOf(
+            result("current-app-launch", "app.launch", TaskState.NEEDS_ATTENTION,
+                TaskRecoveryDisposition.REQUIRES_ATTENTION).snapshot,
+            result("completed", "device.report", TaskState.CANCELLED,
+                TaskRecoveryDisposition.PRESERVED_TERMINAL).snapshot
+        )
+        val summaries = TaskRecoveryPresentation.pendingAttention(snapshots)
+        assertEquals(listOf("current-app-launch"), summaries.map { it.taskId })
+        assertEquals("Launch app", summaries.single().capabilityLabelEn)
+    }
+
+    @Test
     fun reviewableIdsUseCompleteRetainedHistoryAndExcludeTerminalItems() {
         val snapshots = listOf(
             result("attention-one", "device.report", TaskState.NEEDS_ATTENTION,

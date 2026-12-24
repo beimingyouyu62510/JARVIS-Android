@@ -97,6 +97,35 @@ class TaskRuntimeLifecycleInstrumentedTest {
     )
 
     @Test
+    fun currentSessionNeedsAttentionTaskCanBeReviewedAndSurvivesRuntimeRestart() {
+        val (root, context) = isolatedRuntimeContext("current-session-review")
+        val runtime = TaskRuntime(context)
+        var reopened: TaskRuntime? = null
+        try {
+            val created = runtime.taskCoordinator.createForAuthorization("app.launch")
+            runtime.taskCoordinator.beginAuthorizedExecution(created.taskId)
+            val identity = runtime.taskCoordinator.executionIdentity(created.taskId)!!
+            runtime.taskCoordinator.recordDispatched(created.taskId)
+            runtime.taskCoordinator.recordVerification(created.taskId, identity, TaskVerificationResult.NEEDS_ATTENTION)
+
+            assertEquals(TaskState.NEEDS_ATTENTION, runtime.snapshotRepository.get(created.taskId)?.state)
+            assertEquals(RecoveryReviewState.NOT_REVIEWED, runtime.recoveryReviewState(created.taskId))
+            runtime.recordRecoveryReview(created.taskId, RecoveryReviewState.USER_REPORTED_COMPLETED, nowMillis = 300L)
+            assertEquals(TaskState.NEEDS_ATTENTION, runtime.snapshotRepository.get(created.taskId)?.state)
+            runtime.worker.shutdownNow()
+
+            reopened = TaskRuntime(context)
+            assertTrue(reopened.snapshotStorageReady)
+            assertEquals(RecoveryReviewState.USER_REPORTED_COMPLETED, reopened.recoveryReviewState(created.taskId))
+            assertEquals(TaskState.NEEDS_ATTENTION, reopened.snapshotRepository.get(created.taskId)?.state)
+        } finally {
+            runtime.worker.shutdownNow()
+            reopened?.worker?.shutdownNow()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun corruptSecondaryReviewStoreDoesNotHideHealthyPrimaryHistory() {
         val (root, context) = isolatedRuntimeContext("corrupt-secondary")
         val snapshotFile = File(root, "task-recovery/snapshots.v1")

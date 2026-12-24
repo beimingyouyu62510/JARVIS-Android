@@ -26,6 +26,16 @@ class RecoveryReviewRepositoryTest {
     }
 
     @Test
+    fun newlyUnresolvedTaskCanBeRegisteredAfterRepositoryInitialization() {
+        val repository = RecoveryReviewRepository(MemoryStore())
+        repository.initialize(setOf("recovered-task"))
+        repository.registerKnownTask("current-session-task")
+        assertEquals(RecoveryReviewState.NOT_REVIEWED, repository.get("current-session-task"))
+        repository.put("current-session-task", RecoveryReviewState.USER_REPORTED_COMPLETED, 50L)
+        assertEquals(RecoveryReviewState.USER_REPORTED_COMPLETED, repository.get("current-session-task"))
+    }
+
+    @Test
     fun codecRoundTripsAllReviewStatesAndUnicodeTaskIds() {
         val records = RecoveryReviewState.entries.mapIndexed { index, state ->
             RecoveryReviewRecord("任务-$index", state, 100L + index)

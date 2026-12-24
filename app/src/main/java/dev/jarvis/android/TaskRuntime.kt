@@ -67,8 +67,21 @@ internal class TaskRuntime(
     fun acknowledgeCompletion(taskId: String) = completionMailbox.acknowledge(taskId)
     fun publishCompletion(event: DiagnosticCompletion) = completionMailbox.publish(event)
 
+    /** Register and read review metadata only for a persisted unresolved task. */
+    fun recoveryReviewState(taskId: String): RecoveryReviewState? {
+        if (!recoveryReviewStorageReady) return null
+        val snapshot = snapshotRepository.get(taskId) ?: return null
+        if (snapshot.state != TaskState.NEEDS_ATTENTION) return null
+        recoveryReviewRepository.registerKnownTask(taskId)
+        return recoveryReviewRepository.get(taskId)
+    }
+
     fun recordRecoveryReview(taskId: String, state: RecoveryReviewState, nowMillis: Long = System.currentTimeMillis()) {
         check(recoveryReviewStorageReady) { "Recovery review storage is unavailable" }
+        check(snapshotRepository.get(taskId)?.state == TaskState.NEEDS_ATTENTION) {
+            "Only a retained NEEDS_ATTENTION task can be reviewed"
+        }
+        recoveryReviewRepository.registerKnownTask(taskId)
         val previousTimestamp = recoveryReviewRepository.all()
             .firstOrNull { it.taskId == taskId }
             ?.updatedAtMillis ?: 0L

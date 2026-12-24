@@ -196,7 +196,7 @@ internal class RecoveryReviewRepository(
     private val maxRecords: Int = RecoveryReviewCodec.MAX_RECORDS
 ) {
     private val records = LinkedHashMap<String, RecoveryReviewRecord>()
-    private var knownTaskIds: Set<String> = emptySet()
+    private val knownTaskIds = LinkedHashSet<String>()
     private var initialized = false
 
     init {
@@ -224,8 +224,17 @@ internal class RecoveryReviewRepository(
         }
         records.clear()
         loaded.forEach { records[it.taskId] = it }
-        this.knownTaskIds = knownTaskIds.toSet()
+        this.knownTaskIds.clear()
+        this.knownTaskIds.addAll(knownTaskIds)
         initialized = true
+    }
+
+    /** Called only after TaskRuntime confirms a persisted NEEDS_ATTENTION snapshot. */
+    @Synchronized
+    fun registerKnownTask(taskId: String) {
+        check(initialized) { "Recovery review repository has not been initialized" }
+        require(taskId.isNotBlank()) { "Task ID must not be blank" }
+        knownTaskIds.add(taskId)
     }
 
     @Synchronized

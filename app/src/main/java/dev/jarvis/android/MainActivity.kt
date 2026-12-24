@@ -136,13 +136,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         return header
     }
 
-    /**
-     * Shows only unresolved recovered work. This is a read-only history surface:
-     * opening an item never invokes a capability, Root command or verifier.
-     */
+    /** Shows every retained unresolved task; inspection never invokes an action or verifier. */
     private fun addRecoveredTaskCard() {
         if (!runtime.snapshotStorageReady) return
-        val pending = TaskRecoveryPresentation.pendingAttention(runtime.recoveryResults)
+        val pending = TaskRecoveryPresentation.pendingAttention(runtime.snapshotRepository.all())
         if (pending.isEmpty()) return
 
         val recoveryCard = card().apply {
@@ -156,8 +153,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         recoveryCard.addView(space(5))
         recoveryCard.addView(label(
             SettingsStore.text(
-                "有 ${pending.size} 项上次未能确认完成。查看记录不会执行任何操作。",
-                "${pending.size} previous action(s) could not be confirmed. Viewing is read-only."
+                "有 ${pending.size} 项操作的结果尚未确认。查看记录不会执行任何操作。",
+                "${pending.size} action(s) still need outcome review. Viewing is read-only."
             ), 11f, muted
         ))
         pending.take(3).forEach { summary ->
@@ -183,7 +180,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
             ))
         }
         recoveryCard.addView(space(8))
-        recoveryCard.addView(smallButton(SettingsStore.text("查看全部恢复历史", "View recovery history")) {
+        recoveryCard.addView(smallButton(SettingsStore.text("查看全部待确认操作", "View all unresolved actions")) {
             showRecoveryHistory(pending)
         })
         if (!runtime.recoveryReviewStorageReady) {
@@ -204,7 +201,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
             "${name} · ${recoveryReviewLabel(it.taskId)}"
         }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle(SettingsStore.text("恢复历史", "Recovery history"))
+            .setTitle(SettingsStore.text("待确认操作", "Unresolved actions"))
             .setItems(labels) { _, index -> showRecoveredTaskDetail(items[index]) }
             .setPositiveButton(SettingsStore.text("关闭", "Close"), null)
             .show()
@@ -215,7 +212,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
             return SettingsStore.text("审核状态不可用", "Review unavailable")
         }
         return try {
-            when (runtime.recoveryReviewRepository.get(taskId)) {
+            when (runtime.recoveryReviewState(taskId) ?: return SettingsStore.text("审核状态不可用", "Review unavailable")) {
                 RecoveryReviewState.NOT_REVIEWED -> SettingsStore.text("未查看", "Not reviewed")
                 RecoveryReviewState.REVIEWED_UNRESOLVED -> SettingsStore.text("已查看 · 结果未知", "Reviewed · unresolved")
                 RecoveryReviewState.USER_REPORTED_COMPLETED -> SettingsStore.text("用户报告已完成", "User reported completed")
@@ -230,8 +227,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         val capability = if (SettingsStore.isChinese()) summary.capabilityLabelZh else summary.capabilityLabelEn
         val message = capability + "\n\n" +
             SettingsStore.text(
-                "JARVIS 无法确认上次操作是否完成。请先检查设备当前状态。这里的记录不会重试或执行任何命令。",
-                "JARVIS cannot confirm whether the previous action completed. Check the device's current state first. This record never retries or executes commands."
+                "JARVIS 无法独立确认这项操作是否完成。请先检查设备当前状态。这里的记录不会重试或执行任何命令。",
+                "JARVIS cannot independently confirm whether this action completed. Check the device's current state first. This record never retries or executes commands."
             ) + "\n\n" +
             SettingsStore.text("当前记录：", "Current review: ") + recoveryReviewLabel(summary.taskId) +
             if (runtime.recoveryReviewStorageReady) {
@@ -246,7 +243,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
                 )
             }
         val builder = AlertDialog.Builder(this)
-            .setTitle(SettingsStore.text("上次操作未确认完成", "Previous action not confirmed"))
+            .setTitle(SettingsStore.text("操作结果尚未确认", "Action outcome not confirmed"))
             .setMessage(message)
         if (runtime.recoveryReviewStorageReady) {
             builder.setPositiveButton(SettingsStore.text("已查看，结果未知", "Reviewed, still unknown")) { _, _ ->

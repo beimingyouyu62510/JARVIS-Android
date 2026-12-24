@@ -30,6 +30,16 @@ object TaskRecoveryPresentation {
             }
             .toList()
 
+    /** Projects retained unresolved snapshots, including tasks created in this process. */
+    fun pendingAttention(snapshots: List<TaskRecoverySnapshot>): List<RecoveredTaskSummary> =
+        snapshots.asSequence()
+            .filter { it.state == TaskState.NEEDS_ATTENTION }
+            .map { snapshot ->
+                val labels = capabilityLabels(snapshot.capabilityId)
+                RecoveredTaskSummary(snapshot.taskId, labels.first, labels.second, snapshot.updatedAtMillis)
+            }
+            .toList()
+
     /**
      * Review metadata is scoped to the complete retained NEEDS_ATTENTION history,
      * not the Home screen's intentionally truncated three-item projection.
