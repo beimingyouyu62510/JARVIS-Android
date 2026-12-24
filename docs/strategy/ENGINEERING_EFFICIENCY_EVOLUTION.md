@@ -116,3 +116,106 @@ The first experiment is the consolidated validation batch policy. Its first eval
 - Direct updates to `main` no longer start a full build for every small change. Run the workflow manually once the planned work batch is integrated and reviewed.
 - A manual dispatch on `main` also publishes the installable APK and KernelSU ZIP as prerelease assets; PR validation only uploads workflow artifacts.
 - This changes scheduling, not validation coverage. Keep lint, JVM tests, instrumentation-source compilation, APK build and KernelSU ZIP checks intact. Security, authorization, persistence/recovery and release-signing risks still require immediate focused validation.
+
+
+## 9. Project-level continuous improvement mechanisms
+
+The engineering loop should optimize the whole delivery system, not just individual coding steps. Apply the following mechanisms incrementally; do not introduce a heavyweight process or a dashboard that costs more effort than it saves.
+
+### 9.1 Bottleneck radar
+
+At the start of each meaningful work batch, identify the single largest current constraint to reliable user-visible progress. Consider:
+- implementation throughput;
+- unclear requirements or architecture;
+- build/test feedback latency;
+- physical-device access and verification;
+- integration and regression risk;
+- handoff/context rediscovery;
+- repeated manual operations.
+
+Record the evidence and choose one primary bottleneck for the batch. A secondary concern may be tracked, but avoid spreading the batch across many unrelated process experiments. Reassess the bottleneck at the next batch boundary; do not assume last batch's constraint remains current.
+
+### 9.2 Outcome-first task prioritization
+
+Prioritize work using four qualitative dimensions:
+1. **User value:** how much does this move a real JARVIS scenario forward?
+2. **Risk reduction:** does it reduce security, reliability, data-loss or regression risk?
+3. **Unblocking leverage:** does it unlock several dependent tasks or shorten a critical path?
+4. **Cost and uncertainty:** implementation, review, validation and maintenance effort.
+
+Prefer small tasks that unblock a critical path or close a useful end-to-end slice. Do not treat novelty, code volume or apparent activity as priority. Keep the scoring lightweight; avoid false numerical precision.
+
+### 9.3 Rework and first-pass quality
+
+Track a small number of observable signals across batches:
+- tasks reopened or materially revised after review;
+- repeated occurrences of the same defect/root cause;
+- CI first-pass result and failure category;
+- regressions introduced by recent changes;
+- handoff facts that had to be rediscovered or corrected.
+
+Interpret these with context. A justified change in understanding is not automatically waste, and one unusually difficult task should not distort the baseline. Establish a baseline before setting numeric targets. The goal is fewer avoidable loops, not fewer reviews or weaker tests.
+
+### 9.4 Knowledge compounding
+
+When a problem has been solved, decide whether its verified solution should become a reusable asset:
+- a short troubleshooting playbook;
+- a test or static validation script;
+- a code-review checklist;
+- a documented architectural invariant;
+- a handoff template or CI diagnostic procedure.
+
+Capture the symptom, confirmed root cause, proven remedy, verification evidence and known limits. Clearly label hypotheses and device-specific observations. Search existing documentation before creating another overlapping guide. Prefer one authoritative location and link to it from other documents.
+
+### 9.5 Automation trigger
+
+When the same manual operation recurs around three times, assess whether automation is worthwhile. Automate only when expected saved effort and error reduction exceed implementation, maintenance and failure-recovery costs. Prefer deterministic, read-only checks first (for example repository-tree integrity, stale SHA references, artifact structure and batch diff summaries). Any automation that writes, deletes, grants permissions, publishes releases or touches user data must have explicit safeguards and appropriate approval.
+
+### 9.6 Work-in-progress limits
+
+Default active work-in-progress:
+- one primary implementation or integration task;
+- one secondary task that can proceed without destabilizing the primary task;
+- one bounded research item only when it informs a near-term decision.
+
+Do not start more work merely to avoid waiting. When the primary task is blocked, either resolve the blocker, perform a clearly independent secondary task, or record the dependency and stop. Reduce context switching and half-finished branches of work.
+
+### 9.7 Decision and learning record
+
+For consequential technical/process decisions, record a concise decision note:
+- context and problem;
+- chosen approach and alternatives considered;
+- reason for the choice;
+- evidence available at decision time;
+- consequences, trade-offs and conditions that would trigger reconsideration.
+
+Do not create a separate formal record for every trivial implementation detail. Revisit decisions when assumptions change, new evidence contradicts them, or a scheduled project audit finds them stale.
+
+### 9.8 Batch exit criteria
+
+A batch is ready for consolidated validation when:
+- its intended user-visible or architectural outcome is explicit;
+- related changes are integrated and the aggregate diff is reviewed;
+- changed interfaces and likely regressions are identified;
+- required focused checks are complete;
+- documentation and handoff reflect the exact candidate SHA;
+- CI is run against that exact SHA, with results recorded before calling the batch validated.
+
+If any criterion is not met, mark the batch as incomplete or blocked rather than silently declaring it done.
+
+### 9.9 Guard against process bloat
+
+- Do not create a metric, script, meeting, document or approval step without a concrete decision it will improve.
+- Review whether each new process mechanism is still used and useful during the 14-day efficiency review.
+- Prefer deleting or simplifying redundant process over adding another layer.
+- Preserve security, test depth, independent verification and user control even when they increase short-term effort.
+
+## 10. Next improvement experiments
+
+After the consolidated CI cadence has enough evidence for its first evaluation:
+1. Pilot the bottleneck radar and batch retrospective together for two batches.
+2. Establish a qualitative rework/first-pass baseline from actual batch evidence.
+3. Apply the automation trigger only to repeated, deterministic manual checks.
+4. Review WIP limits and knowledge-playbook usefulness during the next 14-day audit.
+
+Do not launch all experiments at once. Choose at most one or two per batch, and compare outcomes before standardizing.
