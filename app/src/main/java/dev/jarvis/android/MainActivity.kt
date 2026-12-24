@@ -19,7 +19,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import java.util.concurrent.atomic.AtomicBoolean
 
-class MainActivity : Activity() {
+class MainActivity : Activity(), DiagnosticCompletionListener {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private val runtime: TaskRuntime get() = (application as JarvisApplication).taskRuntime
@@ -38,6 +38,8 @@ class MainActivity : Activity() {
         set(value) { runtime.latestDiagnostic = value }
     private val chatMessages = mutableListOf<Pair<Boolean, String>>()
     private var chatDiagnosticPending = false
+    private var activityResumed = false
+    private val handledCompletionIds = mutableSetOf<String>()
 
     private val bg: Int get() = if (SettingsStore.theme == "light") Color.rgb(242,247,250) else Color.rgb(7,15,29)
     private val panel: Int get() = if (SettingsStore.theme == "light") Color.WHITE else Color.rgb(15,29,49)
@@ -661,122 +663,16 @@ class MainActivity : Activity() {
         ))
         if (currentTab == "home") showHome()
 
-        worker.execute {
-            val started = System.currentTimeMillis()
-            val probe = SuRootAccessProbe()
-            var processStarted = false
-            var executionIdentity: TaskExecutionIdentity? = null
-            var rawResult: RootCommandResult? = null
-            var failureMessage: String? = null
-            try {
-                // su may display a KernelSU prompt; never run this on the UI thread.
-                val requestEvidence = probe.probe(timeoutMillis = 30_000L, isCancellationRequested = { diagnosticCancellationRequested.get() })
-                check(!diagnosticCancellationRequested.get()) { "Task cancelled during Root authorization preflight" }
-                val confirmationEvidence = if (explicitUserConfirmation) probe.probe(isCancellationRequested = { diagnosticCancellationRequested.get() }) else null
-                check(!diagnosticCancellationRequested.get()) { "Task cancelled during Root confirmation preflight" }
-                // Re-probe immediately before consuming the one-shot grant.
-                val consumeEvidence = probe.probe(isCancellationRequested = { diagnosticCancellationRequested.get() })
-                check(!diagnosticCancellationRequested.get()) { "Task cancelled before authorization consumption" }
-                when (val authorization = authorizedTaskCoordinator.authorizeExisting(
-                    taskId = managedTask.taskId,
-                    command = command,
-                    requestEvidence = requestEvidence,
-                    confirmationEvidence = confirmationEvidence,
-                    consumeEvidence = consumeEvidence,
-                    approveSensitiveAction = explicitUserConfirmation
-                )) {
-                    is AuthorizedTaskStartResult.Authorized -> {
-                        executionIdentity = authorization.task.executionIdentity
-                        check(executionIdentity != null) { "Authorized task has no execution identity" }
-                    }
-                    is AuthorizedTaskStartResult.Rejected ->
-                        throw SecurityException("Authorization rejected: ${authorization.reason}")
-                }
-                check(!diagnosticCancellationRequested.get()) { "Task cancelled before Root dispatch" }
-
-                rawResult = RootCommandExecutor.executeDiagnostic(
-                    capabilityId,
-                    capability.timeoutMillis,
-                    onStarted = {
-                        processStarted = true
-                        val dispatched = taskCoordinator.recordDispatched(managedTask.taskId)
-                        AppLogger.info("task_dispatched", "Authorized Root process started; verification pending", mapOf(
-                            "task_id" to managedTask.taskId, "task_state" to dispatched.state.name
-                        ))
-                    },
-                    isCancellationRequested = { diagnosticCancellationRequested.get() }
-                )
-            } catch (e: Exception) {
-                failureMessage = e.message ?: e.javaClass.simpleName
-                AppLogger.error("diagnostic_authorization_or_execution_failed", "Root diagnostic did not complete", mapOf(
-                    "type" to kind, "exception" to e.javaClass.simpleName
-                ))
-            }
-
-            if (rawResult == null) {
-                val current = taskCoordinator.get(managedTask.taskId)
-                if (current?.state == TaskState.VALIDATING) {
-                    taskCoordinator.cancel(managedTask.taskId)
-                } else if (current?.state == TaskState.RUNNING || current?.state == TaskState.VERIFYING) {
-                    if (diagnosticCancellationRequested.get()) {
-                        taskCoordinator.cancel(managedTask.taskId)
-                    } else {
-                        taskCoordinator.recordExecutionFailure(managedTask.taskId)
-                    }
-                }
-            } else if (processStarted) {
-                val identity = checkNotNull(executionIdentity) { "Root execution completed without an execution identity" }
-                val verification = verificationCoordinator.verify(identity, CapabilityExecutionEvidence.RootDiagnostic(identity, rawResult!!))
-                val completed = taskCoordinator.recordVerification(managedTask.taskId, identity, verification)
-                AppLogger.info("task_verification_recorded", "Diagnostic execution result classified", mapOf(
-                    "task_id" to managedTask.taskId,
-                    "task_state" to completed.state.name,
-                    "outcome" to completed.outcome.name
-                ))
-            } else {
-                if (diagnosticCancellationRequested.get()) {
-                    taskCoordinator.cancel(managedTask.taskId)
-                } else {
-                    taskCoordinator.recordExecutionFailure(managedTask.taskId)
-                }
-            }
-
-            val result = rawResult?.let {
-                val display = RootCommandResultFormatter.format(it)
-                if (kind == "report") DiagnosticOutputFormatter.formatDeviceReport(display) else display
-            } ?: SettingsStore.text(
-                "授权或执行失败：${failureMessage ?: "未知错误"}",
-                "Authorization or execution failed: ${failureMessage ?: "unknown error"}"
+        val taskRuntime = runtime
+        taskRuntime.worker.execute {
+            DiagnosticTaskRunner(taskRuntime).run(
+                taskId = managedTask.taskId,
+                kind = kind,
+                capability = capability,
+                command = command,
+                explicitUserConfirmation = explicitUserConfirmation,
+                replyToChat = replyToChat
             )
-            if (kind == "logcat" && rawResult is RootCommandResult.Completed &&
-                rawResult!!.exitCode == 0 && !rawResult!!.outputTruncated
-            ) {
-                AppLogger.saveSystemSnapshot(rawResult!!.output)
-            }
-            if (diagnosticCancellationRequested.get()) {
-                AppLogger.info("diagnostic_cancelled", "Diagnostic cancellation completed", mapOf(
-                    "task_id" to managedTask.taskId,
-                    "process_started" to processStarted.toString()
-                ))
-            }
-            AppLogger.info("diagnostic_finished", "Diagnostic finished", mapOf(
-                "type" to kind,
-                "elapsed_ms" to (System.currentTimeMillis() - started).toString(),
-                "result_chars" to result.length.toString(),
-                "task_id" to managedTask.taskId,
-                "task_state" to (taskCoordinator.get(managedTask.taskId)?.state?.name ?: "unknown")
-            ))
-            runOnUiThread {
-                busy.set(false)
-                latestDiagnostic = result
-                if (replyToChat) {
-                    addChatMessage(false, SettingsStore.text("检测已结束。以下是实际结果：\n", "Diagnostic finished. Here is the result:\n") + result)
-                }
-                if (!isFinishing && !isDestroyed) {
-                    diagnosticButtons.forEach { it.isEnabled = true }
-                    if (currentTab == "home") showHome() else showLogs()
-                }
-            }
         }
     }
 
@@ -905,8 +801,43 @@ class MainActivity : Activity() {
         super.onSaveInstanceState(outState)
     }
 
+    override fun onStart() {
+        super.onStart()
+        runtime.addCompletionListener(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        activityResumed = true
+        runtime.dispatchPendingCompletions()
+    }
+
+    override fun onPause() {
+        activityResumed = false
+        super.onPause()
+    }
+
+    override fun onStop() {
+        runtime.removeCompletionListener(this)
+        super.onStop()
+    }
+
+    override fun onDiagnosticCompletion(event: DiagnosticCompletion) {
+        runOnUiThread {
+            if (!activityResumed || isFinishing || isDestroyed) return@runOnUiThread
+            if (!handledCompletionIds.add(event.taskId)) return@runOnUiThread
+            runtime.acknowledgeCompletion(event.taskId)
+            latestDiagnostic = event.result
+            if (event.replyToChat) {
+                addChatMessage(false, SettingsStore.text("检测已结束。以下是实际结果：\\n", "Diagnostic finished. Here is the result:\\n") + event.result)
+            }
+            diagnosticButtons.forEach { it.isEnabled = true }
+            if (currentTab == "home") showHome() else showLogs()
+        }
+    }
+
     override fun onDestroy() {
-        // The process-owned worker deliberately survives Activity recreation.
+        runtime.removeCompletionListener(this)
         super.onDestroy()
     }
 }

@@ -29,6 +29,13 @@ internal class TaskRuntime(context: Context) {
 
     @Volatile
     var latestDiagnostic: String = "No diagnostic has been run yet."
+
+    private val completionMailbox = DiagnosticCompletionMailbox()
+    fun addCompletionListener(listener: DiagnosticCompletionListener) = completionMailbox.addListener(listener)
+    fun removeCompletionListener(listener: DiagnosticCompletionListener) = completionMailbox.removeListener(listener)
+    fun dispatchPendingCompletions() = completionMailbox.dispatchPending()
+    fun acknowledgeCompletion(taskId: String) = completionMailbox.acknowledge(taskId)
+    fun publishCompletion(event: DiagnosticCompletion) = completionMailbox.publish(event)
 }
 
 class JarvisApplication : Application() {
