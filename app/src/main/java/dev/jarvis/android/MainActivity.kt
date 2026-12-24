@@ -957,7 +957,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         settingsRow(SettingsStore.text("界面语言","Language"), if(SettingsStore.language=="zh") "简体中文" else if(SettingsStore.language=="en") "English" else SettingsStore.text("跟随系统","Follow system")) { chooseSetting("language",arrayOf("system","zh","en"),arrayOf(SettingsStore.text("跟随系统","Follow system"),SettingsStore.text("简体中文","Simplified Chinese"),"English")) }
         settingsRow(SettingsStore.text("主题","Theme"),if(SettingsStore.theme=="light") SettingsStore.text("浅色","Light") else SettingsStore.text("深色","Dark")) { chooseSetting("theme",arrayOf("dark","light"),arrayOf(SettingsStore.text("深色","Dark"),SettingsStore.text("浅色","Light"))) }
         settingsRow(SettingsStore.text("强调色","Accent color"),when(SettingsStore.accent) { "blue"->SettingsStore.text("科技蓝","Tech blue"); "purple"->SettingsStore.text("紫色","Purple"); "green"->SettingsStore.text("绿色","Green"); else->SettingsStore.text("科技青色","Tech cyan") }) { chooseSetting("accent",arrayOf("cyan","blue","purple","green"),arrayOf(SettingsStore.text("科技青色","Tech cyan"),SettingsStore.text("科技蓝","Tech blue"),SettingsStore.text("紫色","Purple"),SettingsStore.text("绿色","Green"))) }
-        settingsRow(SettingsStore.text("字体大小","Font size"),SettingsStore.fontScale.toString()+"%") { chooseSetting("font_scale",arrayOf("90","100","110","115","120","130","140"),arrayOf("90%","100%","110%","115%","120%","130%","140%")) }
+        settingsRow(SettingsStore.text("字体大小","Font size"),SettingsStore.fontScale.toString()+"%") { chooseSetting("font_scale",arrayOf("85","90","95","100","110","120","125"),arrayOf("85%","90%","95%","100%","110%","120%","125%")) }
         settingsSection(SettingsStore.text("安全与权限","SECURITY & PERMISSIONS"))
         settingsRow(SettingsStore.text("Root 操作确认","Root action confirmation"),SettingsStore.text("强制开启","Always on")) { AlertDialog.Builder(this).setMessage(SettingsStore.text("安全确认目前固定开启。当前 Root 诊断为只读，未来任何写入或修改操作都必须单独确认。","Safety confirmation is enforced. Current Root diagnostics are read-only; all future write or modification actions must require explicit confirmation.")).setPositiveButton(SettingsStore.text("知道了","OK"),null).show() }
         content.addView(label(SettingsStore.text("当前 Root 诊断均为只读；此项为未来写入操作预留。","Root diagnostics are read-only; this preference is reserved for future write actions."),10f,muted))
@@ -999,7 +999,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             ),10f,muted
         ))
         content.addView(actionButton(SettingsStore.text("恢复默认设置","RESTORE DEFAULTS")) {
-            SettingsStore.language="system"; SettingsStore.theme="dark"; SettingsStore.accent="cyan"; SettingsStore.fontScale=115
+            SettingsStore.language="system"; SettingsStore.theme="dark"; SettingsStore.accent="cyan"; SettingsStore.fontScale=100
             SettingsStore.confirmRootActions=true; SettingsStore.memoryMode="local_first"; SettingsStore.logLevel="ALL"; currentLogFilter="ALL"
             SettingsStore.appForegroundVerificationEnabled=false; SettingsStore.appForegroundVerificationSetupPending=false
             applyTheme(); showSettings(); AppLogger.info("settings_reset","Settings restored to defaults")
@@ -1304,7 +1304,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun actionButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
-        textSize = scaledTextSize(13f)
+        textSize = 11f * SettingsStore.fontScale / 100f
         isAllCaps = false
         setTextColor(cyan)
         background = glassBackground(13)

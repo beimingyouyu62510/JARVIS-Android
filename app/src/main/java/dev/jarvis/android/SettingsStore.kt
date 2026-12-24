@@ -32,7 +32,7 @@ object SettingsStore {
         set(value) { if (ready()) prefs.edit().putString("accent", value).apply() }
 
     var fontScale: Int
-        get() = if (ready()) prefs.getInt("font_scale", 115).coerceIn(90, 140) else 100
+        get() = if (ready()) prefs.getInt("font_scale", 115).coerceIn(90, 140) else 115
         set(value) { if (ready()) prefs.edit().putInt("font_scale", value.coerceIn(90, 140)).apply() }
 
     var confirmRootActions: Boolean
