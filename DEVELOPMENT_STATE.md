@@ -436,3 +436,13 @@
 - **Manual API 35 instrumentation is still pending** for this code tree; no matching `workflow_dispatch` run exists yet. Fast CI compiles the instrumentation source but does not execute it.
 - Physical OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains pending.
 - Next: run the manual API 35 suite for this checkpoint, then inspect launched-app user handoff and cancellation semantics without broadening permissions.
+
+
+## Documentation checkpoint — bilingual README accuracy review (2026-12-24)
+
+- README was comprehensively rewritten in Chinese and English against live source, workflow configuration, and current engineering/product status.
+- README commit: `c42021f48ea00be246216d657ff270e656698623`.
+- Updated content: project identity and maturity; implemented capability scope and exact registered capability IDs; Root/non-Root boundary; authorization and recovery safeguards; current-session recovery review; target architecture vs shipped features; APK and optional KernelSU module installation; source build requirements; CI/instrumentation split; exact validation evidence and pending gates; device compatibility caveats; roadmap, contribution guidance and document links.
+- Corrected stale test claims: the prior API 35 run #51586283287 passed 19 tests on its tested code tree; the newer live-session recovery code has a green fast CI #51590325821, but its matching full API 35 instrumentation run remains pending. No physical OnePlus device validation is claimed.
+- README states app V0.5.0, minSdk 26, compileSdk 35, JDK 17, Gradle 8.9, AGP 8.7.3, and optional KernelSU helper v0.1.1 based on current build/module metadata.
+- Documentation-only change; no production source, permissions, build logic, or tests changed. No Android CI run is expected from the README-only commit.
