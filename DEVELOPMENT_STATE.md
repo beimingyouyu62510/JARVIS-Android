@@ -1,6 +1,6 @@
 # Development state
 
-> **Checkpoint (2026-12-24):** current `main` is `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb`. Exact-SHA Android CI #51490877673 passed. API 35 instrumentation #51490877676 is in progress and must be refreshed before claiming emulator validation. The preceding fully validated code SHA `d6438e92e40a33656162f5d78169eef8ca20101c` passed CI and five API 35 instrumentation tests. Fetch live `main` and exact-SHA runs before every new edit.
+> **Checkpoint (2026-12-24):** current `main` is `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb`. Exact-SHA Android CI #51490877673 passed. API 35 instrumentation #51490877676 also passed: five tests completed, zero failed and zero skipped. The preceding fully validated code SHA `d6438e92e40a33656162f5d78169eef8ca20101c` passed CI and five API 35 instrumentation tests. Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
 
@@ -106,4 +106,4 @@
 - Three JVM tests cover dispatch persistence failure, verification persistence failure, and the accepted-Intent NEEDS_ATTENTION classification.
 - Root reader IOException is polled by the command thread, terminates the child promptly and returns typed OutputReaderFailure.
 - Fatal reader Errors are recorded by the reader thread and rethrown only by the command thread after cleanup; the reader thread itself does not throw uncaught Errors.
-- Exact-SHA Android CI #51490877673 passed; API 35 instrumentation #51490877676 was pending at this checkpoint.
+- Exact-SHA Android CI #51490877673 and API 35 instrumentation #51490877676 passed; five emulator tests completed successfully.

@@ -9,12 +9,12 @@
 - Branch: `main`
 - Current `main` checkpoint: `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb` (`Rethrow fatal Root reader errors only on command thread`).
 - Exact-SHA Android CI #51490877673 passed: Android Lint, JVM unit tests, Debug APK build and KernelSU module packaging all succeeded.
-- Exact-SHA API 35 AOSP ATD instrumentation #51490877676 is still running at this checkpoint. Do not claim its result until the run is completed.
+- Exact-SHA API 35 AOSP ATD instrumentation #51490877676 passed: five tests completed successfully (0 failed, 0 skipped). The emulator test task completed in 32 seconds.
 - The immediately preceding fully validated code checkpoint `d6438e92e40a33656162f5d78169eef8ca20101c` passed Android CI #51489770365 and API 35 instrumentation #51489770240. Five emulator tests completed successfully.
 - Root output capture now polls reader failures while the process runs. Ordinary reader IO failures terminate the child promptly and become typed `OutputReaderFailure`; fatal `Error` values are stored on the reader thread and rethrown on the command thread after process cleanup, avoiding an uncaught reader-thread crash.
 - Android Intent lifecycle closure is handled by `AndroidCapabilityTaskCompletionHandler`. Durable dispatch/verification write failures are returned as safe warning metadata rather than escaping the UI thread. Three JVM tests cover dispatch persistence failure, verification persistence failure, and the expected `NEEDS_ATTENTION` outcome when an Intent is accepted but its destination is not observable.
 - README Chinese/English CI sections now describe API 35 instrumentation, KVM setup/fallback and documentation-only path filtering.
-- The `9400e5f...` instrumentation run was cancelled when the follow-up code commit superseded it; it is not counted as a passing emulator run. The preceding `11efccf...` CI passed, but its instrumentation run was also superseded.
+- The `9400e5f...` instrumentation run and the preceding `11efccf...` instrumentation run were cancelled when later code commits superseded them; neither is counted as a passing emulator run.
 - CI/emulator results do not establish OnePlus 9 Pro / Android 17 / KernelSU Next physical-device behavior, Root-manager compatibility, battery/thermal behavior or real process-death behavior.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
@@ -257,4 +257,4 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Android Intent dispatch and app-launch lifecycle closure is extracted from `MainActivity` into `AndroidCapabilityTaskCompletionHandler`. Persistence exceptions are contained and returned as metadata; the UI warns that the action may already have been dispatched and must not be blindly retried.
 - Fault-injection tests cover failed durable dispatch transition (last durable state RUNNING), failed verification transition (last durable state VERIFYING), and normal accepted-Intent classification as NEEDS_ATTENTION.
 - Root output reader fatal Errors are not rethrown on the reader thread. The reader records them; the command thread polls, terminates the child, cleans streams, then rethrows the fatal Error. Ordinary IO failures become typed OutputReaderFailure and cannot leave a pipe-blocked child running until timeout.
-- Exact-SHA Android CI #51490877673 passed. API 35 instrumentation #51490877676 was in progress at the last check; refresh before continuing.
+- Exact-SHA Android CI #51490877673 and API 35 instrumentation #51490877676 both passed. Five emulator tests completed successfully (0 failed, 0 skipped).

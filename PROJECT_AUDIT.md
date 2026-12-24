@@ -1,6 +1,6 @@
 # JARVIS Android — Project Audit
 
-> **Current status correction (2026-12-24):** Current `main` is `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb`. Exact-SHA Android CI #51490877673 passed. API 35 instrumentation #51490877676 was still running at this checkpoint. The preceding fully validated code checkpoint `d6438e92e40a33656162f5d78169eef8ca20101c` passed CI and five API 35 instrumentation tests (0 skipped, 0 failed). The latest source contains durable lifecycle closure fault handling for both Root and Android Intent paths, Root reader fail-fast behavior, and a bilingual README update. Physical-device, process-death and long-run Root validation remain separate and pending.
+> **Current status correction (2026-12-24):** Current `main` is `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb`. Exact-SHA Android CI #51490877673 and API 35 instrumentation #51490877676 both passed; five API 35 emulator tests completed successfully (0 failed, 0 skipped). The preceding fully validated code checkpoint `d6438e92e40a33656162f5d78169eef8ca20101c` passed CI and five API 35 instrumentation tests (0 skipped, 0 failed). The latest source contains durable lifecycle closure fault handling for both Root and Android Intent paths, Root reader fail-fast behavior, and a bilingual README update. Physical-device, process-death and long-run Root validation remain separate and pending.
 
 > **Still open:** OnePlus 9 Pro / Android 17 / KernelSU Next validation; actual Root authorization and module behavior; process-death recovery under device lifecycle pressure; end-to-end verification of Android destinations; remaining P2 release hardening. Do not treat emulator success as device certification.
 
@@ -473,5 +473,5 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - [x] Root output-reader ordinary failures are typed and polled to prevent child-process pipe stalls.
 - [x] Fatal reader Errors are propagated on the command thread after cleanup, not thrown uncaught from the reader thread.
 - [x] Exact-SHA Android CI #51490877673 passed.
-- [ ] Exact-SHA API 35 instrumentation #51490877676 was pending at this checkpoint.
+- [x] Exact-SHA API 35 instrumentation #51490877676 passed: five tests completed, zero failed and zero skipped.
 - [ ] Physical-device and process-death validation remain pending.
