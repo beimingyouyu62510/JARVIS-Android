@@ -913,3 +913,12 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Product rule: Home is the conversation surface, not a dashboard. Keep conversation, contextual task progress/approval/outcomes and the unified composer; move diagnostics, logs, settings and system details to their own destinations.
 - Next UI batch after repairing the current compile failure: review the actual Home view hierarchy, remove any remaining non-conversation dashboard/status/suggestion clutter, and refine typography, spacing, message bubbles, composer and empty state. Do not add unrelated cards.
 - Current blocking CI #345 failed at MainActivity.kt:598: the local val text: TextView shadows the TextView property in the speech action, so the assignment must be this.text = .... Exact-SHA fix and CI rerun are required before distributing an APK.
+
+
+## Conversation-first Home implementation — 2026-12-25
+
+- Removed the Home dashboard-style status row (local core / remote AI), duplicate conversation heading/container and three permanent starter suggestion buttons.
+- Header now shows only the JARVIS mark and product name; the version and local-core status badge were removed from the primary interaction surface.
+- Home now uses a compact empty-state greeting followed by the assistant's short interaction guidance; existing and new messages render directly on the transcript canvas rather than inside a nested glass panel.
+- Retained only conditional safety/interaction elements: unsafe task-history warning, unresolved task review, pending AI approval and cancellation while a task is active. These appear only when relevant.
+- Diagnostics, logs and settings remain in their own tabs. The bottom composer remains persistent and separate from the transcript scroll area.

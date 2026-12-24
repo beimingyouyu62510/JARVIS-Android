@@ -712,3 +712,12 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Adopted product boundary: Home contains conversation and context-relevant task interaction only. Diagnostics, logs, settings and device/system details stay outside the Home content path.
 - CI #345 (51648135323) failed at Kotlin compilation, MainActivity.kt:598: local val text shadows the TextView.text property in the speech action. The correction is this.text = ...; this is a compile defect, not an SDK setup or Gradle performance issue.
 - The compile correction and this design/handoff update are being committed as a small repair batch. The broader visual simplification remains the next implementation batch and must be validated by exact-SHA CI and device review.
+
+
+## Conversation-only Home visual refinement — 2026-12-25
+
+- Implemented the user's requested minimal intelligent-interaction home: compact JARVIS identity header, transcript-first content and persistent composer.
+- Removed repeated local/remote status chips, version subtitle, separate conversation title, nested transcript card and permanent quick-action suggestions.
+- Empty state now contains a brief greeting and one-line instruction; active conversations use the available transcript area directly.
+- Conditional safety and task controls remain available only when applicable (storage safety warning, unresolved task review, AI proposal confirmation, active task cancellation).
+- Pending exact-SHA CI and physical OnePlus 9 Pro visual review; do not describe the visual result as device-verified yet.

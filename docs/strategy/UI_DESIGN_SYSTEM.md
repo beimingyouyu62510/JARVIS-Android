@@ -81,3 +81,12 @@
 - Use a quiet hierarchy: compact JARVIS identity/status, readable conversation bubbles, inline approval/progress/result elements only when relevant, and a restrained empty state for a new conversation.
 - Polish spacing, typography, contrast, bubble width, icon consistency, touch targets and keyboard transitions. Preserve dark-first navy/glass surfaces and restrained cyan emphasis; avoid excessive glow, oversized hero areas and decorative cards.
 - Acceptance: on first launch the user can immediately understand where to speak/type; during an active conversation, no unrelated system information competes with messages or task feedback; long conversations keep the composer reachable.
+
+
+## Conversation-only Home refinement — 2026-12-25
+
+- Home no longer repeats local-core/cloud-AI status badges or version labels; the brand header is intentionally compact.
+- Remove the separate greeting dashboard, conversation section label, transcript glass container and starter-action list. The transcript itself is the primary canvas; a short welcome appears only when the conversation is empty.
+- Preserve safety-critical storage warnings, unresolved-task recovery, pending AI approval and active-task cancellation because these are directly relevant to the interaction and appear only when needed.
+- Keep diagnostics and settings exclusively in their dedicated tabs. Do not add static device information or feature shortcuts to Home.
+- Composer remains fixed at the bottom; all conversation content scrolls independently above it.

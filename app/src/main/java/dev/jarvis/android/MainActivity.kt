@@ -167,25 +167,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             setPadding(dp(10), 0, 0, 0)
         }
         brand.addView(label("JARVIS", 19f, white, true))
-        brand.addView(label("PERSONAL AI  •  V0.5.0", 9f, muted, true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        val storageReady = runtime.snapshotStorageReady
-        val statusColor = if (storageReady) green else Color.rgb(225, 155, 65)
-        val status = TextView(this).apply {
-            text = if (storageReady) SettingsStore.text("● 本地核心就绪", "● LOCAL CORE READY")
-                else SettingsStore.text("● 核心受限", "● CORE LIMITED")
-            textSize = scaledTextSize(11f)
-            setTextColor(statusColor)
-            setPadding(dp(10), dp(7), dp(10), dp(7))
-            background = roundedBackground(
-                if (storageReady) {
-                    if (SettingsStore.theme == "light") Color.rgb(226, 246, 239) else Color.rgb(13, 48, 48)
-                } else {
-                    if (SettingsStore.theme == "light") Color.rgb(255, 239, 218) else Color.rgb(75, 48, 24)
-                }, 24
-            )
-        }
-        header.addView(status)
         return header
     }
 
@@ -467,71 +449,49 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         content.removeAllViews()
         diagnosticButtons.clear()
 
-        content.addView(label(
-            SettingsStore.text("你的助手", "YOUR ASSISTANT"), 11f, cyan, true
-        ))
-        content.addView(space(4))
-        content.addView(label(
-            SettingsStore.text("我们开始吧。", "What can I help you with?"), 24f, white, true
-        ))
-        content.addView(space(8))
-
-        val statusRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        if (chatMessages.isEmpty()) {
+            content.addView(space(28))
+            content.addView(label(
+                SettingsStore.text("你好，我是 JARVIS。", "Hello, I'm JARVIS."),
+                23f, white, true
+            ))
+            content.addView(space(7))
+            content.addView(label(
+                SettingsStore.text(
+                    "告诉我你想完成什么。可以输入文字，也可以使用语音。",
+                    "Tell me what you'd like to do. Type a message or use voice."
+                ), 13f, muted
+            ))
+            content.addView(space(22))
         }
-        val coreStatus = label(
-            if (runtime.snapshotStorageReady) SettingsStore.text("● 本地核心就绪", "● LOCAL CORE READY")
-            else SettingsStore.text("● 核心受限", "● CORE LIMITED"),
-            11f, if (runtime.snapshotStorageReady) green else Color.rgb(225, 155, 65), true
-        )
-        statusRow.addView(coreStatus, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val aiConfigured = runCatching { runtime.aiCredentialStore.hasApiKey() }.getOrDefault(false)
-        statusRow.addView(label(
-            if (aiConfigured) SettingsStore.text("云端规划已启用", "REMOTE AI ON")
-            else SettingsStore.text("本地模式", "LOCAL MODE"),
-            10f, muted
-        ))
-        content.addView(statusRow)
 
         if (!runtime.snapshotStorageReady) {
-            content.addView(space(10))
             val warning = card().apply {
                 background = roundedBackground(Color.rgb(92, 54, 24), 14)
+                setPadding(dp(13), dp(11), dp(13), dp(11))
             }
             warning.addView(label(
                 SettingsStore.text(
-                    "任务历史无法安全读取。为防止覆盖旧记录或重复执行，JARVIS 已暂时禁用所有任务操作。现有数据不会被自动删除或重置。",
+                    "任务历史无法安全读取。为防止覆盖旧记录或重复执行，JARVIS 已暂时禁用任务操作。现有数据不会被自动删除或重置。",
                     "Task history could not be read safely. Actions are disabled to prevent overwriting records or replaying work. Existing data has not been deleted."
                 ), 12f, Color.WHITE, true
             ))
             content.addView(warning)
+            content.addView(space(10))
+        }
+
+        chatMessages.takeLast(30).forEach { (fromUser, message) ->
+            addChatBubble(content, fromUser, message)
+        }
+
+        if (chatMessages.isEmpty()) {
+            addChatBubble(content, false, SettingsStore.text(
+                "我会先理解你的目标，再检查可用能力和授权。需要确认时会先征求你的同意；不确定的操作不会擅自执行。",
+                "I'll understand your goal and check available capabilities and authorization first. I'll ask before actions that need confirmation and won't guess when uncertain."
+            ))
         }
 
         addRecoveredTaskCard()
-        content.addView(space(14))
-        content.addView(label(
-            SettingsStore.text("对话", "CONVERSATION"), 10f, muted, true
-        ))
-        content.addView(space(6))
-        val conversation = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = glassBackground(20)
-        }
-        if (chatMessages.isEmpty()) {
-            addChatBubble(conversation, false, SettingsStore.text(
-                "你好，我是 JARVIS。你可以打字，也可以使用语音告诉我目标。\n\n我会先理解请求，再检查本机能力和授权；需要你确认时会停下来，不会擅自执行不确定的操作。",
-                "Hello, I'm JARVIS. Type a message or use voice to tell me your goal.\n\nI'll interpret it, check local capabilities and authorization, and pause for your confirmation when needed. I won't guess or execute uncertain actions."
-            ))
-        } else {
-            chatMessages.takeLast(30).forEach { (fromUser, message) ->
-                addChatBubble(conversation, fromUser, message)
-            }
-        }
-        content.addView(conversation, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
 
         pendingAiPlan?.let { plan ->
             content.addView(space(8))
@@ -552,24 +512,6 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 })
                 showHome()
             })
-        }
-
-        if (chatMessages.isEmpty()) {
-            content.addView(space(12))
-            content.addView(label(SettingsStore.text("可以这样开始", "TRY ASKING"), 10f, muted, true))
-            content.addView(space(6))
-            val suggestions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            listOf(
-                SettingsStore.text("打开系统设置", "Open Android Settings"),
-                SettingsStore.text("查看设备和电池信息", "Show device and battery information"),
-                SettingsStore.text("检查 Root 和 KernelSU 模块", "Check Root and KernelSU modules")
-            ).forEach { suggestion ->
-                suggestions.addView(quickAction(suggestion) { handleChatMessage(suggestion) }, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
-                ))
-                suggestions.addView(space(5))
-            }
-            content.addView(suggestions)
         }
 
         conversationScroll.post { conversationScroll.fullScroll(View.FOCUS_DOWN) }
