@@ -237,3 +237,17 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Added API 35 instrumentation coverage verifying that preflight does not dispatch and a mismatched package identity is rejected without dispatch.
 - Product code candidate: `4fd4c19f5d08e20ec372518ac96904e181c901c1`. Android CI #363 and Android Instrumentation #47 were automatically triggered for this exact code SHA; both were pending/in progress at checkpoint. No physical-device result is claimed.
 - No Root, Accessibility, Usage Access scope, autonomous authority or data-retention expansion was made. PR #1 remains draft and unmerged.
+
+
+## App-target preflight closure and exact-SHA validation — 2026-12-25
+
+- Final product candidate: `4cbab67969818f7f2b3a4e57238e794e55b59c0f`.
+- Android CI #367 (run ID `51680678052`) completed successfully for this exact SHA. The validation job passed shell validation, KernelSU module metadata/ZIP layout checks, Android Lint, JVM unit tests, Debug APK build and APK/module artifact uploads. Release-publication steps were skipped for the PR event.
+- Android Instrumentation #51 (run ID `51680677961`) completed successfully for this exact SHA on the API 35 AOSP ATD emulator; the instrumentation job and report upload both passed.
+- This closes the exact-SHA automated validation gate for the current preflight/identity-retention/cancellation-cleanup changes. It does not close physical-device validation or prove the complete chat-to-launch-to-foreground-evidence UI flow.
+- The final code commit `4cbab67969818f7f2b3a4e57238e794e55b59c0f` clears `pendingForegroundSetupTarget` both when the user presses Cancel and when the Usage Access explanation dialog is dismissed. This prevents a stale target identity from remaining in Activity memory after either cancellation path.
+- The previously added non-dispatching exact-app preflight ensures unknown, ambiguous, missing-launch-intent and resolver-failure cases stop before showing the optional Usage Access prompt. The adapter re-resolves before dispatch and rejects a changed package identity rather than launching a different target.
+- No Root, Accessibility, permission scope, data-retention, or autonomous execution authority was expanded. Consent still does not replace one-shot task authorization; process death does not replay the pending command.
+- **Remaining boundary:** API 35 emulator evidence is not OnePlus 9 Pro evidence. Full chat UI → AI review → authorization → Intent → UsageEvents → final feedback and lifecycle recovery still needs an integrated review/device validation.
+- PR #1 remains Draft and unmerged. Green automation is evidence, not merge authorization.
+- Next work: trace task lifecycle behavior on preflight rejection and audit the full user-visible path; add Activity-level permission-prompt regression coverage only if it can be made stable without brittle UI coupling.
