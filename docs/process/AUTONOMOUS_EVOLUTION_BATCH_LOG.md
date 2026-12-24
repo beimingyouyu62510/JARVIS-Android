@@ -102,3 +102,15 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
 - Trade-off: focused checks add small local effort but provide earlier feedback; full CI remains consolidated. No tests were removed and no efficiency gain is claimed without comparable batch evidence.
 - No product code, CI workflow, permissions or validation depth changed; no build/CI run was triggered for this docs-only round.
 - Round count: 5/10. Next round should focus on evidence quality and confidence labels, avoiding duplicate reporting.
+
+
+## Round 6/10 — evidence quality and confidence labels — 2026-12-25
+
+- Reviewed the existing evidence ledger and confidence rules in `AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md` §2 and §5, the engineering policy's evidence/measurement rules, the batch history and the dated comprehensive audit.
+- Finding: the project already has the essential distinctions: implemented, static-reviewed, focused-test, exact-SHA CI, emulator and physical-device evidence; each evidence claim requires its own SHA/run/environment; claims are marked confirmed, inferred or unknown; CI and emulator results explicitly state what they do not prove.
+- Decision: do not add another confidence scale, evidence database, dashboard or per-claim template. That would duplicate existing controls without evidence of a practical gap. Keep the current three labels and evidence table as the single standard.
+- Important interpretation reinforced: evidence proves only the tested scope, scenario, environment and code SHA. A passing build does not prove device behavior; an emulator test does not prove OEM/KernelSU behavior; a source review does not prove runtime behavior; a screenshot proves only the visible state captured. A newer code-bearing SHA requires fresh evidence unless code-tree identity is explicitly established.
+- The comprehensive audit dated 2026-12-25 is a historical snapshot with its own stated code SHA and validation runs, not a live status page. Current status remains in the latest DEVELOPMENT_STATE checkpoint and HANDOFF; historical audit evidence should not be silently rewritten as current.
+- No evidence mechanism was added or modified. The useful outcome is avoiding redundant process while reaffirming disciplined interpretation and explicit limitations.
+- No product code, tests, CI workflow, validation policy or permissions changed; no CI/build was triggered.
+- Round count: 6/10. Next round should examine handoff/context continuity and eliminate stale-current-state ambiguity without duplicating the existing ledger.

@@ -835,3 +835,13 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - The approximately five-meaningful-work-session cadence remains a soft guide. Batch readiness depends on one coherent outcome and stable integration boundary. Immediate focused checks, exact-SHA consolidated CI and risk-triggered early validation are distinct layers.
 - No product code, CI workflow, test depth or permission boundary changed; no CI/build was triggered for this docs-only round.
 - Historical checkpoint entries below are retained for traceability, not current-state authority.
+
+
+## Authoritative current checkpoint — 2026-12-25 (engineering-efficiency Round 6)
+
+- Latest verified main HEAD before this documentation update: `2fc89a0bd0cc3be894544d69fdbbfc209e551356`.
+- Engineering-efficiency phase: Round 6/10 completed. Evidence-quality review found the existing protocol sufficient; no new evidence scale, dashboard or database was justified.
+- Use the existing distinctions: implemented, static-reviewed, focused-test, exact-SHA CI, emulator and physical-device evidence; label conclusions confirmed, inferred or unknown. Evidence is limited to its tested SHA, scenario and environment.
+- The dated comprehensive audit is a historical snapshot, not the live project status source. Latest status is maintained here and in HANDOFF; detailed process evidence remains in the batch ledger.
+- No product code, tests, CI workflow, validation policy or permissions changed; no CI/build was triggered.
+- Historical checkpoint entries below remain for traceability.
