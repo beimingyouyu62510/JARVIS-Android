@@ -514,3 +514,13 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 ### CI #311 compile fix
 
 - Exact-SHA run #311 failed at `MainActivity.kt:902`: `EditText` has no Kotlin `singleLine` property setter. Replaced it with the Android `setSingleLine(true)` method. No behavioral change intended. The failure was a compile-time UI wiring issue; shell and KernelSU ZIP checks passed. Re-run exact-SHA CI after this fix.
+
+
+## Latest checkpoint — AI provider integration fast CI (2026-12-24)
+
+- Live `main` HEAD: `59b840659d74577448c5d284f7b9927e33e01ca4`.
+- Exact-SHA Android CI #312 / run `51610845062` passed. All job steps completed successfully, including shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build, and APK/KernelSU artifact uploads.
+- Fixed the #311 compile failure by replacing invalid `EditText.singleLine` assignment with `setSingleLine(true)`.
+- Manual API 35 instrumentation run for this exact SHA is absent. Provider parser and Keystore Android instrumentation are compiled but not emulator-executed. Physical OnePlus validation remains pending.
+- Source review: Android Intent dispatch is correctly treated as unverified (`NEEDS_ATTENTION`), and persistence closure failures preserve last durable state with explicit UI warning. No destination-state observer or semantic task completion is implemented.
+- Source review found the remote AI planning thread is Activity-owned. Activity destruction can discard a response; recreation can allow a second request while the original network call still runs. This is a potential duplicate API cost / lost-response issue, not an authorization bypass. Next batch should move request ownership and one-in-flight coordination to the process-scoped runtime, with lifecycle-safe result delivery and no automatic proposal execution after recreation.
