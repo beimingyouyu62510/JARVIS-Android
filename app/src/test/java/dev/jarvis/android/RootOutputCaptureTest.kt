@@ -38,8 +38,9 @@ class RootOutputCaptureTest {
             override fun close() = Unit
         }
 
-        assertThrows(AssertionError::class.java) { capture.read(reader) }
+        capture.read(reader)
         assertTrue(capture.isIncomplete())
+        assertThrows(AssertionError::class.java) { capture.commandFailureResult() }
         assertThrows(AssertionError::class.java) { capture.throwIfFatalError() }
     }
 
@@ -68,11 +69,8 @@ class RootOutputCaptureTest {
             override fun close() = Unit
         }
 
-        try {
-            capture.read(reader)
-        } catch (_: AssertionError) {
-            // The reader thread would terminate; the command thread must still rethrow it.
-        }
+        capture.read(reader)
+        // The reader thread stores the fatal condition; the command thread owns rethrow.
         assertThrows(AssertionError::class.java) { capture.commandFailureResult() }
     }
 

@@ -35,9 +35,10 @@ internal class RootOutputCapture(private val maxOutputChars: Int) {
             readerFailure.compareAndSet(null, failure)
             incomplete.set(true)
         } catch (fatal: Error) {
+            // Do not let an uncaught background-thread Error kill the process before the
+            // command thread can clean up the child and rethrow the same fatal condition.
             readerFailure.compareAndSet(null, fatal)
             incomplete.set(true)
-            throw fatal
         }
     }
 
