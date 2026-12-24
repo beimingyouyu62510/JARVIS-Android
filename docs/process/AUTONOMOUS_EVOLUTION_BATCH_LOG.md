@@ -298,3 +298,13 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - **Disposition:** `PREVENTION_CLOSED` for the Activity-recreation regression on the emulator. This does not establish true process-kill recovery or physical OnePlus 9 Pro behavior; both remain separate validation items.
 - No Root, Accessibility, permission scope, executable-command persistence, background sensing or autonomous execution authority was added.
 - PR #1 remains open, Draft and unmerged. Green checks do not authorize merge.
+
+
+## Lifecycle regression test isolation follow-up — 2026-12-25
+
+- Review found that the prompt-interruption ActivityScenario test set its pending marker after Activity launch. Although it passed, a stale preference from a prior abnormal test termination could contaminate the initial Activity state.
+- Test-only correction in commit `3c3f7ea03857eee1b05969faecc1c49aab44cd02`: clear `app_foreground_verification_prompt_pending` directly in test preferences before launching MainActivity; retain cleanup in `finally`.
+- Android CI #382 (run ID `51686434565`) passed for the exact SHA.
+- Android Instrumentation #66 (run ID `51686434548`) passed for the exact SHA on API 35 AOSP ATD. The uploaded report explicitly marks `recreatedActivityReportsPendingFirstUsePromptAsInterruptedWithoutReplayingIt` as passed; 31 instrumentation tests, zero failures, errors or skips.
+- **Disposition:** test isolation follow-up validated. Activity-recreation prevention remains `PREVENTION_CLOSED` on emulator only; real process-kill and OnePlus 9 Pro behavior remain pending.
+- PR #1 remains open, Draft and unmerged.
