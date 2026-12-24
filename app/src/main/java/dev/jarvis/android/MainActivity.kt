@@ -533,7 +533,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
                 ))
                 AppLogger.info("task_action_dispatched", "System settings intent dispatched")
             }
-            is AndroidCapabilityResult.AppLaunched -> {
+            is AndroidCapabilityResult.AppLaunchDispatched -> {
                 addChatMessage(false, SettingsStore.text("已请求打开：", "Launch requested: ") + result.label)
                 AppLogger.info("app_launch_dispatched", "Installed app launch requested", mapOf("package" to result.packageName))
             }

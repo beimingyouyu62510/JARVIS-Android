@@ -31,7 +31,7 @@ JARVIS is a device-resident assistant for a rooted Android phone. Its differenti
 - **Plan preview:** show the exact steps, affected targets, expected side effects and privilege before any state-changing task.
 - **Execution state machine:** queued → validating → awaiting approval → running → verifying → succeeded/failed/cancelled/needs-attention.
 - **Cancellation and kill switch:** cancel pending work, stop supported running work, and prevent new autonomous work. Explain when a command cannot be safely interrupted.
-- **Verification:** a successful process exit is not proof that the requested device state changed. Read back the state and report verified/unverified.
+- **Verification:** a successful process exit or accepted Android Intent dispatch is not proof that the requested device state changed. Read back the state and report verified/unverified. Current Settings/app-launch routes intentionally remain `NEEDS_ATTENTION` until a least-privilege, invocation-bound destination observer exists (ADR-0009).
 - **Recovery and undo:** define rollback for reversible actions; for irreversible actions, require stronger confirmation and clearly say no undo exists.
 - **Idempotency and duplicate protection:** prevent repeated taps, voice retries or model retries from applying the same change twice.
 - **Audit timeline:** record operation ID, skill version, permission path, approval, start/end, exit/result, verification and recovery. Do not store raw secrets or full conversation by default.

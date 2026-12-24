@@ -39,3 +39,10 @@ A future implementation may return `VERIFIED` only when all are true:
 - Missing, stale, contradictory, or ambiguous observations resolve to `NEEDS_ATTENTION` or `FAILED`, never success.
 - JVM and Android instrumentation tests cover positive read-back, wrong destination, stale observation, permission denial/revocation, and observer timeout.
 - Physical-device tests cover the supported Android/ROM range before release.
+
+
+## Implementation naming clarification — 2026-12-24
+
+The adapter outcome for an app launch is named `AppLaunchDispatched`, not `AppLaunched`. The name records exactly what the adapter can prove: it handed the launch Intent to the framework without a synchronous exception. It does not assert that the target Activity became visible or that the app reached a requested state. Settings continues to use `SettingsDispatched` for the same reason.
+
+This is a semantic correction only; verification remains `NEEDS_ATTENTION` for both accepted dispatch outcomes. No new permission or observer is introduced by this change.

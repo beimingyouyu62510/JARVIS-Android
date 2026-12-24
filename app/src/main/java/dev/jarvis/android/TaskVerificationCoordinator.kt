@@ -104,7 +104,7 @@ internal class AndroidIntentCapabilityVerifier : CapabilityVerifier {
             ?: return TaskVerificationResult.FAILED
         return when (result) {
             AndroidCapabilityResult.SettingsDispatched,
-            is AndroidCapabilityResult.AppLaunched -> TaskVerificationResult.NEEDS_ATTENTION
+            is AndroidCapabilityResult.AppLaunchDispatched -> TaskVerificationResult.NEEDS_ATTENTION
             is AndroidCapabilityResult.AppNotFound,
             AndroidCapabilityResult.AmbiguousAppName,
             AndroidCapabilityResult.MissingLaunchIntent,

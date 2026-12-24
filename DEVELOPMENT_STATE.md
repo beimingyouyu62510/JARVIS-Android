@@ -1,6 +1,6 @@
 # Development state
 
-> **Checkpoint (2026-12-24):** current `main` HEAD and latest code-bearing checkpoint are `05e09d05b3b68a2958ced6f2b706c623f55ffa5f`. Exact-SHA Android CI #51495461805 and API 35 instrumentation #51495461845 both completed successfully. The API 35 run executed `connectedDebugAndroidTest` with hardware acceleration enabled (`disable-linux-hw-accel: false`), reported `BUILD SUCCESSFUL`, and uploaded report artifact `17731816372`. Three Android adapter framework tests were added. Fetch live `main` and exact-SHA runs before every new edit.
+> **Checkpoint (2026-12-24):** current `main` HEAD and latest code-bearing checkpoint are `fa2597b530e37ec7e23a837367bb6c5662e6be3b`. Exact-SHA Android CI #51496081963 and API 35 instrumentation #51496081974 both completed successfully. The API 35 run executed `connectedDebugAndroidTest`, reported `BUILD SUCCESSFUL`, and uploaded report artifact `17731084429`. Four Android adapter instrumentation cases cover successful dispatch boundaries and rejected dispatch outcomes. Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
 
@@ -25,7 +25,7 @@
 - Snapshot initialization failure degrades safely: no empty-history substitution, no silent overwrite/reset, capability execution is blocked and the UI warns the user.
 - Root process execution has a single invocation gate, bounded chunked output, timeout/cancellation cleanup and typed outcomes. Ordinary reader exceptions now produce incomplete output; fatal reader Errors are rethrown on the command thread after cleanup.
 - Diagnostic completion is delivered through a process mailbox with weak Activity listeners and acknowledgement after resumed-Activity presentation. If durable task closure fails after execution stops, a bounded process-local runtime fault preserves the last durable state and the displayed result carries an explicit history warning.
-- Android Intent acceptance remains explicitly unverified; destination-state observation is not yet implemented.
+- Android Intent acceptance remains explicitly unverified; destination-state observation is not yet implemented. App-launch adapter outcomes use the precise name `AppLaunchDispatched` rather than implying confirmed foreground launch.
 
 ## Verification and test coverage
 
