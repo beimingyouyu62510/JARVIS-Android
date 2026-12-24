@@ -155,4 +155,5 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 ### Bounded Root process lifecycle extraction — 2026-12-24
 
 - Direct `Process` termination and output-reader closure now have a dedicated lifecycle helper and deterministic JVM tests. Failure to exit within configured wait bounds is observable and reader non-exit marks output incomplete.
-- Descendant-process termination is explicitly not guaranteed. Keep process-tree cleanup as an open device-level validation gap; do not infer it from direct-process tests.
+- `RootInvocationGate` now has explicit JVM regression coverage for cancellation before process attachment, after attachment, and after detachment. This verifies direct-process cancellation handoff boundaries without changing the atomic implementation.
+- These are JVM-level ownership/cancellation tests only. Descendant-process termination is explicitly not guaranteed. Keep process-tree cleanup as an open device-level validation gap; do not infer it from direct-process tests.
