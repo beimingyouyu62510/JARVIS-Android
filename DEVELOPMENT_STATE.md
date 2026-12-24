@@ -56,14 +56,12 @@ This file is the compact handoff record for future development sessions. Always 
 
 ## Next priorities
 
-1. Fix planner negation/quotation/conditional false positives and add Chinese/English regression tests.
-2. Make RootCommandExecutor invocation-scoped or strictly single-owner; guarantee bounded stream/reader/process cleanup and test overlap/cancel/timeout/interruption. [Implemented in `15e4569`; exact-SHA CI #223 passed.]
-3. Resolve ExecutionPolicy's live trusted-confidence path; untrusted planner/model output cannot self-assert confidence.
-4. Bind verifier evidence to task/step/capability/attempt identity.
-5. Move task/worker ownership to a process-level owner; integrate persist-before-side-effect and safe process recovery. Snapshot contract hardening is implemented but remains disconnected from live task execution.
-6. Add tests for Android adapter, Root process runner, logger, settings and real AtomicFile; then add instrumentation and target OnePlus 9 Pro / Android 17 validation.
-7. Continue P2 hardening: bounded streaming log capture, strict UTF-8, WindowInsets, stale module marker, signer continuity and supply-chain checks.
-8. Keep README, PROJECT_VISION, ARCHITECTURE, SECURITY, PRODUCT_GAPS, PROJECT_AUDIT and this state file aligned with actual implementation.
+1. Resolve the live trusted-confidence path: confidence and policy decisions must come from trusted, code-owned evidence, never from planner/model self-assertion.
+2. Bind verification evidence to immutable task, step, capability and attempt identity; reject cross-task or stale evidence.
+3. Move task and worker ownership to a process-level owner; connect the hardened snapshot repository to live task execution with persist-before-side-effect and safe crash recovery.
+4. Add focused tests for Android adapters, Root process behavior, logger, settings and the real AtomicFile store; then add instrumentation and OnePlus 9 Pro / Android 17 device validation.
+5. Complete P2 hardening: streamed log capture, WindowInsets/edge-to-edge, stale KernelSU marker handling, APK signer continuity and supply-chain checks.
+6. Keep the engineering workflow lightweight and measurable under [ENGINEERING_PLAYBOOK.md](ENGINEERING_PLAYBOOK.md); review the current bottleneck after each coherent milestone rather than starting unrelated feature work.
 
 ## Snapshot contract hardening (2026-12-24)
 
@@ -88,3 +86,18 @@ The user approved incorporating the complete product vision and continuing imple
 - `958a891d447cb96b4e972764cede0b215a613dce`: planner false-positive guard; CI #222 success.
 - `15e45699c34fc7bd0915cdfb9fbdfe048a2eed79`: Root invocation isolation and bounded output; CI #223 success.
 - Snapshot invariant batch: implementation submitted from the above HEAD; exact-SHA CI result to be recorded after verification.
+
+
+## Engineering operating system adopted (2026-12-24)
+
+The project has adopted a lightweight, outcome-driven engineering playbook in [ENGINEERING_PLAYBOOK.md](ENGINEERING_PLAYBOOK.md), with the decision recorded in [ADR-0002](docs/decisions/ADR-0002-lightweight-engineering-operating-system.md). It adapts DORA continuous integration, small batches, trunk-based development, value-stream bottleneck analysis, and Google SRE toil reduction to a solo-owner + AI-assisted project. It explicitly avoids heavyweight ceremonies, vanity metrics and parallel edits to the same mainline.
+
+Operating rules now include: one active code batch at a time; small independently verifiable commits; a Ready/Done contract; stop-the-line on red CI or security regressions; exact-SHA CI verification; risk-tiered test gates; explicit device-validation status; decision records for material architecture changes; and a recurring bottleneck review. Metrics begin with a baseline rather than arbitrary targets.
+
+## Verified engineering milestones (2026-12-24)
+
+- `07ebf6c5e82d35de539100efee0a93988d78d258`: task snapshot invariant hardening; exact-SHA Android CI #224 passed.
+- `b9517e742364dd03dc5041c131cbd55fe39b9d59`: audit/state synchronization; exact-SHA Android CI #225 passed.
+- Earlier reliability milestones: planner false-positive guard CI #222 passed; Root invocation isolation and bounded streaming output CI #223 passed.
+- Snapshot repository/codec invariants are now hardened, but the repository is still not integrated with live task execution or process startup. This is not yet end-to-end durable task recovery.
+- No OnePlus 9 Pro physical-device or instrumentation validation is claimed.
