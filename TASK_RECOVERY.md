@@ -64,9 +64,9 @@ The persisted RUNNING/dispatch boundary is a write-ahead record, not proof that 
 - If initialization or persistence fails, the repository remains unavailable or retains the last committed snapshot; task execution must fail closed. The UI/runtime must not report an unpersisted terminal state as durable history.
 
 
-## User-visible recovery contract — ADR-0013 (designed, not yet implemented)
+## User-visible recovery contract — ADR-0013 (implemented read-only surface; fresh-task flow pending)
 
-The repository currently retains recovered metadata in `TaskRuntime.recoveryResults`, but the app does not yet show it. The next implementation is deliberately read-only:
+The repository retains recovered metadata in `TaskRuntime.recoveryResults`. The read-only projection and compact Home inspection surface described below are implemented at code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579`. The remaining work is safe acknowledgement/resolution and fresh-task revalidation:
 
 - Project a safe summary from the durable recovery snapshot: capability label (or generic unknown-capability label), recovery disposition/state and timestamps.
 - Do not hydrate recovered entries into `TaskOrchestrator`, assign execution identities, or treat them as pending executable work.
