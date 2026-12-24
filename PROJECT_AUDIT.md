@@ -378,12 +378,12 @@ No P0 issue was confirmed in this static audit. In particular, the reviewed impl
 
 | Priority | Remediation | Depends on | Acceptance evidence |
 |---|---|---|---|
-| P1 | Fix planner negation/quotation/conditional false positives; ambiguous input must be UNKNOWN | None | Chinese/English positive, negative, quoted and hypothetical regression suite |
+| P1 | [x] Fix planner negation/quotation/conditional false positives; ambiguous input must be UNKNOWN | None | Chinese/English positive, negative, quoted and hypothetical regression suite |
 | P1 | [x] Wire ExecutionPolicy confidence/handoff into the live authorization path using code-owned exact-grammar confidence and canonical capability risk | Deterministic local grammar and explicit UI origin | Low-confidence task enters AWAITING_USER without identity/dispatch; model cannot self-assert confidence |
-| P1 | Strengthen snapshot state/outcome/dispatch invariants and legal transitions | State/outcome matrix design | Negative codec/repository tests; invalid initial RUNNING/SUCCEEDED snapshots rejected |
-| P1 | Move task/worker ownership out of Activity and define cancel/recreate/process-death behavior | Process-level owner design | Rotation/background/Activity destruction/process-death tests; no duplicate or orphaned work |
-| P1 | Bind verification evidence to task, step, capability and attempt identity | Task execution identity | Cross-task/cross-attempt evidence substitution tests rejected |
-| P1 | Make Root process state invocation-scoped or strictly single-owner; guarantee bounded cleanup | Root executor redesign | Deterministic overlap, cancel, timeout, interrupt and reader cleanup tests |
+| P1 | [x] Strengthen snapshot state/outcome/dispatch invariants and legal transitions | State/outcome matrix design | Negative codec/repository tests; invalid initial RUNNING/SUCCEEDED snapshots rejected |
+| P1 | [x] Move task/worker ownership out of Activity and define cancel/recreate/process-death behavior | Process-level owner design | Rotation/background/Activity destruction/process-death tests; no duplicate or orphaned work |
+| P1 | [x] Bind verification evidence to task, step, capability and attempt identity | Task execution identity | Cross-task/cross-attempt evidence substitution tests rejected |
+| P1 | [x] Make Root process state invocation-scoped or strictly single-owner; guarantee bounded cleanup | Root executor redesign | Deterministic overlap, cancel, timeout, interrupt and reader cleanup tests |
 | P2 | Correct logcat capture size/save semantics; stream bounded chunks rather than readLine whole lines | Root output pipeline | Short/typical/oversized capture tests and explicit truncation UX |
 | P2 | [x] Implement strict UTF-8 snapshot decoding and validate semantic payloads | Snapshot codec | Malformed/truncated byte tests; exact-SHA CI passed with snapshot hardening |
 | P2 | Add Android 15+/17 edge-to-edge and WindowInsets handling | UI layout policy | API 35+ and target-ROM visual regression |
@@ -399,10 +399,10 @@ No P0 issue was confirmed in this static audit. In particular, the reviewed impl
 - [x] P1 Root invocation isolation and bounded streaming: commit `15e4569`, exact-SHA CI #223 success.
 - [x] P1 snapshot repository/codec state-outcome invariants, legal transition enforcement, write-once dispatch boundary and strict UTF-8: implemented and exact-SHA CI verified in the snapshot hardening milestone.
 - [x] P1 verifier evidence identity (task/step/capability/attempt); current implementation is in-memory and single-step.
-- [ ] P1 process-level task/worker owner and live persistence integration.
+- [x] P1 process-level task/worker owner and live persistence integration.
 - [x] P1 trusted confidence policy integrated into live authorization path; see ADR-0004.
 
-The snapshot contract now requires new tasks to begin as PROPOSED/NONE, validates state/outcome pairs, permits only legal state transitions, requires exactly one revision increment, and prevents dispatch-boundary evidence from being removed or rewritten. RUNNING, VERIFYING and SUCCEEDED require durable dispatch-boundary metadata. UTF-8 decoding rejects malformed sequences. The live repository is still not connected to task execution; this batch hardens the contract but does not claim durable runtime task history.
+The snapshot contract now requires new tasks to begin as PROPOSED/NONE, validates state/outcome pairs, permits only legal state transitions, requires exactly one revision increment, and prevents dispatch-boundary evidence from being removed or rewritten. RUNNING, VERIFYING and SUCCEEDED require durable dispatch-boundary metadata. UTF-8 decoding rejects malformed sequences. The live repository is now wired to task lifecycle transitions. Persist-before-publish, write-ahead RUNNING, conservative non-replaying recovery, runtime closure-fault warnings and partial-creation cleanup are covered by JVM tests; AtomicFile and Activity continuity are additionally covered by API 35 instrumentation.
 
 #### Audit conclusion
 
@@ -475,3 +475,11 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - [x] Exact-SHA Android CI #51490877673 passed.
 - [x] Exact-SHA API 35 instrumentation #51490877676 passed: five tests completed, zero failed and zero skipped.
 - [ ] Physical-device and process-death validation remain pending.
+
+
+#### Partial task creation failure handling — 2026-12-24
+
+- [x] A failed durable PROPOSED→VALIDATING transition removes the unstarted in-memory task without rewriting the last durable snapshot.
+- [x] PROPOSED records are safely evictable under capacity because no dispatch evidence exists; active tasks are never evicted.
+- [x] Fault-injection tests verify no in-memory orphan and successful subsequent task creation.
+- Exact-SHA Android CI #51491634077 passed; API 35 instrumentation #51491634092 was pending at this checkpoint.

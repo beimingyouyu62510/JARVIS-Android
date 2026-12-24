@@ -105,3 +105,8 @@ A shared `TaskVerificationCoordinator` now routes invocation-bound one-shot adap
 - API 35 AOSP ATD instrumentation passed all five tests on the same SHA. The KVM-enabled emulator started quickly and completed `connectedDebugAndroidTest`.
 - Durable task-closure fault visibility and Root output capture hardening are implemented. Follow-up work is tightening reader-failure polling so a failed reader cannot leave the child blocked on a full pipe.
 - This remains CI/emulator validation, not OnePlus 9 Pro physical-device validation.
+
+
+### Partial task-creation failure boundary (2026-12-24)
+
+A task creation may durably write PROPOSED and then fail while persisting VALIDATING. The runtime now removes only the unstarted in-memory task, preserves the last committed PROPOSED snapshot, and permits safe eviction of PROPOSED snapshots under capacity pressure. No active or potentially dispatched task is made evictable. Fault-injection coverage is included in the current CI run.

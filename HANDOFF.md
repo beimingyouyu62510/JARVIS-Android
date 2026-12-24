@@ -7,14 +7,15 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
-- Current `main` checkpoint: `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb` (`Rethrow fatal Root reader errors only on command thread`).
-- Exact-SHA Android CI #51490877673 passed: Android Lint, JVM unit tests, Debug APK build and KernelSU module packaging all succeeded.
-- Exact-SHA API 35 AOSP ATD instrumentation #51490877676 passed: five tests completed successfully (0 failed, 0 skipped). The emulator test task completed in 32 seconds.
-- The immediately preceding fully validated code checkpoint `d6438e92e40a33656162f5d78169eef8ca20101c` passed Android CI #51489770365 and API 35 instrumentation #51489770240. Five emulator tests completed successfully.
-- Root output capture now polls reader failures while the process runs. Ordinary reader IO failures terminate the child promptly and become typed `OutputReaderFailure`; fatal `Error` values are stored on the reader thread and rethrown on the command thread after process cleanup, avoiding an uncaught reader-thread crash.
-- Android Intent lifecycle closure is handled by `AndroidCapabilityTaskCompletionHandler`. Durable dispatch/verification write failures are returned as safe warning metadata rather than escaping the UI thread. Three JVM tests cover dispatch persistence failure, verification persistence failure, and the expected `NEEDS_ATTENTION` outcome when an Intent is accepted but its destination is not observable.
-- README Chinese/English CI sections now describe API 35 instrumentation, KVM setup/fallback and documentation-only path filtering.
-- The `9400e5f...` instrumentation run and the preceding `11efccf...` instrumentation run were cancelled when later code commits superseded them; neither is counted as a passing emulator run.
+- Latest code-bearing checkpoint: `5349c5c74521be3ba67f3251465d9f7c737e948f` (`Fix task creation fault-injection test fixture`). The most recent code changes include Root reader fail-fast, Android Intent closure fault handling, and cleanup of partially persisted task creation.
+- Exact-SHA Android CI #51491634077 passed, including Android Lint, JVM unit tests and Debug APK build.
+- Exact-SHA API 35 AOSP ATD instrumentation #51491634092 was still running at this checkpoint; refresh its final status before continuing.
+- The preceding code checkpoint `8fbdfbbff185e2258e94e4c26ec2fd38b63e5cfb` passed Android CI #51490877673 and API 35 instrumentation #51490877676 (five tests, zero failed/skipped).
+- Root output capture polls reader failures while the process runs. Ordinary IO failures terminate the child promptly and become typed `OutputReaderFailure`; fatal `Error` values are recorded by the reader thread and rethrown by the command thread after cleanup.
+- Android Intent lifecycle closure is isolated in `AndroidCapabilityTaskCompletionHandler`; persistence failures are contained and surfaced as warnings instead of escaping the UI thread. Three JVM tests cover dispatch/verification write failures and accepted-but-unobservable Intent outcomes.
+- Failed task creation after a durable `PROPOSED` write now removes only the unstarted in-memory task. A durable `PROPOSED` record is safe to evict under capacity pressure because it has no dispatch evidence; active tasks remain non-evictable. Fault-injection tests cover the partial-creation boundary.
+- README Chinese/English CI sections describe API 35 instrumentation, KVM setup/fallback and documentation-only path filtering.
+- Superseded runs #51491576201 and earlier were cancelled or failed before the corrected test fixture; do not count them as passing.
 - CI/emulator results do not establish OnePlus 9 Pro / Android 17 / KernelSU Next physical-device behavior, Root-manager compatibility, battery/thermal behavior or real process-death behavior.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
@@ -258,3 +259,11 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Fault-injection tests cover failed durable dispatch transition (last durable state RUNNING), failed verification transition (last durable state VERIFYING), and normal accepted-Intent classification as NEEDS_ATTENTION.
 - Root output reader fatal Errors are not rethrown on the reader thread. The reader records them; the command thread polls, terminates the child, cleans streams, then rethrows the fatal Error. Ordinary IO failures become typed OutputReaderFailure and cannot leave a pipe-blocked child running until timeout.
 - Exact-SHA Android CI #51490877673 and API 35 instrumentation #51490877676 both passed. Five emulator tests completed successfully (0 failed, 0 skipped).
+
+
+## 21. Partial task-creation failure and safe proposal eviction — 2026-12-24
+
+- Task creation deliberately persists `PROPOSED` before transitioning to `VALIDATING`. If the second write fails, keep the durable `PROPOSED` snapshot truthful but remove the in-memory task because it never became a usable task and no side effect could have started.
+- Under bounded-history pressure, `PROPOSED` is safely evictable alongside terminal history: it has no dispatch timestamp and cannot represent a started operation. `VALIDATING`, `RUNNING`, `VERIFYING`, `AWAITING_USER` and other nonterminal states remain protected.
+- Fault-injection tests verify that a failed PROPOSED→VALIDATING write leaves durable PROPOSED state, removes the in-memory orphan, and allows later task creation to evict the safe proposal.
+- Exact-SHA Android CI #51491634077 passed; API 35 instrumentation #51491634092 was pending at the last check.
