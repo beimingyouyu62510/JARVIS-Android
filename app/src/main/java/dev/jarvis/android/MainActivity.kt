@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -13,6 +14,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -24,6 +26,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningCompletionListener {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
+    private lateinit var composerHost: LinearLayout
+    private lateinit var navigationBar: View
+    private lateinit var chatInput: EditText
+    private var keyboardVisible = false
     private val runtime: TaskRuntime get() = (application as JarvisApplication).taskRuntime
     private val busy: AtomicBoolean get() = runtime.busy
     private val diagnosticCancellationRequested: AtomicBoolean get() = runtime.diagnosticCancellationRequested
@@ -94,8 +100,39 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
-        root.addView(buildNavigation(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(4), dp(12), dp(8)) })
+
+        // Keep the composer outside the scrolling transcript so it remains reachable
+        // when the IME is visible. adjustResize shrinks this root above the keyboard.
+        composerHost = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(2), 0, dp(2))
+            clipChildren = false
+        }
+        composerHost.addView(buildComposer(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        root.addView(composerHost, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(dp(12), dp(2), dp(12), dp(2)) })
+
+        navigationBar = buildNavigation()
+        root.addView(navigationBar, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(dp(12), dp(2), dp(12), dp(6)) })
         setContentView(root)
+
+        // A visible keyboard gets the full bottom edge: hide only the secondary
+        // tab bar, never the task composer. This avoids competing touch targets.
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            val visibleFrame = Rect()
+            root.getWindowVisibleDisplayFrame(visibleFrame)
+            val obscuredHeight = root.rootView.height - visibleFrame.bottom
+            val nowVisible = obscuredHeight > dp(180)
+            if (nowVisible != keyboardVisible) {
+                keyboardVisible = nowVisible
+                navigationBar.visibility = if (nowVisible) View.GONE else View.VISIBLE
+            }
+        }
         applyTheme()
         showHome()
     }
@@ -282,6 +319,62 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }
     }
 
+    private fun buildComposer(): View {
+        val composer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(5), dp(7), dp(5))
+            background = glassBackground(20, accented = true)
+            minimumHeight = dp(56)
+        }
+        chatInput = EditText(this).apply {
+            hint = SettingsStore.text("输入任务，描述你想完成的事…", "Describe what you want JARVIS to do…")
+            textSize = scaledTextSize(15f)
+            setTextColor(white)
+            setHintTextColor(muted)
+            setPadding(dp(9), dp(8), dp(9), dp(8))
+            minLines = 1
+            maxLines = 4
+            minHeight = dp(48)
+            maxHeight = dp(116)
+            background = null
+            setSingleLine(false)
+            imeOptions = EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEND) {
+                    submitComposerMessage()
+                    true
+                } else false
+            }
+        }
+        composer.addView(chatInput, LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        ))
+        val send = TextView(this).apply {
+            contentDescription = SettingsStore.text("发送任务", "Send task")
+            text = "↑"
+            textSize = scaledTextSize(23f)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(5, 20, 34))
+            background = roundedBackground(cyan, 14)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { submitComposerMessage() }
+        }
+        composer.addView(send, LinearLayout.LayoutParams(dp(48), dp(48)))
+        return composer
+    }
+
+    private fun submitComposerMessage() {
+        val message = chatInput.text?.toString().orEmpty().trim()
+        if (message.isEmpty()) return
+        chatInput.text?.clear()
+        (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
+            ?.hideSoftInputFromWindow(chatInput.windowToken, 0)
+        handleChatMessage(message)
+    }
+
     private fun buildNavigation(): View {
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -310,6 +403,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun showHome() {
         currentTab = "home"
+        composerHost.visibility = View.VISIBLE
         content.removeAllViews()
         diagnosticButtons.clear()
 
@@ -393,47 +487,6 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         content.addView(quickRowTwo)
         content.addView(space(10))
 
-        val composer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(6), dp(7), dp(6))
-            background = glassBackground(20, accented = true)
-        }
-        val input = EditText(this).apply {
-            hint = SettingsStore.text("输入任务，例如：打开设置", "Type a task, e.g. open settings")
-            textSize = scaledTextSize(15f)
-            setTextColor(white)
-            setHintTextColor(muted)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            maxLines = 3
-            minLines = 1
-            background = null
-            setSingleLine(false)
-            imeOptions = EditorInfo.IME_ACTION_SEND
-            setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_SEND) {
-                    val message = text?.toString().orEmpty()
-                    if (message.isNotBlank()) handleChatMessage(message)
-                    true
-                } else false
-            }
-        }
-        composer.addView(input, LinearLayout.LayoutParams(0, dp(48), 1f))
-        val send = TextView(this).apply {
-            text = SettingsStore.text("发送", "SEND")
-            textSize = scaledTextSize(13f)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(5, 20, 34))
-            setPadding(dp(15), 0, dp(15), 0)
-            background = roundedBackground(cyan, 13)
-            setOnClickListener {
-                val message = input.text?.toString().orEmpty()
-                if (message.isNotBlank()) handleChatMessage(message)
-            }
-        }
-        composer.addView(send, LinearLayout.LayoutParams(-2, dp(40)))
-        content.addView(composer)
         if (busy.get()) {
             content.addView(space(8))
             content.addView(actionButton(
@@ -898,6 +951,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun showLogs() {
         currentTab = "logs"
+        composerHost.visibility = View.GONE
         content.removeAllViews()
         content.addView(label(SettingsStore.text("系统遥测","SYSTEM TELEMETRY"), 10f, muted, true))
         content.addView(label(SettingsStore.text("事件日志","Event log"), 27f, white, true))
@@ -949,7 +1003,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     }
 
     private fun showSettings() {
-        currentTab = "settings"; content.removeAllViews()
+        currentTab = "settings"; composerHost.visibility = View.GONE; content.removeAllViews()
         content.addView(label(SettingsStore.text("个性化与控制","PERSONALIZATION & CONTROL"),10f,muted,true))
         content.addView(label(SettingsStore.text("设置中心","Settings"),27f,white,true))
         content.addView(label(SettingsStore.text("更改保存在本机，重启后仍然有效。","Changes are saved locally and persist after restart."),11f,muted))

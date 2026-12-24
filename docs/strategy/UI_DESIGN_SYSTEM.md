@@ -47,3 +47,15 @@
 - Shared text sizing raises former micro-labels (9–11sp) to a readable baseline before applying the user's scale. Status chips, navigation, composer, chat, quick actions, diagnostic output and logs use the same sizing helper.
 - TextView sizes remain in Android scaled pixels, so the operating-system accessibility font scale continues to apply. Avoid fixed-height text containers; preserve wrapping and scroll behavior.
 - Review Chinese and English layouts at 115% and 140%, especially compact rows, status values, composer and bottom navigation. Do not shrink body text merely to fit a row; allow wrapping or revise the row layout.
+
+
+## Conversation and keyboard layout — 2026-12-25
+
+- The home screen uses a three-zone structure: compact brand/header, a vertically scrollable conversation/content region, and a persistent task composer anchored above bottom navigation.
+- The composer is not part of the transcript ScrollView. It must remain visible while the IME is open; the activity uses `windowSoftInputMode="adjustResize"` and the secondary bottom tab bar hides while the keyboard is visible.
+- The input grows from one line to at most four lines, then scrolls internally. The send target is a dedicated 48dp control. Sending clears the draft and dismisses the IME before refreshing the conversation.
+- Logs and Settings screens hide the task composer; Home restores it. Navigation remains visible when the keyboard is closed.
+- Avoid double-applying IME insets. If the app later migrates to Compose/edge-to-edge, use one consistent inset owner (Scaffold/PaddingValues or IME-aware container), not nested duplicate padding.
+- Voice interaction is a first-class future mode, not a decorative microphone button. When speech recognition is implemented, the composer should switch states in place (idle / listening / transcribing / ready-to-send / sending / error), preserve a visible cancel/stop action, and never auto-execute a low-confidence transcript. Keep text input available as fallback.
+- Future conversation content must support long assistant responses, task progress cards, permission/confirmation prompts, recoverable errors, attachments and playback controls without covering the composer. Transcript scroll position should follow new messages only when the user is already near the bottom; otherwise show a “new response” affordance.
+- Device verification must cover Gboard and at least one alternate keyboard, gesture and 3-button navigation, portrait/landscape, 115% and 140% app font scales, long Chinese/English prompts, multiline drafts, keyboard open/close animation, and all three tabs.
