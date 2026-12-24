@@ -525,3 +525,11 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - The next batch adds real Android `Process` instrumentation for bounded direct-process termination and output-reader pipe closure/join. It intentionally uses a direct `exec` of Toybox sleep, not `su`, so it tests Android process/pipe semantics without requiring Root or risking a shell-child leak.
 - These tests do not prove KernelSU behavior, descendant process-tree termination, cancellation races in the full Root executor, or physical-device compatibility. Do not broaden those claims.
 - Fast CI should compile the new instrumentation source. After it passes, run the manual API 35 workflow once for the coherent batch. If emulator behavior is green, retain physical OnePlus validation as a separate user-only gate.
+
+
+### Android process lifecycle test batch — fast CI checkpoint
+
+- New test-source commit: `c74b1aff427094716db0ff2f5628baf9beb72b34`.
+- Fast CI run #51585785227 completed successfully: lint, JVM tests, Android instrumentation-source compilation, Debug APK build, Shell validation, KernelSU ZIP validation and artifacts all passed.
+- No `workflow_dispatch` instrumentation run exists yet for this SHA. The new Android process/pipe tests therefore remain compile-verified but not emulator-executed.
+- Required next action: manually run [Android Instrumentation](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-instrumentation.yml) on `main`. Do not claim this batch fully validated until `connectedDebugAndroidTest` passes.

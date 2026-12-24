@@ -382,3 +382,10 @@
 - The process command uses `/system/bin/sh -c 'exec /system/bin/toybox sleep 30'` so the shell is replaced by the tested process; this avoids creating a separate descendant that could outlive the test.
 - These tests validate the Android runtime implementation of `Process` and pipe behavior only. They do not invoke `su`, claim KernelSU compatibility, or validate process-tree termination.
 - Pending exact-SHA fast CI and the next manual API 35 instrumentation batch. The previous recovery review checkpoint remains green; this new test source is not yet validated.
+
+
+### Android Process lifecycle test batch — status
+
+- Commit `c74b1aff427094716db0ff2f5628baf9beb72b34` fast CI #51585785227: SUCCESS.
+- New instrumentation source compiles; lint, JVM tests, Debug APK, Shell and KernelSU validation pass.
+- No manual API 35 instrumentation run is associated with this SHA yet. Actual Android process termination and pipe-reader shutdown behavior remains pending emulator execution.

@@ -567,3 +567,10 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - Added targeted API 35 instrumentation source for actual Android process termination and output-reader pipe closure/join.
 - Scope is intentionally narrow: direct child process only, no Root invocation, no descendant tree, and no claim about OEM KernelSU process semantics.
 - Validation is pending for the new source. Existing Root JVM lifecycle tests remain the primary deterministic unit coverage until the next manual emulator run completes.
+
+
+### Android Process lifecycle instrumentation — validation boundary
+
+- Fast CI #51585785227 passed for `c74b1aff427094716db0ff2f5628baf9beb72b34`.
+- The new instrumentation source is compile-verified only. No manual API 35 run exists for this SHA; process/pipe runtime assertions remain pending.
+- This is an intentional validation gate, not a pass. Keep the distinction explicit in release readiness and handoff notes.
