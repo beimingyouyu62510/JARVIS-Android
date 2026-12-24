@@ -222,3 +222,17 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - This proves direct-process and pipe behavior on the API 35 emulator only. It does not prove process-tree termination, `su`/KernelSU behavior, OS process-death recovery, or physical OnePlus compatibility.
 - Code review found no confirmed production defect in the current direct-process cleanup path. The remaining explicit limitations are direct-child-only ownership and lack of target-device evidence. Avoid changing process ownership semantics without a tested minSdk-compatible design.
 - Next: define trustworthy destination-state observation for supported Android Intent routes, with least-privilege boundaries. Intent dispatch acceptance remains `NEEDS_ATTENTION`, not `VERIFIED`.
+
+
+## Current engineering checkpoint — Android destination observation review (2026-12-24)
+
+- Live main HEAD before this documentation batch: `185db4d394cbaa92b69b2c9eb48600bf38f5998a`.
+- Reviewed `AndroidCapabilityAdapter`, `TaskVerificationCoordinator`, `CapabilityRegistry`, the manifest, and JVM/API 35 adapter tests.
+- The manifest already declares a narrowly scoped `<queries>` intent signature for `ACTION_MAIN` + `CATEGORY_LAUNCHER`. This is the appropriate limited package-visibility declaration for the current exact-name launcher lookup; do not replace it with `QUERY_ALL_PACKAGES`.
+- Current Android adapter tests cover exact visible launcher resolution, no-match/no-dispatch, Settings intent shape, and dispatch exceptions. JVM verifier tests ensure accepted Settings/app launch dispatch remains `NEEDS_ATTENTION`, never `VERIFIED`.
+- Platform feasibility review: Activity lifecycle callbacks describe this application's Activity transitions. They do not identify the external foreground package or prove the destination's semantic task completed. A lifecycle return to JARVIS is not destination evidence.
+- Usage Access / UsageStats observation would require a separate special-access permission and would only provide package-usage/foreground evidence, not semantic completion inside the target app. Accessibility would be broader still. Neither is justified as a default dependency for this baseline.
+- Decision: keep the default observer permission-free. Treat dispatch acceptance as `NEEDS_ATTENTION`; treat any future user confirmation as a user report, not trusted verification. A future opt-in observer must be a separate capability with explicit scope, consent, revocation, freshness and task/attempt binding.
+- No production code or permissions changed in this batch. The current narrow package query and verifier behavior are already correct; avoid adding an ambient observer just to create a green success state.
+- Next: inspect UI presentation and cancellation semantics for launched-app tasks, then design a small user-facing acknowledgement/handoff path that cannot promote self-report into `VERIFIED`. Physical-device validation remains open.
+

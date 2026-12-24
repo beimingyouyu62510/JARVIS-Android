@@ -46,3 +46,17 @@ A future implementation may return `VERIFIED` only when all are true:
 The adapter outcome for an app launch is named `AppLaunchDispatched`, not `AppLaunched`. The name records exactly what the adapter can prove: it handed the launch Intent to the framework without a synchronous exception. It does not assert that the target Activity became visible or that the app reached a requested state. Settings continues to use `SettingsDispatched` for the same reason.
 
 This is a semantic correction only; verification remains `NEEDS_ATTENTION` for both accepted dispatch outcomes. No new permission or observer is introduced by this change.
+
+
+## Observer feasibility review — 2026-12-24
+
+The implementation review confirms that the current manifest already declares only the launcher intent signature needed by `queryIntentActivities(ACTION_MAIN + CATEGORY_LAUNCHER)`; no broad package visibility permission is required for this lookup.
+
+The default architecture deliberately does **not** install an ambient foreground observer:
+
+- Activity lifecycle events describe JARVIS's own Activity transitions. Losing foreground does not identify which app became foreground; returning to JARVIS does not prove what happened inside the target.
+- A future Usage Access observer would require separate user-granted special access and can at most contribute package-usage evidence. It cannot prove a semantic outcome such as a ride being booked, a message being sent, or a purchase being completed.
+- Accessibility would expose substantially broader screen content and interaction power and is not justified merely to verify a launcher dispatch.
+- User acknowledgement may be recorded as a user-reported outcome, but must remain distinct from trusted verification and must never trigger automatic retry or mutate the authoritative execution result.
+
+Therefore the default remains permission-free and conservative: successful dispatch -> `NEEDS_ATTENTION`; a missing/failed dispatch -> `FAILED`. Any future observer must be separately scoped, opt-in, revocable, fresh, bound to the exact task/step/attempt and expected destination, and tested against wrong/stale/ambiguous observations. No permission or observer is added by this decision.
