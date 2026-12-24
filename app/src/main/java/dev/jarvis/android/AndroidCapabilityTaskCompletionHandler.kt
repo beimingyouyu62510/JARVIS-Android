@@ -17,12 +17,13 @@ internal class AndroidCapabilityTaskCompletionHandler(
     fun complete(
         taskId: String,
         invocation: AuthorizedExecutionHandle,
-        result: AndroidCapabilityResult
+        result: AndroidCapabilityResult,
+        dispatchAlreadyRecorded: Boolean = false
     ): AndroidCapabilityTaskCompletion = try {
         val task = when (result) {
             AndroidCapabilityResult.SettingsDispatched,
             is AndroidCapabilityResult.AppLaunchDispatched -> {
-                lifecycle.recordDispatched(taskId)
+                if (!dispatchAlreadyRecorded) lifecycle.recordDispatched(taskId)
                 // Android accepted the Intent, but destination state is not observable yet.
                 val evidence = invocation.completeAndroidIntent(result)
                 if (evidence == null) {

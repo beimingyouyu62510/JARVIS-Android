@@ -978,6 +978,22 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     }
 
     private fun showAppForegroundVerificationDialog() {
+        if (SettingsStore.appForegroundVerificationEnabled &&
+            !AppForegroundObserver.hasUsageAccess(applicationContext)
+        ) {
+            AlertDialog.Builder(this)
+                .setTitle(SettingsStore.text("需要重新授予 Usage Access", "Usage Access needs to be granted again"))
+                .setMessage(SettingsStore.text(
+                    "JARVIS 的前台验证功能仍已启用，但 Android 系统权限当前未授予或已撤销。你可以重新打开系统设置授予权限；不授予时，打开应用仍可使用，但结果不会被自动验证。",
+                    "Foreground verification remains enabled in JARVIS, but Android special access is not currently granted. You can reopen system settings to grant it. App launching still works without it, but foreground will not be automatically verified."
+                ))
+                .setNegativeButton(SettingsStore.text("稍后","Later"), null)
+                .setPositiveButton(SettingsStore.text("前往系统设置","Open system settings")) { _, _ ->
+                    SettingsStore.appForegroundVerificationSetupPending = true
+                    startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                }.show()
+            return
+        }
         if (SettingsStore.appForegroundVerificationEnabled) {
             AlertDialog.Builder(this)
                 .setTitle(SettingsStore.text("关闭应用前台验证？", "Disable app foreground verification?"))
