@@ -219,3 +219,8 @@ After the consolidated CI cadence has enough evidence for its first evaluation:
 4. Review WIP limits and knowledge-playbook usefulness during the next 14-day audit.
 
 Do not launch all experiments at once. Choose at most one or two per batch, and compare outcomes before standardizing.
+
+
+## 11. Operational protocol
+
+The repeatable session, batch, evidence, autonomy-level and rollback procedures are defined in [Autonomous Evolution Operating Protocol](AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md). Treat that document as the execution procedure for this policy. It does not grant new product permissions or authorize self-modification of safety boundaries.

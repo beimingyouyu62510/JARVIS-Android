@@ -1,3 +1,13 @@
+## Autonomous evolution operating protocol — 2026-12-25
+
+- Added `docs/strategy/AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md` as the executable operating procedure beneath `ENGINEERING_EFFICIENCY_EVOLUTION.md`.
+- It defines session start/work/close, batch states and exit criteria, bottleneck selection, an evidence ledger, bounded process experiments, reusable knowledge, autonomy levels A0–A4, stop/rollback/escalation conditions and a copyable batch record.
+- The protocol separates development-system evolution from future in-product agent learning. It does not authorize new data collection, permission escalation, self-modification of safety boundaries or changes to product direction.
+- Rollout is provisional. Consolidated CI remains the first experiment and has not yet been evaluated; the next batch should pilot bottleneck radar + the batch record for two batches. No efficiency gain is claimed before evidence exists.
+- Current product work remains subject to the existing batch/validation policy. This documentation change does not trigger a full Android build.
+
+---
+
 ## IME and conversation viewport static review — 2026-12-25
 
 - Reviewed the current `MainActivity.kt` implementation at main HEAD `dfd2ebd5bc6b49177aabcc54c7c0d679e20561f3` (latest code-bearing UI commit `a55a33b011940cf9609a64beba2ee56fac521f1e`).

@@ -1,3 +1,13 @@
+## Current continuation checkpoint — 2026-12-25 (autonomous evolution protocol)
+
+- Added `docs/strategy/AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md` and linked it from `docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md`.
+- Protocol covers the repeatable session loop, batch lifecycle, bottleneck-first priority, evidence ledger, bounded experiments, reusable playbooks, A0–A4 autonomy boundaries, rollback/escalation and batch record template.
+- This is a process design rollout, not proof of measured efficiency improvement. Existing consolidated-CI experiment remains unevaluated.
+- Next: on the next meaningful batch, use the batch record and identify one evidence-backed primary bottleneck; pilot bottleneck radar + retrospective for two batches. Keep only one primary implementation task and at most one independent secondary task.
+- Preserve product delivery: do not let process design displace a useful JARVIS vertical slice. Do not change code/CI safety, permissions, privacy, release or product direction without required approval.
+
+---
+
 ## Current continuation checkpoint — 2026-12-25 (IME static review)
 
 - Live `main` HEAD: `dfd2ebd5bc6b49177aabcc54c7c0d679e20561f3`; latest code-bearing UI commit: `a55a33b011940cf9609a64beba2ee56fac521f1e`. No code was changed in this review.
