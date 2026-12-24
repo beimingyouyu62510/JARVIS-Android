@@ -62,3 +62,15 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
 - Experiment decision: adopt the existing PR + manual-main batch trigger policy provisionally; defer the conditional-cancellation config tweak until the next workflow edit or until a manual-run collision is observed.
 - No efficiency gain is claimed. No new CI run was started for this diagnostic/documentation round.
 - Round count: 2/10. Next round should focus on prioritization/task decomposition and measurable acceptance, not more CI policy.
+
+
+## Round 3/10 — outcome-first task selection — 2026-12-25
+
+- Reviewed the existing prioritization guidance in `ENGINEERING_EFFICIENCY_EVOLUTION.md` and the accepted agent delivery phases. The existing four dimensions (user value, risk reduction, unblocking leverage, cost/uncertainty) were directionally sound but did not establish an explicit ordering when priorities compete, nor require acceptance evidence tied to a user outcome.
+- Added a lightweight decision gate: (1) safety/integrity blockers, (2) evidence-backed blockers on the active path, (3) one concrete end-to-end user-task slice, (4) only the foundations that slice demonstrably requires, (5) unrelated polish/expansion deferred.
+- Added a task acceptance contract: user outcome, preconditions/authority, independent success evidence, failure/recovery behavior and validation plan. Use qualitative judgments; no numerical scoring or dashboard.
+- Applied to current documented project state: broad agent abstractions, general Accessibility automation, wake-word/always-on sensing, Windows expansion and unrelated polish should remain parked. First resolve any verified build/device/UI blocker that prevents trustworthy use of the existing narrow execution path; then select one reversible, everyday task with an independently observable postcondition. Do not choose a workflow merely because its automation looks impressive.
+- Key trade-off: this gate may defer attractive architecture work, but reduces the risk of building infrastructure before a real workflow proves it necessary. Overhead is a short task brief; rollback is simply to stop using the gate if it creates delay without improving task clarity.
+- Success criterion for the next batch: the primary task can be stated as a user outcome with explicit success/failure evidence before implementation begins. Evaluate after one batch; no numeric efficiency claim yet.
+- No product code or CI workflow changed; no build was triggered.
+- Round count: 3/10. Next round should examine task decomposition and dependency/WIP control using this gate, not add another scoring framework.

@@ -1044,3 +1044,13 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Current `.github/workflows/android-ci.yml` uses PR validation plus manual main dispatch and `cancel-in-progress: true`. Potential edge case: concurrent manual main dispatches can cancel one another. Recommendation is to preserve superseded-PR cancellation but disable cancellation for manual dispatch; defer the small workflow edit until a relevant config batch or observed collision.
 - No CI run was started for this docs-only diagnostic. Do not claim measured savings; evaluate the current consolidated cadence at the next completed code batch.
 - Next efficiency round: improve task prioritization/decomposition and acceptance criteria without adding a new dashboard or metrics burden.
+
+
+## Current continuation checkpoint — 2026-12-25 (engineering-efficiency Round 3)
+
+- Ten-round phase: Round 3/10 completed. The priority decision gate is in `docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md` §10; evidence and rationale are in `docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md`.
+- Priority order: safety/integrity blockers → evidence-backed blockers on the active path → one concrete end-to-end user task → only foundations required by that slice → unrelated polish/expansion deferred.
+- Every primary task now requires a concise outcome, preconditions/authority, independent success evidence, failure/recovery behavior and validation plan. Qualitative trade-offs only; no numerical score/dashboard.
+- Current recommendation: park broad Accessibility automation, wake-word/always-on sensing, Windows expansion and unrelated polish. First address any verified blocker preventing trustworthy use of the existing narrow execution path; then choose one reversible everyday task with an independently observable postcondition.
+- No product code, CI workflow or validation policy was changed; no CI run was started.
+- Next round: improve task decomposition and dependency/WIP control without introducing another scoring framework.

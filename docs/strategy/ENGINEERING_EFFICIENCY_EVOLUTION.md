@@ -238,3 +238,27 @@ User-approved decision: complete **10 substantive dialogue/work rounds** focused
 - Preserve all security, test, review and approval gates. Process improvements must serve reliable JARVIS delivery.
 - After Round 10, evaluate and prune the process, then resume product delivery with the first real, independently verifiable daily-use task workflow.
 - This phase is separate from the approximately five meaningful work-session code/CI batch cadence; the two counts do not replace one another.
+
+
+## 10. Lightweight priority decision gate
+
+Use this gate when selecting the next meaningful task. It complements the qualitative dimensions in §9.2; it is not a numeric scoring system.
+
+1. **Safety / integrity gate:** security, authorization, privacy, data-loss, recovery or release-blocking defects take precedence and receive focused validation. Do not trade these for feature throughput.
+2. **Current-path blocker:** fix the smallest issue preventing the active user-visible path from being built, exercised or trusted. Confirm the blocker with evidence; do not promote speculative cleanup.
+3. **Vertical-slice progress:** prefer work that advances one concrete user task through understanding, authorization, execution, independent verification and safe recovery.
+4. **Enabling foundation:** implement architecture or refactoring only when the selected vertical slice demonstrably needs it, or when it removes a verified recurring bottleneck. Prefer the smallest reusable boundary.
+5. **Polish / expansion:** defer unrelated UI polish, broad abstractions, extra integrations and future-platform work unless they directly support the active slice or fix a demonstrated usability problem.
+
+For candidates at the same gate, compare user-visible value, dependency leverage, risk reduction, uncertainty and total cost (implementation + review + validation + maintenance). Use plain-language judgments such as high/medium/low and explain the deciding trade-off; do not calculate pseudo-precise scores.
+
+Every primary task must have a one-sentence user outcome and acceptance evidence:
+- **Outcome:** what the user can do that they could not reliably do before.
+- **Preconditions / authority:** required app/device state and explicit permission or confirmation.
+- **Success evidence:** an observable postcondition independent of the model's claim.
+- **Failure / recovery:** timeout, denial, interruption and uncertain outcome behavior.
+- **Validation:** focused tests, exact-SHA CI and device evidence as applicable.
+
+Limit each batch to one primary outcome. A secondary task is allowed only if independent and does not delay or complicate the primary validation. If a task cannot be connected to a user outcome, a verified risk reduction or a concrete dependency, park it in the backlog.
+
+Re-evaluate priorities when evidence changes. A user-reported usability blocker, new security finding or failed validation can legitimately supersede the planned order; record why rather than preserving the plan mechanically.
