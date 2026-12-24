@@ -76,7 +76,7 @@ The repository retains recovered metadata in `TaskRuntime.recoveryResults`. The 
 - Never replay the old task, restore grants/challenges, infer omitted arguments or reuse stale execution evidence.
 - Keep the initial UI compact: a Home summary and focused detail rather than a task-management console.
 
-This is an accepted design contract, not an implementation claim. See [ADR-0013](docs/decisions/ADR-0013-read-only-recovered-task-history.md).
+These rules govern the implemented read-only surface and the still-pending fresh-task flow. See [ADR-0013](docs/decisions/ADR-0013-read-only-recovered-task-history.md).
 
 ### Read-only recovered-task Home summary — implementation (2026-12-24)
 
@@ -100,3 +100,13 @@ This is an accepted design contract, not an implementation claim. See [ADR-0013]
 - Exact-SHA fast Android CI #51563314420 is queued for the implementation SHA above. The preceding runs #51560400042 and #51563233864 were cancelled by same-ref concurrency when newer commits superseded them; neither is a source failure nor a successful validation. Do not report the current SHA as CI-green until #51563314420 completes.
 - The current latest `main` may advance with this documentation-only handoff update; CI is tied to the code SHA above. No API 35 emulator or physical-device validation has been run for this batch.
 - Next: poll #51563314420. If green, move to the next safe gap: define a user-confirmed resolution/acknowledgement for recovered attention items and then a fresh-task revalidation flow. Do not add a replay/resume path or stale grant restoration.
+
+
+### Separate recovery review state — accepted design (ADR-0014)
+
+- Keep the original execution snapshot immutable. User acknowledgement must not rewrite `NEEDS_ATTENTION` as `SUCCEEDED` or `FAILED`.
+- Persist review state separately from execution state. Distinguish not reviewed, reviewed but unresolved, user-reported completed and user-reported not completed.
+- User-reported outcomes are self-reports, never system verification and never automatic retry authorization.
+- Reviewed items remain accessible in history; no silent deletion or hiding that could erase unresolved execution uncertainty.
+- Review storage requires its own schema version, bounded retention, atomic writes and fail-closed corruption handling. Do not expand the execution snapshot schema just for presentation state.
+- See [ADR-0014](docs/decisions/ADR-0014-separate-recovery-review-state.md). Implementation and tests remain pending.
