@@ -391,3 +391,14 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Exact-SHA fast Android CI #51563314420 is queued for the implementation SHA above. The preceding runs #51560400042 and #51563233864 were cancelled by same-ref concurrency when newer commits superseded them; neither is a source failure nor a successful validation. Do not report the current SHA as CI-green until #51563314420 completes.
 - The current latest `main` may advance with this documentation-only handoff update; CI is tied to the code SHA above. No API 35 emulator or physical-device validation has been run for this batch.
 - Next: poll #51563314420. If green, move to the next safe gap: define a user-confirmed resolution/acknowledgement for recovered attention items and then a fresh-task revalidation flow. Do not add a replay/resume path or stale grant restoration.
+
+## 29. Recovery review-state decision and current validation checkpoint — 2026-12-24
+
+- Latest documentation decisions: ADR-0014 separates user review/acknowledgement from the immutable execution outcome. Opening or acknowledging a recovered item must never rewrite its original `NEEDS_ATTENTION` snapshot as success/failure.
+- Review states are distinct: not reviewed, reviewed but unresolved, user-reported completed, and user-reported not completed. User reports are not trusted verification and do not authorize retry.
+- Review metadata will use a separate versioned, bounded, atomic store; corruption must fail closed without mutating the original task snapshots. Reviewed items remain accessible in history.
+- Read-only Home visibility is implemented at code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579`; fresh-task revalidation and review-state persistence are not implemented yet.
+- Current main before this checkpoint's documentation-only updates: `666491737f98175d031977aacc978a999c38a117`. The exact-SHA fast CI #51563314420 targets code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579`; last observed status remains `in_progress` at Gradle, `updated_at=2026-12-24T10:14:09Z`, with no artifacts. Treat as stalled/unknown, not pass/fail.
+- Older CI #51560400042 was cancelled; #51563314420 is the relevant run. Documentation-only commits are excluded from Android CI path filters.
+- Next: implement and test the separate review metadata store (atomicity, corruption, duplicate/unknown task IDs, retention), then add explicit user choices and retain a review-history route. Only after that build fresh-task revalidation through current intent/validation/authorization. Never replay old dispatch.
+- No API 35 emulator or physical OnePlus 9 Pro validation has been run for the Home recovery UI batch.
