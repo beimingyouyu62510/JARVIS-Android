@@ -5,9 +5,9 @@ Updated: 2026-12-25
 ## Current code and validation boundary
 
 - **Main:** documentation-only checkpoint; the app-launch consent and transcript lifecycle candidate is not merged.
-- **Active product branch:** `work/ai-transcript-process-recovery`, candidate SHA `b9e1ce0dce79c94b0d40141b8fa071de84246510`.
+- **Active product branch:** `work/ai-transcript-process-recovery`, candidate SHA `50856fa3115ce3c3236ed451ad29bf716444575e`.
 - **Branch baseline:** `b7ced66d1f721c32a0b80ae1a0247caddcbce6be`.
-- **Validation:** candidate has not been built; no tests or CI have run for this SHA. Do not describe it as build-verified. OnePlus 9 Pro / crDroid Android 17 validation is also pending.
+- **Validation:** prior candidate `b9e1ce0` passed Android CI #350 (lint, all JVM tests, debug build, AndroidTest compile, APK and KernelSU ZIP). API 35 instrumentation #35 ran 29 tests: 27 passed, 2 failed because the adapter test hard-coded `JARVIS Android` while the installed app label is `JARVIS`. The test fixture was corrected in current candidate `50856fa`; that correction has not yet been rerun. OnePlus 9 Pro / crDroid Android 17 validation remains pending.
 - **Focused JVM coverage added but not executed:** eight `ChatTranscriptMessagesTest` cases, four `AppForegroundVerificationPolicyTest` cases, and three `AppLaunchExecutionPipelineTest` cases (15 total). Two additional Activity instrumentation cases cover interrupted launch after recreation and settings-only return; none have run.
 - **Latest successful CI evidence from earlier code is not evidence for this candidate.** Validation must match the exact candidate SHA.
 
@@ -39,8 +39,8 @@ The branch now has deterministic JVM integration coverage connecting the local p
 
 ## Immediate next actions
 
-1. Run all 15 focused JVM tests and consolidated Android CI against exact SHA `b9e1ce0dce79c94b0d40141b8fa071de84246510`; a nullable-command compile blocker found during static review was corrected in this commit.
-2. If CI passes, run API 35 instrumentation for observer/permission behavior, including the two new Activity lifecycle cases. First-use dialog button interaction and actual system-settings handoff still need device/emulator exercise.
+1. Run consolidated Android CI and API 35 instrumentation against exact current candidate SHA `50856fa3115ce3c3236ed451ad29bf716444575e`; the previous candidate's JVM/CI suite already passed.
+2. If instrumentation passes, exercise first-use dialog button interaction and actual system-settings handoff on emulator/device.
 3. Complete the remaining chat → AI proposal → review → consent → authorization → platform dispatch → foreground evidence integration. Do not call the current JVM pipeline tests full end-to-end coverage.
 4. Validate separately on the OnePlus 9 Pro / crDroid Android 17 device; emulator and physical-device evidence must remain distinct.
 5. Merge only after exact-SHA validation and review.
@@ -68,3 +68,12 @@ Historical audit snapshots and earlier checkpoints are preserved in `docs/archiv
 - Candidate advanced to `b9e1ce0dce79c94b0d40141b8fa071de84246510` on `work/ai-transcript-process-recovery`.
 - Static review found that `pendingCommand` is nullable while `executeCapability` requires a non-null `LocalTaskCommand.InvokeCapability`. The post-settings confirmation branch now captures a checked non-null `commandToResume` before creating dialog callbacks.
 - This is a source-level correction only. No build, unit test, instrumentation, CI, merge, or device validation has run for the new SHA.
+
+
+## Exact-SHA validation and instrumentation fixture correction — 2026-12-25
+
+- `b9e1ce0dce79c94b0d40141b8fa071de84246510`: Android CI #350 / run `51668395541` passed. This included lint, JVM unit tests, Debug build, AndroidTest compilation, APK and KernelSU module artifacts.
+- The same SHA's API 35 instrumentation #35 / run `51668594041` executed 29 tests: 27 passed and 2 failed in `AndroidCapabilityAdapterInstrumentedTest`.
+- Both failures had one test-fixture cause: tests hard-coded `JARVIS Android`, while the installed application label from the manifest is `JARVIS`. The launch test therefore resolved no matching app; the rejected-dispatch test never reached its injected dispatch exception. Product app-name resolution and manifest were not weakened or changed.
+- Corrected the tests to obtain the installed app label from `activity.applicationInfo.loadLabel(packageManager)` and assert the resolved label. New candidate: `50856fa3115ce3c3236ed451ad29bf716444575e`.
+- This test-only correction has not yet been built or rerun. No PR/merge or OnePlus 9 Pro device validation has occurred.
