@@ -5,6 +5,8 @@
 >
 > 目标：提高**经过验证的用户价值交付速度**，而不是单纯增加代码量或提交数量。
 
+> **Authority / 权威来源：** this file is the concise bilingual engineering overview and decision entry point, not a competing copy of every operating rule. Current detailed process rules live in [Engineering Efficiency Evolution](docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md) and [Autonomous Evolution Operating Protocol](docs/strategy/AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md); current implementation and validation state lives only in [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md); durable architecture decisions live in [docs/decisions/](docs/decisions/). If this overview conflicts with those current sources, follow the current source and update this overview.
+
 This playbook adapts proven software-delivery and reliability practices to JARVIS's actual scale: one accountable product owner, AI-assisted implementation, a GitHub repository, CI, and a small number of physical Android test devices. It is intentionally lightweight. It is a working policy, not a ceremony checklist.
 
 本手册根据 JARVIS 的实际规模裁剪成熟工程实践：单一产品负责人、AI 辅助开发、GitHub 仓库、CI 和少量 Android 真机。它是一套轻量执行规则，不是形式主义流程。
@@ -14,7 +16,7 @@ This playbook adapts proven software-delivery and reliability practices to JARVI
 1. **Outcome before output / 结果优先：** a feature is valuable only when it solves a real user problem and its behavior is verified.
 2. **One source of truth / 单一事实来源：** product vision lives in `PROJECT_VISION.md`; roadmap and gaps in `PRODUCT_GAPS.md`; audit findings in `PROJECT_AUDIT.md`; durable design decisions in `docs/decisions/`; current handoff and exact status in `DEVELOPMENT_STATE.md`.
 3. **Small batches / 小批量交付：** each change should be independently understandable, testable, reversible where possible, and small enough to diagnose quickly.
-4. **Fast feedback / 快速反馈：** run the cheapest useful checks early; every mainline commit must be tied to an exact CI result.
+4. **Fast feedback / 快速反馈：** run the cheapest useful checks early; every code-validation claim must be tied to the exact candidate SHA and its actual CI result. Documentation-only commits do not inherit code validation.
 5. **Reliability is a feature / 可靠性就是功能：** never trade authorization, verification, data safety or recoverability for apparent speed.
 6. **Automate toil / 自动消除重复劳动：** if a manual check is repeated, evaluate whether it can be made deterministic and automated.
 7. **Measure the bottleneck / 先解决瓶颈：** improve the slowest or riskiest stage in the delivery path, not whichever task looks most exciting.
@@ -39,11 +41,7 @@ Prioritize in this order:
 5. P2 maintainability, performance and tooling improvements.
 6. Experiments and speculative features.
 
-For ambiguous work, use a lightweight score rather than intuition alone:
-
-`Priority ≈ (user impact × risk reduction × confidence) / effort`
-
-This is a discussion aid, not a fake-precision ranking. Security and data-loss blockers override the score. Do not start a new feature merely because it is interesting.
+For work at the same priority level, compare user value, risk reduction, dependency leverage, uncertainty and total cost in plain language (for example high / medium / low). Do not calculate numerical scores or create a dashboard. Safety and data-integrity blockers take precedence. The detailed current priority gate is in [Engineering Efficiency Evolution §10](docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md).
 
 **Portfolio balance:** keep reliability and user-visible capability work in view together. Do not spend indefinitely polishing infrastructure without producing a usable task, but do not build AI/voice/Accessibility on top of an unsafe task engine.
 
@@ -136,9 +134,11 @@ Test both success and refusal/failure paths. Prefer injected clocks, fake stores
 
 ## 8. Continuous integration and release discipline / CI 与发布纪律
 
-- Mainline commits trigger the canonical CI workflow.
-- A red build is a **stop-the-line** event: fix or revert before unrelated implementation continues.
+- Pull requests targeting `main` trigger Android CI automatically.
+- Direct updates to `main` are validated by one manual consolidated CI run after the coherent batch is integrated and reviewed; documentation-only changes do not trigger Android builds merely because they were committed.
+- A red required validation is a **stop-the-line** event for affected code: diagnose and fix or revert before unrelated implementation continues.
 - Use exact commit SHA to associate CI status and artifacts; do not infer that the latest run belongs to the current HEAD.
+- This is scheduling, not a reduction in test coverage. Risk-triggered early validation and exact-SHA evidence rules remain mandatory. See [Engineering Efficiency Evolution](docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md).
 - Keep fast deterministic checks early. Add slow integration/device suites as separate gates when the project has the infrastructure to run them.
 - Keep build artifacts traceable to commit SHA, version and signer identity.
 - Before a release, require a reproducible build path, signing continuity, install/upgrade/rollback checks, target-device evidence, privacy/security review and a known rollback path.
@@ -170,7 +170,7 @@ Choose **one bottleneck improvement** and add it to the queue. Do not launch a p
 
 ### Project-level metrics
 
-Start by recording a baseline; do not set arbitrary targets before measuring.
+The detailed current policy is in [Engineering Efficiency Evolution](docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md). Treat the following as candidate diagnostic signals, not a second mandatory reporting system. Start with reliable evidence; do not set arbitrary targets before measuring.
 
 - **Change lead time:** first implementation commit to exact-SHA green CI.
 - **First-pass CI rate:** percentage of batches green without a code-fix follow-up.
@@ -187,7 +187,7 @@ Do not use commit count, lines of code, raw test count or story points as indivi
 
 - **Every batch:** sync → define → test → implement → review → CI → record.
 - **At each milestone:** reassess dependencies, product value, security risks and device evidence.
-- **Periodic review:** inspect the engineering metrics and select the current bottleneck; frequency should follow project activity, not force meetings.
+- **Periodic review:** follow [Project Health Review Cadence](docs/strategy/PROJECT_HEALTH_REVIEW_CADENCE.md) and the current efficiency strategy; inspect only evidence that informs a decision, not metrics for their own sake.
 - **Before release:** run the complete release checklist and require explicit evidence for every platform claim.
 
 No mandatory daily standups, story-point estimation, complex approval chains or artificial sprint deadlines are required for this project.

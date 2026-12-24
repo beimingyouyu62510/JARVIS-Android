@@ -126,3 +126,16 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
 - Trade-off: one archive file preserves traceability while the shorter handoff reduces rediscovery and stale-state ambiguity. If the archive becomes actively used as a current status source, the separation has failed and must be corrected.
 - No product code, tests, CI workflow, permissions, validation depth or product direction changed. No build/CI was triggered; the three transcript-placeholder JVM tests remain unexecuted pending the existing batch boundary.
 - Round count: 7/10. Next round: examine reusable knowledge/playbooks and repeated rediscovery; prefer reuse/pruning over adding documentation.
+
+
+## Round 8/10 — knowledge reuse and duplicate guidance — 2026-12-25
+
+- Inspected the live repository tree, the existing bilingual `ENGINEERING_PLAYBOOK.md`, the current efficiency strategy and operating protocol, the project health review cadence, the batch ledger, the handoff and representative ADRs.
+- Finding: the project already has a reusable engineering overview, 20 numbered ADRs, a process decision ledger and a current execution protocol. Creating another knowledge base or troubleshooting index would duplicate existing assets without evidence of a missing retrieval mechanism.
+- Found policy drift in the existing playbook: it said every mainline commit triggered CI, while the current workflow uses automatic PR validation and consolidated manual validation on main; it also retained a numeric priority formula despite the newer qualitative-only priority gate.
+- Decision: keep `ENGINEERING_PLAYBOOK.md` as the concise bilingual overview and ADR-0002's referenced entry point. Clarify its authority boundary: detailed operating policy lives in the efficiency strategy/protocol; live implementation and validation state lives in `DEVELOPMENT_STATE.md`; durable technical decisions live in numbered ADRs.
+- Corrected the playbook's CI description, removed the stale numeric priority formula, and linked periodic review guidance to the existing health-review cadence. Marked its metric list as diagnostic candidates rather than a second mandatory reporting system.
+- Reused existing structures; added no knowledge base, index, playbook, dashboard, script or automation. No repeated implementation-level rediscovery pattern was established from this review, so none was invented.
+- Trade-off: the overview now depends on links to detailed policies; this is preferable to copying them and allowing them to drift. When a detailed policy changes, update only the overview statements that materially conflict.
+- No product code, tests, CI workflow, permissions or validation depth changed. No build/CI was triggered. The three transcript-placeholder JVM tests remain unexecuted pending the existing product batch boundary.
+- Round count: 8/10. Next round: inspect real CI/device failure evidence for recurring root causes and proven diagnostics; only then decide whether a focused reusable failure playbook is warranted.

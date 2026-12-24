@@ -1,3 +1,15 @@
+# Authoritative current checkpoint — 2026-12-25 (engineering-efficiency Round 8)
+
+- **Live main HEAD before this documentation update:** `5dbda5f7a5d1002bd7374d7302b9bb6d2cea5399`.
+- **Latest code-bearing commit:** `1162485ce12ea5c2da5de559bfec2c80aa31a10e`. It fixes asynchronous AI pending-placeholder removal when newer transcript messages exist and adds three JVM regression tests.
+- **Validation boundary:** those tests have not yet been executed; no exact-SHA consolidated CI is recorded for this code candidate. OnePlus 9 Pro device validation remains a separate pending gate. Do not claim build/runtime verification.
+- **Efficiency foundation phase:** Round 8/10 completed. Reused the existing bilingual `ENGINEERING_PLAYBOOK.md` rather than creating another knowledge base. Clarified that it is an overview; detailed current operating rules belong to the efficiency strategy/protocol, live implementation/validation belongs here, and durable technical decisions belong in ADRs.
+- **Knowledge-quality corrections:** aligned the playbook's CI trigger description with PR-automatic / main-batch-manual validation; removed its outdated numeric priority formula in favor of the current qualitative decision gate; linked periodic reviews to the existing review cadence. No new tracker, knowledge base, playbook or automation was added.
+- **Next efficiency round:** Round 9/10 should inspect failure diagnosis and learning from actual CI/device issues. Look for repeatable root causes and proven diagnostic steps; do not invent a troubleshooting playbook without repeated evidence.
+- **No product code, tests, CI workflow, permission boundary or validation policy changed. No build/CI was triggered for this documentation-only round.
+
+---
+
 # Authoritative current checkpoint — 2026-12-25 (engineering-efficiency Round 7)
 
 - **Live main HEAD before this documentation update:** `f7997e4df1344f4ab4030b8ba233b379c1d2430c`.
