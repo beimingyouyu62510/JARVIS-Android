@@ -11,10 +11,9 @@
 
 ## P1 — AI transcript and process lifecycle consistency
 
-- [ ] Make AI proposal transcript summaries idempotent by request ID across Activity recreation, while still rebuilding the pending review card from the process-owned mailbox.
-- [ ] Detect OS process replacement when restoring saved transcript state. If an in-flight planning request or unreviewed proposal belonged to the old process, replace stale pending/review messaging with a clear interruption notice. Never persist or replay executable proposals.
-- [ ] Preserve the existing 1162485ce12ea5c2da5de559bfec2c80aa31a10e pending-placeholder regression tests and add deterministic tests for same-process recreation, process-session mismatch, and stale review state.
-- [ ] Run focused JVM tests and exact-SHA Android CI at the next coherent code-batch boundary. Current main has no exact-SHA CI evidence for this code candidate; CI #349 tested older SHA de878fb463d390939d77e1979674af91cb417609.
+- [~] Implemented on the isolated, unvalidated branch `work/ai-transcript-process-recovery` (head `b7ced66d1f721c32a0b80ae1a0247caddcbce6be`): request-ID-idempotent proposal summaries while rebuilding the review card; process-session-aware interruption of stale pending/review transcript state; no proposal persistence or replay.
+- [x] Added five additional deterministic JVM regression cases alongside the three existing transcript-placeholder tests (eight focused tests total). Source-level review only; tests have not run.
+- [ ] Run all eight focused JVM tests and exact-SHA Android CI before merging. Main's existing code candidate `1162485ce12ea5c2da5de559bfec2c80aa31a10e` still has no exact-SHA CI evidence; CI #349 tested older SHA `de878fb463d390939d77e1979674af91cb417609`.
 
 ## P2 — UI acceptance and maintainability
 
