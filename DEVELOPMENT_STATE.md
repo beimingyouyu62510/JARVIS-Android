@@ -178,3 +178,11 @@
 - Differentiation hypotheses: model/provider independence, local-first privacy, bounded Root-aware Android capabilities, evidence-based execution and user-selected device interoperability. These require validation and are not claims of current competitive superiority.
 - Immediate roadmap is unchanged: V0.5.x reliability and V0.6 task closure remain the priority; multi-device implementation is post-V1.0.
 - Exact-SHA fast Android CI #51500041063 passed for code SHA `0cc88226df1a9ffb398c81fc6648b2efc2a7452f`. This covers Lint, JVM tests, instrumentation Kotlin source compilation, Debug APK build and KernelSU packaging. It is not emulator instrumentation or physical-device validation.
+
+
+### Root output-reader failure reporting — 2026-12-24
+
+- `OutputReaderFailure` now carries the bounded partial output captured before the reader failed.
+- User-facing formatting identifies incomplete output capture, preserves available diagnostic context and avoids the misleading generic KernelSU authorization hint.
+- Verification remains `FAILED`; partial output cannot be treated as successful completion. See ADR-0012.
+- Validation is pending for the resulting source commit; no emulator or physical-device result is claimed.

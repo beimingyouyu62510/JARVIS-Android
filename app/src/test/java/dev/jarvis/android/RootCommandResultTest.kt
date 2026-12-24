@@ -42,4 +42,14 @@ class RootCommandResultTest {
         assertEquals(TaskVerificationResult.FAILED, result.verificationResult())
         assertTrue(RootCommandResultFormatter.format(result).contains("IOException"))
     }
+    @Test fun outputReaderFailurePreservesPartialOutputForDiagnosis() {
+        val result = RootCommandResult.Failed("OutputReaderFailure", "IOException", "captured before failure")
+
+        assertEquals(TaskVerificationResult.FAILED, result.verificationResult())
+        val formatted = RootCommandResultFormatter.format(result)
+        assertTrue(formatted.contains("output capture failed"))
+        assertTrue(formatted.contains("incomplete"))
+        assertTrue(formatted.contains("captured before failure"))
+        assertTrue(!formatted.contains("Check KernelSU Next authorization"))
+    }
 }

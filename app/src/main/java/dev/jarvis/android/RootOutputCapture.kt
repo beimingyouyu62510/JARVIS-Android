@@ -53,7 +53,7 @@ internal class RootOutputCapture(private val maxOutputChars: Int) {
     fun commandFailureResult(): RootCommandResult? {
         val failure = readerFailure.get() ?: return null
         if (failure is Error) throw failure
-        return RootCommandResult.Failed("OutputReaderFailure", failure.javaClass.simpleName)
+        return RootCommandResult.Failed("OutputReaderFailure", failure.javaClass.simpleName, output())
     }
 
     fun markIncomplete() { incomplete.set(true) }

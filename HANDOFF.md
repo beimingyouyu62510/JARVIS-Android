@@ -329,3 +329,10 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Competitive examples from the discussion are a research watchlist only. Verify specific product names, availability and capabilities from primary sources before making technical decisions.
 - This does not change immediate scope: continue V0.5.x reliability and V0.6 task closure. Do not begin companion apps or multi-device orchestration before a trustworthy single-device end-to-end loop exists.
 - Latest fast Android CI for code SHA `0cc88226df1a9ffb398c81fc6648b2efc2a7452f`: run #51500041063 passed (Lint, JVM tests, Android instrumentation Kotlin compilation, Debug build and KernelSU packaging). This documentation-only follow-up does not require emulator execution. API 35 instrumentation remains manual at the agreed batch/milestone gates; physical OnePlus 9 Pro validation remains pending.
+
+
+## Root output-reader failure reporting — 2026-12-24
+
+- Fixed a diagnostic reporting gap: when the Root output reader fails after collecting bounded output, `RootCommandResult.Failed` now retains that partial output.
+- The formatter identifies this as an incomplete output-capture failure and does not incorrectly advise checking KernelSU authorization. Verification remains `FAILED`; partial output is not success evidence.
+- See ADR-0012. This is a reporting/evidence-preservation fix, not a claim that child-process trees are fully terminated on every Android ROM.

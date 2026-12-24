@@ -6,7 +6,7 @@ internal sealed class RootCommandResult {
     data class TimedOut(val timeoutMillis: Long, val partialOutput: String) : RootCommandResult()
     data class Interrupted(val partialOutput: String = "") : RootCommandResult()
     data class Cancelled(val partialOutput: String = "") : RootCommandResult()
-    data class Failed(val exceptionType: String, val message: String) : RootCommandResult()
+    data class Failed(val exceptionType: String, val message: String, val partialOutput: String = "") : RootCommandResult()
 
     fun verificationResult(): TaskVerificationResult = when (this) {
         is Completed -> when {
@@ -34,7 +34,12 @@ internal object RootCommandResultFormatter {
         is RootCommandResult.Cancelled ->
             "Diagnostic cancelled." +
                 result.partialOutput.takeIf { it.isNotBlank() }?.let { "\n\nPartial output:\n$it" }.orEmpty()
-        is RootCommandResult.Failed ->
-            "Root command failed: ${result.exceptionType}: ${result.message}\n\nCheck KernelSU Next authorization."
+        is RootCommandResult.Failed -> when (result.exceptionType) {
+            "OutputReaderFailure" ->
+                "Root output capture failed (${result.message}). The command result is incomplete and cannot be verified." +
+                    result.partialOutput.takeIf { it.isNotBlank() }?.let { "\n\nPartial output:\n$it" }.orEmpty()
+            else ->
+                "Root command failed: ${result.exceptionType}: ${result.message}\n\nCheck KernelSU Next authorization."
+        }
     }
 }
