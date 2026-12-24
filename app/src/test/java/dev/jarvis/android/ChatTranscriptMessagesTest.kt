@@ -43,4 +43,87 @@ class ChatTranscriptMessagesTest {
         assertFalse(ChatTranscriptMessages.removePendingAssistantMessage(messages, pending))
         assertEquals(listOf(true to pending, false to "A different response"), messages)
     }
+
+    @Test fun proposalSummaryIsPresentedOnlyOncePerRequestId() {
+        val presented = mutableSetOf<Long>()
+
+        assertTrue(ChatTranscriptMessages.markProposalSummaryPresented(presented, 41L))
+        assertFalse(ChatTranscriptMessages.markProposalSummaryPresented(presented, 41L))
+        assertTrue(ChatTranscriptMessages.markProposalSummaryPresented(presented, 42L))
+    }
+
+    @Test fun processRestartRemovesStalePlaceholderAndPendingReviewAndAddsInterruption() {
+        val reviewPrefix = "I've prepared a proposal. Nothing has been executed."
+        val messages = mutableListOf(
+            true to "Open Maps",
+            false to pending,
+            false to "$reviewPrefix Review the target below.",
+            true to "another message",
+            false to "An unrelated completed response"
+        )
+
+        assertTrue(
+            ChatTranscriptMessages.reconcileAfterProcessRestart(
+                messages = messages,
+                pendingTexts = setOf(pending),
+                reviewPrefixes = listOf(reviewPrefix),
+                interruptionText = "Previous request interrupted; no action executed.",
+                hadUnresolvedRequest = true
+            )
+        )
+        assertEquals(
+            listOf(
+                true to "Open Maps",
+                true to "another message",
+                false to "An unrelated completed response",
+                false to "Previous request interrupted; no action executed."
+            ),
+            messages
+        )
+    }
+
+    @Test fun processRestartWithoutUnresolvedAiWorkPreservesCompletedProposalHistory() {
+        val reviewPrefix = "I've prepared a proposal. Nothing has been executed."
+        val messages = mutableListOf(
+            true to "Open Maps",
+            false to "$reviewPrefix Maps",
+            false to "Approval received. Running pre-execution checks."
+        )
+
+        assertFalse(
+            ChatTranscriptMessages.reconcileAfterProcessRestart(
+                messages = messages,
+                pendingTexts = setOf(pending),
+                reviewPrefixes = listOf(reviewPrefix),
+                interruptionText = "Previous request interrupted.",
+                hadUnresolvedRequest = false
+            )
+        )
+        assertEquals(
+            listOf(
+                true to "Open Maps",
+                false to "$reviewPrefix Maps",
+                false to "Approval received. Running pre-execution checks."
+            ),
+            messages
+        )
+    }
+
+    @Test fun processRestartRecognizesLegacyPendingPlaceholderWithoutSessionFlag() {
+        val messages = mutableListOf(true to "Open Maps", false to pending)
+
+        assertTrue(
+            ChatTranscriptMessages.reconcileAfterProcessRestart(
+                messages = messages,
+                pendingTexts = setOf(pending),
+                reviewPrefixes = emptyList(),
+                interruptionText = "Previous request interrupted.",
+                hadUnresolvedRequest = false
+            )
+        )
+        assertEquals(
+            listOf(true to "Open Maps", false to "Previous request interrupted."),
+            messages
+        )
+    }
 }
