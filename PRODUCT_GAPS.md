@@ -320,3 +320,12 @@ The first AI experience supports only a single proposed action: open Android Set
 ### CI #311 compile fix
 
 - Exact-SHA run #311 failed at `MainActivity.kt:902`: `EditText` has no Kotlin `singleLine` property setter. Replaced it with the Android `setSingleLine(true)` method. No behavioral change intended. The failure was a compile-time UI wiring issue; shell and KernelSU ZIP checks passed. Re-run exact-SHA CI after this fix.
+
+
+## AI integration — current validation and lifecycle gap (2026-12-24)
+
+- Exact-SHA Android CI #312 passed for `59b840659d74577448c5d284f7b9927e33e01ca4`, including Lint, JVM tests, Android instrumentation-source compilation, Debug APK build, and KernelSU package validation/artifacts.
+- The AI provider parser and encrypted credential instrumentation tests are present and compile, but the matching manual API 35 emulator workflow has not yet been run. OnePlus 9 Pro physical validation remains pending.
+- Android Settings/app-launch dispatch is deliberately classified as `NEEDS_ATTENTION`; a successful Intent dispatch is not a verified destination state. No Usage Access or broad Accessibility observer is enabled by default.
+- Newly identified P1 lifecycle issue: remote AI planning is currently launched by an Activity-owned thread. Destroying the Activity before callback delivery can discard the result; recreating the Activity can permit a duplicate request while the original call remains active. This may waste paid API usage and lose UI state. It does not currently bypass local validation, user review, authorization, or task lifecycle.
+- Next: make AI request ownership process-scoped and result delivery lifecycle-safe, enforce one in-flight request across Activity recreation, and ensure a returned proposal is only displayed for explicit user review—never auto-executed after recreation. Add deterministic tests for recreation, duplicate submission, completion while no Activity is resumed, and provider failure.
