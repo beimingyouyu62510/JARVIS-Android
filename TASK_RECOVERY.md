@@ -62,3 +62,18 @@ The persisted RUNNING/dispatch boundary is a write-ahead record, not proof that 
 - Recovered snapshots are currently retained in the durable repository and exposed through `TaskRuntime.recoveryResults`; they are not yet hydrated into `TaskOrchestrator` or presented in a dedicated user-facing task-history/recovery screen. Durable recovery metadata exists, but a complete user-visible recovery workflow is still a product gap.
 - These instrumentation cases are source-level coverage until a matching exact-SHA API 35 workflow passes. A fresh repository instance over the same file models a restarted runtime but is not an OS process kill/relaunch test. No physical OnePlus device result is implied.
 - If initialization or persistence fails, the repository remains unavailable or retains the last committed snapshot; task execution must fail closed. The UI/runtime must not report an unpersisted terminal state as durable history.
+
+
+## User-visible recovery contract — ADR-0013 (designed, not yet implemented)
+
+The repository currently retains recovered metadata in `TaskRuntime.recoveryResults`, but the app does not yet show it. The next implementation is deliberately read-only:
+
+- Project a safe summary from the durable recovery snapshot: capability label (or generic unknown-capability label), recovery disposition/state and timestamps.
+- Do not hydrate recovered entries into `TaskOrchestrator`, assign execution identities, or treat them as pending executable work.
+- Show `NEEDS_ATTENTION` as “the previous operation could not be confirmed; inspect the device”. Dispatch evidence is not completion evidence.
+- Inspection must not invoke an adapter, Root command or side-effecting verifier.
+- A user-requested recheck/continuation creates a new task ID and reconstructs arguments from fresh user input. It must pass current capability validation, current policy and fresh authorization.
+- Never replay the old task, restore grants/challenges, infer omitted arguments or reuse stale execution evidence.
+- Keep the initial UI compact: a Home summary and focused detail rather than a task-management console.
+
+This is an accepted design contract, not an implementation claim. See [ADR-0013](docs/decisions/ADR-0013-read-only-recovered-task-history.md).

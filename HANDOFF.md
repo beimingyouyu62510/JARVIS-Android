@@ -177,6 +177,15 @@ Before ending a work session:
 The user has authorized autonomous continuation when they say **“继续”**. Continue with the highest-priority unfinished task in this handoff and the live repository; do not ask for routine approval or repeat known context. Pause only for material risk, irreversible action, missing user-only device validation, or a genuinely ambiguous product decision. Keep progress reports concise.
 
 
+## 27. Recovered task history design and current CI stall — 2026-12-24
+
+- Live `main` at this checkpoint: `2630fb82d41748a55c53883b89edccb9d7ef126d`. The prior code-under-test SHA remains `35e1acb6aa03bc5895716470db84a955931ca19b`.
+- Android CI #51560400042 still reports `in_progress` in the Gradle lint/unit-test/debug-build step; its `updated_at` remains `2026-12-24T09:57:01Z`. This is unresolved infrastructure/run status, not a pass or source failure. Handle it in GitHub Actions UI if still stuck; available repository actions do not provide a supported cancel operation.
+- Source review confirms `TaskRuntime.recoveryResults` is currently not displayed and recovered snapshots are not hydrated into `TaskOrchestrator`. This is intentional separation today, but leaves a user-facing recovery gap.
+- Accepted ADR-0013 defines the safe next step: read-only summary; no recovered executable tasks or execution identities; no adapter/Root action on inspect; fresh user input, new task ID, current validation and fresh authorization for any recheck.
+- No production code was changed in this documentation/design batch. No emulator or physical-device validation is claimed.
+- Next implementation batch: add a privacy-safe recovery projection and tests first, then compact Home visibility/read-only inspection. Only after those tests pass should fresh revalidation UI be connected.
+
 ## 11. Latest continuation record — 2026-12-24
 
 - Confirmed CI #236 completed successfully for current HEAD `0e26b641ea48d47c1cca49428c8e52515497ec37`.

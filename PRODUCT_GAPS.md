@@ -165,3 +165,13 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - Current `TaskOrchestrator` remains process-local and is not hydrated from recovered snapshots. `MainActivity` blocks execution when snapshot storage is unavailable, but does not yet present recovered tasks in a dedicated history/recovery UI.
 - Therefore, durable metadata recovery must not be described as a complete user-facing resume/handoff workflow. Add a read-only recovered-task summary and explicit inspect/revalidate flow before allowing any continuation. Never automatically replay a recovered task.
 - This is a product-completeness gap, not evidence that a Root command is replayed or that current task authorization is bypassed.
+
+
+### Recovered task history and safe user handoff — implementation contract (2026-12-24)
+
+- The current gap is specifically user visibility and explicit revalidation; durable metadata recovery itself is already integrated.
+- Accepted ADR-0013: present a compact read-only recovered-task summary, keep recovered snapshots out of the active orchestrator, and require fresh user intent plus a new task ID for any recheck/continuation.
+- Never expose persisted arguments, conversation text, Root output, grants or challenges; none are stored in the snapshot contract.
+- A recovered NEEDS_ATTENTION item must say the prior operation could not be confirmed. A dispatch record is not success evidence.
+- First implementation should be a small Home summary and read-only detail, not a complex task console. Unknown capability IDs remain generic historical entries.
+- Acceptance tests must prove inspection has no adapter/Root side effect, no recovered execution identity is minted, and a fresh recheck uses current validation and authorization.

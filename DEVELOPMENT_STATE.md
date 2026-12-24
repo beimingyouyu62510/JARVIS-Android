@@ -223,3 +223,13 @@
 - Documentation correction: `TASK_RECOVERY.md` previously described the repository as not integrated. That statement was stale and is corrected in this checkpoint. An OS-level process kill/relaunch test remains distinct from the existing fresh-repository instrumentation test.
 - CI #51560400042 is still reported `in_progress` at Gradle with no updated timestamp since 09:57:01 UTC; job logs return BlobNotFound and there are no artifacts. Do not treat this as a green or red code result. Documentation-only commits are excluded by current CI path filters; no source/workflow push should be used to dislodge the run.
 - No API 35 emulator or physical OnePlus 9 Pro test was run for this code SHA.
+
+
+## Recovered task history design contract — 2026-12-24
+
+- Accepted ADR-0013 after reviewing `TaskRuntime`, `TaskSnapshotRepository`, `TaskRecoveryPolicy`, `TaskLifecycleCoordinator`, `TaskOrchestrator` and `MainActivity`.
+- Confirmed implementation state: startup recovery results are exposed by `TaskRuntime.recoveryResults`, but are not presented in the UI and are not hydrated into the active orchestrator.
+- Decision: recovered tasks remain read-only history, never executable `ManagedTask` entries. Inspection must have no adapter/Root side effects. A user-requested recheck creates a new task ID and requires fresh intent, validation, policy and authorization.
+- Privacy boundary: do not persist or expose task arguments, conversation text, raw Root output, grants or challenges. Unknown capability IDs remain generic historical entries.
+- This batch changes documentation/design only; no code or tests changed. Exact-SHA CI #51560400042 remains stalled at Gradle with no new update; do not classify as green/red. No emulator or physical-device validation.
+- Next: implement the safe recovery-summary projection and unit tests, then compact Home summary/read-only inspection. Do not connect a “continue” action until fresh task creation and authorization are enforced end to end.
