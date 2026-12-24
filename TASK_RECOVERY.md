@@ -2,7 +2,7 @@
 
 ## Scope
 
-The pure-Kotlin recovery policy, bounded snapshot codec, Android-private AtomicFile adapter and transactional metadata repository are implemented. The repository is not yet connected to TaskLifecycleCoordinator or application startup, so the app does not yet claim durable task history or automatic startup recovery.
+The pure-Kotlin recovery policy, bounded snapshot codec, Android-private AtomicFile adapter and transactional metadata repository are integrated into the process-owned TaskRuntime and TaskLifecycleCoordinator. Application startup initializes recovery once per process; Activity recreation reuses the same runtime. The app therefore has durable task lifecycle metadata and conservative startup recovery, subject to the validation limits below.
 
 ## Snapshot contract
 
@@ -31,9 +31,9 @@ A task in NEEDS_ATTENTION may only continue through fresh validation and a new a
 
 ## Integration boundary
 
-TaskSnapshotRepository and AtomicFileTaskSnapshotStore are implemented and unit-tested at the repository contract level using a fake store. The Android AtomicFile adapter itself still requires instrumentation testing. The repository is not yet integrated with task lifecycle changes or process startup.
+TaskSnapshotRepository and AtomicFileTaskSnapshotStore are integrated with live task lifecycle changes and Application startup. JVM tests cover repository transaction/failure behavior; Android instrumentation source covers AtomicFile round-trip, interrupted-write rollback, corruption preservation, fresh-repository recovery and fail-closed TaskRuntime initialization.
 
-The next integration must save RUNNING durably before any side effect, persist each lifecycle update, and initialize once per process so Activity recreation cannot reset task history. A storage error must prevent dispatch. No grant or challenge may survive process death.
+The integration persists RUNNING before adapter side effects, persists lifecycle transitions before publishing in-memory state, and initializes once per process. A storage initialization/write failure prevents normal task creation/dispatch; corrupt history is preserved and surfaced rather than silently reset. Grants and challenges remain ephemeral and are never restored.
 
 
 ## Enforced state and outcome invariants (2026-12-24)
@@ -50,4 +50,14 @@ Snapshots are not arbitrary status labels. Repository, recovery policy and codec
 - Same-state updates are rejected. Dispatch evidence is committed atomically with the transition into RUNNING.
 - Snapshot UTF-8 decoding is strict; malformed byte sequences are rejected rather than silently replaced.
 
-The persisted RUNNING/dispatch boundary is a write-ahead record, not proof that Android accepted or completed the operation. Recovery still never replays work. Live integration and Android AtomicFile/process-death tests remain outstanding.
+The persisted RUNNING/dispatch boundary is a write-ahead record, not proof that Android accepted or completed the operation. Recovery never replays work. Android instrumentation source exercises AtomicFile and fresh-repository recovery, but an OS-level process kill/relaunch test and physical-device validation remain outstanding.
+
+
+## Live integration and validation boundary — 2026-12-24
+
+- `TaskRuntime` constructs `TaskSnapshotRepository` over the app-private `AtomicFileTaskSnapshotStore` and initializes it once from `JarvisApplication.onCreate`.
+- `TaskLifecycleCoordinator` persists task creation and every lifecycle transition before publishing the corresponding in-memory transition. The durable RUNNING/dispatch timestamp is committed before the adapter is allowed to cause side effects.
+- `TaskRuntimeLifecycleInstrumentedTest` verifies that Activity recreation retains the same process-owned runtime. `AtomicFileTaskSnapshotStoreInstrumentedTest` covers Android AtomicFile round-trip, interrupted-write rollback, corruption preservation, fresh-repository recovery and fail-closed startup with corrupt history.
+- Recovery is conservative: pre-dispatch PROPOSED/VALIDATING work is cancelled; uncertain or possibly dispatched work becomes NEEDS_ATTENTION; no adapter, Root command or grant is replayed.
+- These instrumentation cases are source-level coverage until a matching exact-SHA API 35 workflow passes. A fresh repository instance over the same file models a restarted runtime but is not an OS process kill/relaunch test. No physical OnePlus device result is implied.
+- If initialization or persistence fails, the repository remains unavailable or retains the last committed snapshot; task execution must fail closed. The UI/runtime must not report an unpersisted terminal state as durable history.

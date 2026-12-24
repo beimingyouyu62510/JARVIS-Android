@@ -346,3 +346,12 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Fixed a diagnostic reporting gap: when the Root output reader fails after collecting bounded output, `RootCommandResult.Failed` now retains that partial output.
 - The formatter identifies this as an incomplete output-capture failure and does not incorrectly advise checking KernelSU authorization. Verification remains `FAILED`; partial output is not success evidence.
 - See ADR-0012. This is a reporting/evidence-preservation fix, not a claim that child-process trees are fully terminated on every Android ROM.
+
+
+## CI stall and task-recovery documentation correction — 2026-12-24
+
+- Live `main` at this documentation checkpoint was `8076eae2cb02e9717d4a2bfe8e1b9bacd5ff7108`; code under validation is `35e1acb6aa03bc5895716470db84a955931ca19b`.
+- Android CI run #51560400042 targets that exact code SHA. GitHub continues to report the single `validate` job as `in_progress` at the Gradle step, with `updated_at=2026-12-24T09:57:01Z`; the job log download returns BlobNotFound and no artifacts are listed. This is an infrastructure/run-stall signal, not evidence of a source failure or success.
+- The current CI workflow path filter excludes documentation-only files. A docs-only handoff correction does not start another Android build or cancel the stalled run; do not push source/workflow changes until the stalled run is resolved.
+- Corrected `TASK_RECOVERY.md`: its previous integration-boundary text was stale. Live source now wires the repository into `TaskRuntime`/Application startup and `TaskLifecycleCoordinator`; durable writes precede in-memory publication and dispatch. The remaining evidence gaps are OS-level process kill/relaunch and physical-device validation.
+- Next: resolve run #51560400042 through GitHub Actions UI if it remains stuck (inspect and cancel the run there if appropriate), then resume exact-SHA validation. Continue to distinguish JVM tests, Android emulator instrumentation and physical OnePlus validation.

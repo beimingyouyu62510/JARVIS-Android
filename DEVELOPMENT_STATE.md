@@ -213,3 +213,13 @@
 - The tests exercise both sides of the `attachProcess`/cancel ordering and the cleanup boundary without changing the already-correct atomic synchronization implementation.
 - Exact-SHA Android CI #51560400042 was pending at the time of this record. The parent SHA's run #51558021690 was still in progress; neither is a successful validation result.
 - No API 35 emulator run or physical-device test was performed for this batch. Direct-process cleanup remains bounded; descendant-process termination is not guaranteed.
+
+
+## Latest continuation — Root invocation cancellation and recovery integration review (2026-12-24)
+
+- Code SHA under validation: `35e1acb6aa03bc5895716470db84a955931ca19b`; added JVM regression tests for cancellation before process attachment, after attachment and after detachment. No production code change was justified by the race review.
+- Reviewed the caller chain from `MainActivity` through `DiagnosticTaskRunner`, `RootCommandExecutor` and `RootInvocationGate`. The shared busy guard prevents a new diagnostic from starting before the previous completion is delivered; cancellation is bound to the active invocation and late attachment checks the cancellation flag. The reviewed interleavings do not establish a defect.
+- Reviewed recovery integration: `JarvisApplication` creates one process-owned `TaskRuntime`; its repository initializes at startup; lifecycle writes are durable before in-memory publication and the RUNNING write-ahead transition precedes adapter dispatch. Recovery never replays work.
+- Documentation correction: `TASK_RECOVERY.md` previously described the repository as not integrated. That statement was stale and is corrected in this checkpoint. An OS-level process kill/relaunch test remains distinct from the existing fresh-repository instrumentation test.
+- CI #51560400042 is still reported `in_progress` at Gradle with no updated timestamp since 09:57:01 UTC; job logs return BlobNotFound and there are no artifacts. Do not treat this as a green or red code result. Documentation-only commits are excluded by current CI path filters; no source/workflow push should be used to dislodge the run.
+- No API 35 emulator or physical OnePlus 9 Pro test was run for this code SHA.
