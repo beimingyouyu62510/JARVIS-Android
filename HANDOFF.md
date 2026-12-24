@@ -625,3 +625,13 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Exact-SHA CI #51595124330 failed one new validator test: trimming the capability ID before checking control characters silently removed a trailing newline.
 - Corrected validation to reject the raw model-supplied ID rather than normalize it. AI output is treated as untrusted structured data; malformed values must be rejected, not repaired.
 - The validator suite includes a regression assertion for a newline-suffixed capability ID.
+
+
+## AI privilege boundary hardening — 2026-12-24
+
+- Exact-SHA fast CI for the previous raw-identifier validator fix passed: run #51607964754, code SHA `448334cdc9d0207fb2748d530d68986754cd2d16`.
+- Current AI proposal allowlist is now limited to `android.settings.open` and `app.launch`. The registered Root-required capabilities `device.report`, `root.status` and `kernelsu.modules` are excluded even though their risk classification is read-only.
+- Added a second independent `requiresRoot` rejection after registry validation, plus regression tests for all currently registered Root capabilities.
+- Accepted ADR-0016: `docs/decisions/ADR-0016-ai-planning-excludes-root-capabilities.md`.
+- Code commit: `a6453857ddbbcc41256491985b116870b05edb91`. Exact-SHA fast CI is pending; do not treat this commit as validated until its run completes.
+- Next: after CI passes, inspect the existing chat and settings flow, then implement the smallest secure provider slice. No provider/network/key storage or AI UI is claimed yet.

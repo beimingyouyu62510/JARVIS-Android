@@ -486,3 +486,8 @@
 - CI #51595124330 exposed a validator defect: trimming a model-provided capability ID before checking control characters normalized malformed input.
 - The fix validates the raw capability ID, preserving strict rejection semantics. One regression test covers newline-suffixed IDs.
 - No production execution path was reached by the failed test; fix is confined to proposal validation.
+
+
+### AI planning privilege boundary (2026-12-24)
+
+The AI proposal validator now permits only non-Root `android.settings.open` and `app.launch` proposals. It independently rejects any registry definition marked `requiresRoot`, in addition to the exact allowlist, argument-schema and read-only risk checks. This closes the distinction between read-only effect and privileged execution: Root diagnostics remain available only through existing non-AI application flows. Regression tests cover every currently registered Root capability. See ADR-0016. Code SHA `a6453857ddbbcc41256491985b116870b05edb91`; exact-SHA CI pending.

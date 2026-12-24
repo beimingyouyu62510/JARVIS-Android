@@ -275,3 +275,12 @@ The first code slice now defines an untrusted, provider-neutral `AiCapabilityPro
 ### Validator hardening follow-up
 
 A CI regression test caught that normalizing a capability ID with `trim()` could remove a trailing control character before validation. The validator now checks the original raw identifier and rejects malformed model output rather than silently repairing it.
+
+
+### AI planning security gate — Root exclusion (2026-12-24)
+
+- [x] Restrict the initial AI proposal allowlist to non-Root Android Settings and app-launch capabilities.
+- [x] Independently reject registry capabilities with `requiresRoot = true`; read-only risk classification alone is insufficient.
+- [x] Add regression coverage for current Root diagnostics and document the decision in ADR-0016.
+- [ ] Complete exact-SHA CI for code SHA `a6453857ddbbcc41256491985b116870b05edb91`.
+- [ ] Implement provider transport, structured response parsing and secure credential storage only after inspecting current chat/settings integration points.
