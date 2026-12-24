@@ -170,3 +170,44 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
 - **Validation order:** first close the existing 1162485 code candidate's three focused JVM regression tests and exact-SHA Android CI at the next coherent product batch boundary; keep OnePlus 9 Pro / crDroid / KernelSU device evidence separate. Then implement the app-launch vertical slice and test its authorization, cancellation, denial, missing-permission, foreground-confirmation and uncertain-outcome paths.
 - No product code, tests, CI workflow, permissions or validation depth changed in this retrospective. No build/CI was triggered.
 - Round count: 10/10 complete. The next work session begins the first product vertical slice, not an eleventh process-improvement round.
+
+
+## Failure lessons — regression and CI diagnosis — 2026-12-25
+
+This is a corrective learning record, not an additional engineering-efficiency round.
+
+### Confirmed incidents
+
+1. **Test fixture assumed the wrong installed app label.** API 35 instrumentation run #35 on `b9e1ce0` executed 29 tests: 27 passed and two `AndroidCapabilityAdapterInstrumentedTest` cases failed. Both tests hard-coded `JARVIS Android`, while the installed launcher label was `JARVIS`. The first test never resolved the app; the rejected-dispatch test never reached its injected failure path. The product resolver/manifest was not the cause. Fix: derive the fixture label from the installed package via PackageManager and retain exact package/dispatch assertions. Candidate `50856fa` contains this test-only correction; Android CI #352 passed, but its instrumentation result must be checked separately.
+
+2. **A workflow run was initially at risk of being attributed to the wrong code.** Instrumentation #37 ran for PR #2's workflow-configuration SHA `fb6a45a`, not the product candidate `50856fa`. It reproduced the old hard-coded-label failures (25/27 passed). Those failures do not test or disprove the fix on PR #1. The run's event, head SHA and PR base must be checked before assigning a failure to a candidate.
+
+3. **Instrumentation automation depended on a manual-only trigger.** The workflow originally exposed `workflow_dispatch` only, while the available connected GitHub actions did not provide a direct dispatch operation. This made the validation path depend on manual user action. A narrowly scoped PR trigger was added and merged in PR #2 (`e4ffdaf`); it runs for relevant app/build/workflow changes and leaves documentation-only changes out. Verify future trigger behavior from actual run records; do not assume configuration text alone proves it works.
+
+4. **Earlier compile-time and documentation defects showed the same evidence discipline is needed.** A nullable command was captured by a callback without a Kotlin-visible non-null local; it was corrected by assigning a checked local value. Separately, handoff/current-state documents have previously lagged behind live branch heads and CI evidence. These are recorded in the dated development-state checkpoints and Round 7/10 history.
+
+### Prevention rules to apply
+
+- Before diagnosing any failed check, record **workflow name/run ID, event, PR number, head SHA, base SHA, failing job/step, and test report**. Compare the head SHA with the candidate under review.
+- Never infer that a PR's instrumentation tests its neighboring PR or current `main`; verify the actual tested merge/head SHA.
+- Android tests must derive environment-dependent app labels, package metadata and installed state from PackageManager/fixture setup. Keep assertions strict about the intended package and dispatch; do not weaken production matching to satisfy a fixture.
+- A test that is expected to reach an injected error must first prove its preconditions resolve the intended target; otherwise the test may pass/fail for the wrong reason.
+- After source changes, validate the exact candidate SHA. Android CI success (including AndroidTest compilation) is not instrumentation success; emulator success is not physical-device validation.
+- For nullable values crossing lambdas/callbacks, capture an explicitly checked non-null local in the branch that establishes the invariant; do not assume a preceding Boolean/helper call gives Kotlin smart-cast guarantees.
+- On every meaningful handoff, reconcile the live branch head and exact run evidence with `DEVELOPMENT_STATE.md`; keep `HANDOFF.md` concise and never let an old checkpoint masquerade as current.
+- Do not blindly retry a failed/cancelled run. First classify source compile, assertion, environment/infrastructure, trigger/configuration, cancellation or warning; preserve unknown causes as unknown.
+
+### Current disposition
+
+- The installed-label fixture correction is awaiting API 35 instrumentation on exact candidate `50856fa3115ce3c3236ed451ad29bf716444575e`.
+- The PR-trigger automation is merged; the first candidate runs after enabling it are queued as Android CI #354 and Instrumentation #38. Their completion and exact-SHA reports remain the next verification gate.
+- OnePlus 9 Pro / crDroid Android 17 behavior remains a separate physical-device check.
+
+
+## Recurrence-prevention policy adopted — 2026-12-25
+
+- Decision: recurrence prevention is a permanent part of the engineering-efficiency mechanism, not an eleventh foundation-phase round or a new documentation subsystem.
+- A failure is fully closed only when its cause is sufficiently established, a proportionate prevention control exists, and that control has been exercised. Otherwise label it corrected-but-prevention-pending or unresolved.
+- Prefer regression tests, type/state invariants, static checks and CI guards over documentation-only reminders for deterministic defects. Keep human guidance for judgment and device-specific caveats.
+- Preserve exact SHA/run attribution, distinguish confirmed causes from hypotheses, retain unknowns as unknown, and do not weaken assertions or safety boundaries to get green checks.
+- Reuse the existing batch log and source-of-truth files; no incident tracker, dashboard or mandatory form is added. Apply this policy to real failures while keeping product delivery as the priority.

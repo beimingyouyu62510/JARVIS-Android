@@ -149,22 +149,41 @@ Initial rollout sequence:
 
 Do not start all experiments simultaneously.
 
-## 7. Reusable knowledge loop
+## 7. Failure learning and recurrence prevention
 
-When a failure or friction recurs, first search the existing repository documentation. If the solution is confirmed and likely to recur, capture it once as a playbook, test, script, invariant or checklist.
+A failure is not closed when the immediate symptom disappears. Close the learning loop at the smallest level that can reliably prevent recurrence. Reuse the existing source-of-truth files; do not create a separate incident database or checklist unless repeated retrieval failures prove one is needed.
 
-Every playbook must distinguish:
+### Required closure sequence
 
-- symptom and environment;
-- confirmed root cause versus hypotheses;
-- proven steps and expected output;
-- verification evidence;
-- scope and known limitations;
-- safe rollback or escalation.
+1. **Capture the incident:** record the observable symptom, affected workflow/task, environment, exact branch and candidate SHA, and relevant run/event identifiers or logs. Separate facts from assumptions.
+2. **Establish the root cause:** inspect the failing source, test, configuration and evidence. Mark the cause as confirmed, probable or unknown. Do not promote an unverified explanation to a lesson.
+3. **Correct the cause:** fix the smallest responsible boundary. Avoid weakening product behavior, assertions, permissions or validation merely to make a check pass.
+4. **Choose a proportionate prevention control:** prefer, in order, a deterministic regression test, a type/state invariant, static validation or CI guard, a reusable diagnostic/automation check, and finally concise operating guidance when the failure is procedural. Use the lowest-cost control that actually blocks or detects recurrence.
+5. **Verify the prevention control:** run the focused regression check and the required exact-SHA validation for the risk. Record what was run and what it proves; a source edit or green unrelated CI run is not proof.
+6. **Close and monitor:** record the fix, prevention control, evidence, limitations and any residual risk in the existing batch log / authoritative state file. If the same failure recurs, reassess the root cause and whether the control was missing, bypassed, ineffective or incorrectly scoped.
 
-A single device-specific observation must not become a universal Android rule. A model-generated explanation is not a confirmed root cause until supported by logs, source or reproducible behavior.
+### Prevention quality rules
 
-Periodically prune stale or duplicate guidance. Knowledge only compounds when it remains accurate and discoverable.
+- **Fix causes, not symptoms.** If a test failed because its fixture was wrong, correct the fixture while retaining strict product assertions. If a workflow result belongs to another SHA/PR, correct the evidence attribution before diagnosing product code.
+- **Prefer executable memory.** Encode repeatable lessons in tests, compiler-enforced types, invariants or CI checks whenever practical. Documentation is supplementary and is appropriate for human judgment, device-specific limitations or procedures that cannot be automated safely.
+- **Preserve uncertainty.** If logs cannot establish why a run was cancelled or a test failed, write “unknown” and identify the next evidence needed. Do not invent a root cause or retry blindly.
+- **Scope the lesson.** State platform/API/device/version conditions. One emulator or OEM observation is not a universal Android rule.
+- **Avoid overfitting and process bloat.** Do not add a test, script, workflow or policy for every one-off event. Require a plausible recurrence path or meaningful risk, and choose a control whose maintenance cost is lower than the expected rework/risk.
+- **Do not close on documentation alone** when the defect is executable and can be guarded by a regression test or automated check.
+- **Do not claim prevention is proven** merely because the new test passes once. It demonstrates the specific regression is detected under that test setup; subsequent recurrence data determines real-world effectiveness.
+
+### Minimum incident record
+
+For a meaningful failure, the existing batch record should capture:
+- symptom + affected environment and exact candidate SHA/run;
+- confirmed root cause, or explicitly unknown / still hypothesized;
+- corrective change;
+- prevention control and where it lives (test, invariant, CI, automation or procedure);
+- focused and exact-SHA validation evidence;
+- residual limitations and next observation, if any.
+
+A failure is **prevention-closed** only when the cause is understood well enough to act, the proportionate control exists, and the control has been exercised successfully. Otherwise mark it **corrected but prevention-pending** or **unresolved**. This status is a short note in the existing batch record, not a new tracker.
+
 
 ## 8. Autonomy levels and approval gates
 
