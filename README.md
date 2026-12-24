@@ -33,7 +33,7 @@ JARVIS Android 是一个仍在积极开发中的开源 Android 个人助手项�
 | 主要开发语言 | Kotlin |
 | 构建环境 | JDK 17、Gradle 8.9、Android Gradle Plugin 8.7.3 |
 | 本地指令理解 | 有限的中英文规则式规划器，不是 AI 模型 |
-| AI 模型接口 | 尚未接入 |
+| AI 模型接口 | 可选 OpenAI 云端规划；单步提案需用户确认；本地规则 fallback |
 | Root 能力 | 仅限当前注册的只读诊断，不提供通用 Shell |
 | 任务与恢复 | 已有受控任务生命周期、持久化快照和保守恢复基础 |
 | 结果验证 | Android Intent 被接受不等于目标任务成功；完整端到端验证尚未实现 |
@@ -159,7 +159,7 @@ Root 只读诊断需要设备上的 Root 管理器授权。安装 APK 不会自�
 - `检查 Root`
 - `列出 KernelSU 模块`
 
-本地规划器仅支持有限的明确表达。无法识别的请求可能被拒绝；这不代表模型故障，因为当前尚未接入 AI 模型。
+本地规划器仍支持有限的明确表达。可在设置 → 语音与 AI 中配置 OpenAI API Key，启用单步云端规划；AI 只能提出打开系统设置或启动指定应用的建议，必须先展示计划并由用户确认，再进入本机授权与任务流程。未配置密钥、网络失败或提案未通过校验时，会回退到本地规则规划。聊天任务文本会发送到 OpenAI；本地日志、Root 输出、任务历史和设备遥测不会上传。API 调用可能单独收费，ChatGPT 订阅不包含 API 额度。
 
 ### 可选 KernelSU 诊断辅助模块
 
@@ -313,7 +313,7 @@ This is not a Root command launcher or a chat wrapper around scripts. The projec
 | Main language | Kotlin |
 | Build toolchain | JDK 17, Gradle 8.9, Android Gradle Plugin 8.7.3 |
 | Local intent handling | Limited Chinese/English rule-based planner; not an AI model |
-| AI provider | Not connected |
+| AI provider | Optional OpenAI remote planning; one-action proposal review; deterministic local fallback |
 | Root capabilities | Registered read-only diagnostics only; no general-purpose shell |
 | Task and recovery | Controlled lifecycle, durable snapshots, and conservative recovery foundations |
 | Outcome verification | Intent acceptance is not task success; full end-to-end verification is not implemented |
@@ -439,7 +439,7 @@ Example commands (recognition is limited and depends on the current implementati
 - `Check Root`
 - `List KernelSU modules`
 
-The local planner supports only a limited set of explicit phrases. An unrecognized request may be rejected; this is not an AI-provider failure because no AI model is connected yet.
+The local planner still supports a limited set of explicit phrases. Configure an OpenAI API key under Settings → Voice & AI to enable one-step remote planning. AI may propose only opening Android Settings or launching a specifically named app; every proposal is shown for explicit user approval before entering the local authorization and task pipeline. If no key is configured, the network fails, or a proposal fails validation, JARVIS falls back to the deterministic local planner. Chat task text is sent to OpenAI; local logs, Root output, task history and device telemetry are not uploaded. API usage may incur separate charges and is not included with a ChatGPT subscription.
 
 ### Optional KernelSU diagnostics helper
 
@@ -569,3 +569,14 @@ When reporting a problem, include the JARVIS version, device model, Android vers
 - [Device profile](DEVICE_PROFILE.md)
 - [Architecture decision records](docs/decisions/)
 
+
+
+### 可选 AI 规划 / Optional AI planning
+
+- 在「设置 → 语音与 AI」保存 OpenAI API Key 后启用远程规划；密钥通过 Android Keystore 加密，设置界面可移除密钥。
+- 每条聊天任务文本会发送至固定 OpenAI HTTPS API；本地日志、Root 输出、任务历史和设备遥测不会发送。
+- AI 仅能提出单步「打开系统设置」或「启动指定应用」建议。计划先展示，用户明确确认后才进入现有授权流程。
+- 未配置密钥、网络失败或提案校验失败时使用本地规则规划器。AI 规划目前不支持 Root、Shell、多步骤任务或完整结果验证。
+- OpenAI API 可能单独收费；ChatGPT 订阅不包含 API 额度。
+
+After saving an OpenAI API key under Settings → Voice & AI, JARVIS can use the fixed OpenAI HTTPS endpoint for remote planning. The key is encrypted with Android Keystore. Only chat task text and the fixed planner instructions are sent; local logs, Root output, task history and device telemetry are not. The model can propose only one Settings-open or exact app-launch action. JARVIS previews the proposal and requires explicit approval before normal local authorization. Local deterministic planning remains the fallback. Root, shell, multi-step execution and end-to-end outcome verification are not part of this AI slice. OpenAI API usage may incur separate charges and is not included with a ChatGPT subscription.

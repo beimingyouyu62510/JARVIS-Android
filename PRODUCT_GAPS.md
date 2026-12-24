@@ -300,3 +300,18 @@ A CI regression test caught that normalizing a capability ID with `trim()` could
 - [ ] Keep deterministic local planner as fallback when provider is not configured or unavailable.
 
 No API key UI or active provider chat call is available to users yet. The provider foundation must not be described as a completed AI assistant integration.
+
+
+## AI-first user workflow — current implementation checkpoint
+
+- [x] Secure fixed-HTTPS OpenAI transport, strict one-action JSON parsing, bounded I/O and Android Keystore AES-GCM API-key storage.
+- [x] Settings UI for saving/removing the API key with explicit remote-processing and separate-billing disclosure.
+- [x] Background chat planning when a key is configured; provider proposal must pass the existing capability validator and be previewed.
+- [x] A real user approval button is the only UI path that converts the validated AI proposal into a command; existing authorization and task lifecycle still gate execution.
+- [x] Deterministic local planner fallback when no key is configured, provider/network fails, or a proposal is rejected.
+- [ ] Exact-SHA fast CI for source checkpoint `394219d71cc9bab77de0a9b700660b62e76e2925`.
+- [ ] Execute provider parser and Keystore instrumentation on API 35 emulator.
+- [ ] User-configured API key and OnePlus 9 Pro physical-device smoke test.
+- [ ] Destination-state observation and end-to-end goal verification remain unimplemented.
+
+The first AI experience supports only a single proposed action: open Android Settings or launch an exactly named installed app. The task text and fixed planner instructions are sent to OpenAI only after the user configures a key. Local logs, Root output, task history and device telemetry are not sent. Provider access may incur API charges separate from a ChatGPT subscription. Model output never controls privilege, authorization, execution route, shell commands or verification.

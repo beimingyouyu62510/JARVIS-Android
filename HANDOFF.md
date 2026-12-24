@@ -647,3 +647,17 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Code commit: `674e253c97cee40fd6ab4de97bcd0b7870f1d8f9`; exact-SHA fast CI #310 is running. Instrumentation tests have been added but are not yet executed on emulator.
 - Privacy boundary: only the submitted task text and planner instructions are sent to the fixed provider endpoint. Logs, Root output, task history and device telemetry are not sent. API use may incur separate charges; ChatGPT subscription does not include API credits.
 - Next: after exact-SHA CI, add a settings UI for saving/removing the key with clear remote-processing and billing disclosure; then connect chat through background execution and explicit proposal review. Local planner remains fallback.
+
+
+## Latest authoritative checkpoint — secure AI chat integration (2026-12-24)
+
+- Live branch base before this batch: `5be61e2b139782013080b4199d5ed713f58c434c`; current source checkpoint: `394219d71cc9bab77de0a9b700660b62e76e2925`.
+- Previous provider-foundation code SHA `674e253c97cee40fd6ab4de97bcd0b7870f1d8f9` passed exact-SHA Android CI #310 (Lint, JVM unit tests, instrumentation-source compilation, Debug APK and KernelSU artifact upload).
+- The current batch adds an OpenAI API-key settings dialog with explicit remote-processing and billing disclosure, encrypted save/removal through the existing Android Keystore credential store, and a Home status showing whether remote planning is configured.
+- Chat now uses the provider on a background thread when a key exists. A returned proposal must pass `AiPlanValidator`; the UI displays a one-action preview and only the real positive-button callback creates a command through `toCommandAfterUserReview(true)`. The existing authorization/task pipeline remains mandatory.
+- If no key exists, the provider fails, or a proposal is rejected, the deterministic local planner remains the fallback. Provider errors and proposal details are not logged; only bounded metadata/reason categories are recorded.
+- Explicit data boundary: task text and fixed planner instructions go to the fixed OpenAI HTTPS endpoint. Logs, Root output, task history and device telemetry are not sent. API charges are separate from ChatGPT subscriptions.
+- AI scope remains limited to `android.settings.open` and `app.launch`; no Root, arbitrary shell, multi-step plan, Accessibility, or autonomous execution.
+- Exact-SHA fast CI for the current integration commit is pending. The API 35 instrumentation tests for parser and encrypted credential storage are also pending execution; CI compilation is not runtime evidence.
+- Android Intent dispatch remains unverified destination state. A successful launch request is not proof the target app completed the user's goal.
+- Next: complete exact-SHA CI; run the manual API 35 instrumentation batch; then have the user configure their own API key and test one low-risk app-launch/Settings flow on-device. OnePlus 9 Pro / crDroid Android 17 validation remains a separate release gate.

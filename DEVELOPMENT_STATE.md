@@ -496,3 +496,16 @@ The AI proposal validator now permits only non-Root `android.settings.open` and 
 ### Secure AI provider foundation (2026-12-24)
 
 Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keystore key, strict proposal JSON parser, fixed HTTPS OpenAI Chat Completions transport, disabled redirects, bounded body sizes, connect/read timeouts, and generic error handling that does not expose provider response bodies. Added Android instrumentation tests for parser rejection and credential encryption-at-rest. Manifest now requests INTERNET while cleartext remains disabled. This is infrastructure only: no settings UI, live chat integration or user-operable provider setup exists yet. Code SHA `674e253c97cee40fd6ab4de97bcd0b7870f1d8f9`; exact-SHA fast CI #310 running; emulator instrumentation pending. See ADR-0017.
+
+
+## Latest implementation checkpoint — user-operable AI planning (2026-12-24)
+
+- Source code checkpoint: `394219d71cc9bab77de0a9b700660b62e76e2925` (AI settings and chat integration).
+- Previous provider foundation `674e253c97cee40fd6ab4de97bcd0b7870f1d8f9` passed Android CI #310, including Lint, JVM tests, Android instrumentation-source compilation, Debug APK build and artifact uploads.
+- Added Settings → Voice & AI → OpenAI API key configuration/removal. The disclosure states that chat task text is sent to OpenAI, local logs/Root output/task history/device telemetry are not uploaded, and API charges are separate from ChatGPT subscriptions.
+- API key remains encrypted by the existing AES-256-GCM Android Keystore store. The UI never logs or displays the saved key.
+- Configured chat requests run off the UI thread. Provider proposals pass the existing strict parser and `AiPlanValidator`, then appear in a review dialog. Only the explicit user approval button converts the validated plan into a command; normal authorization and task lifecycle remain in force.
+- No key / network error / rejected proposal falls back to the deterministic local planner.
+- AI remains a single-action proposal limited to non-Root Settings/app-launch capabilities. No model-controlled permission, risk, route, shell, Root, task ID, verification result or multi-step execution.
+- Current integration fast CI is pending. Existing provider parser/Keystore instrumentation is present but has not yet been run on API 35 for this code checkpoint.
+- Remaining critical gaps: destination-state verification, genuine OnePlus 9 Pro validation, provider usability and failure/recreation edge cases. A dispatch acknowledgement is not verified task success.
