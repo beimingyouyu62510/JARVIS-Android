@@ -1,3 +1,15 @@
+# Authoritative current checkpoint — 2026-12-25 (engineering-efficiency Round 7)
+
+- **Live main HEAD before this documentation update:** `f7997e4df1344f4ab4030b8ba233b379c1d2430c`.
+- **Latest code-bearing commit:** `1162485ce12ea5c2da5de559bfec2c80aa31a10e`. It fixes asynchronous AI pending-placeholder removal when newer transcript messages exist and adds three JVM regression tests.
+- **Validation boundary:** those tests have not yet been executed; no exact-SHA consolidated CI is recorded for this code candidate. OnePlus 9 Pro device validation remains a separate pending gate. Do not claim build/runtime verification.
+- **Efficiency foundation phase:** Round 7/10 completed. The handoff was shortened into an actionable continuation note; the previous 126 KB handoff history is preserved verbatim at `docs/archive/HANDOFF_HISTORY_2026-12-25.md`. This removes the need to scan 116 historical headings to find the next action.
+- **Single-source responsibilities:** this file owns current implementation/validation state; `HANDOFF.md` owns only the short session entry point and next safe action; the autonomous evolution batch log owns process decisions/history; strategy/protocol documents own durable rules.
+- **Next efficiency round:** Round 8/10 should inspect reusable knowledge/playbooks and repeated rediscovery. Reuse or prune existing material; do not add a new tracker or playbook unless a repeated, evidenced failure justifies it.
+- **No product code, tests, CI workflow, permission boundary or validation policy changed. No build/CI was triggered for this documentation-only round.
+
+---
+
 ## Autonomous evolution operating protocol — 2026-12-25
 
 - Added `docs/strategy/AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md` as the executable operating procedure beneath `ENGINEERING_EFFICIENCY_EVOLUTION.md`.

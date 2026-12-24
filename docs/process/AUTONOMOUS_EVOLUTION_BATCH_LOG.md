@@ -114,3 +114,15 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
 - No evidence mechanism was added or modified. The useful outcome is avoiding redundant process while reaffirming disciplined interpretation and explicit limitations.
 - No product code, tests, CI workflow, validation policy or permissions changed; no CI/build was triggered.
 - Round count: 6/10. Next round should examine handoff/context continuity and eliminate stale-current-state ambiguity without duplicating the existing ledger.
+
+
+## Round 7/10 — handoff and context continuity — 2026-12-25
+
+- Inspected live `main`, the full handoff, current-state document, process batch log, engineering-efficiency strategy and operating protocol.
+- Finding: `HANDOFF.md` had grown to 126,638 characters and 116 headings, mixing multiple stale checkpoints, device plans, product history and current continuation instructions. It was not a reliable first-read handoff: a new session had to scan a large historical document and could encounter contradictory “current” notes.
+- Decision: retain the full prior handoff verbatim as `docs/archive/HANDOFF_HISTORY_2026-12-25.md`, and replace `HANDOFF.md` with a short entry point containing the live repository/code candidate, validation boundary, active 10-round phase, next safe action and source-of-truth rules. No historical evidence was deleted.
+- Clarified responsibility boundaries: `DEVELOPMENT_STATE.md` is the sole current implementation/validation authority; `HANDOFF.md` is only the concise session entry point; this batch log is process-decision history; strategy/protocol files hold durable rules. Historical checkpoints and dated audits must not be treated as current state.
+- Updated the top of `DEVELOPMENT_STATE.md` with the verified Round 7 checkpoint and explicit validation limitations. No second status database, tracker or template was introduced.
+- Trade-off: one archive file preserves traceability while the shorter handoff reduces rediscovery and stale-state ambiguity. If the archive becomes actively used as a current status source, the separation has failed and must be corrected.
+- No product code, tests, CI workflow, permissions, validation depth or product direction changed. No build/CI was triggered; the three transcript-placeholder JVM tests remain unexecuted pending the existing batch boundary.
+- Round count: 7/10. Next round: examine reusable knowledge/playbooks and repeated rediscovery; prefer reuse/pruning over adding documentation.
