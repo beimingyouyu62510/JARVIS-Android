@@ -1,0 +1,172 @@
+# Autonomous Evolution Batch Log
+
+This is the compact evidence ledger for the two-batch pilot in
+[Autonomous Evolution Operating Protocol](../strategy/AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md).
+Record only evidence that changes a decision. Unknown values stay explicitly unknown.
+
+## Pilot scope
+
+- Experiment: use a lightweight bottleneck radar + one batch record for two consecutive meaningful work batches.
+- Baseline: no comparable measured baseline yet. The consolidated-CI cadence experiment is still unevaluated.
+- Guardrails: no added dashboard, new metrics, CI run, permission, data collection or release action merely to support this pilot; do not weaken tests or skip required validation.
+- Evaluation: after two completed batches, decide adopt / revise / revert based on actual waiting, rework, handoff clarity, validation quality and process overhead.
+
+## Batch 1 — 2026-12-25
+
+- State: ACTIVE
+- Starting repository HEAD: `737aa2ca7fbbe3f841dfa4d9b971696f9436bc66`
+- Intended outcome: apply the new operating protocol to real work without creating a parallel process burden.
+- Primary bottleneck candidate: validation evidence is fragmented across code review, exact-SHA CI and physical-device checks. Current UI/IME and typography changes have explicit pending validation; a source review or older CI run must not be mistaken for current-build/device evidence.
+- Evidence supporting candidate: current `DEVELOPMENT_STATE.md` and `HANDOFF.md` identify exact-SHA CI and OnePlus 9 Pro checks as pending for the current UI batch; the prior successful CI run is explicitly tied to an earlier code SHA.
+- Primary task: close the asynchronous transcript placeholder defect found during focused review, add a deterministic regression test, then continue the existing UI/IME validation work.
+- Secondary task: none assigned yet.
+- Process experiment: one compact batch record + evidence-led bottleneck selection. No automation is introduced.
+- Acceptance criteria:
+  1. Identify the actual candidate code SHA before validation.
+  2. Tie focused checks and consolidated CI to that exact SHA.
+  3. Record physical-device evidence separately and only after user/device confirmation.
+  4. At batch close, record waiting/rework and whether the process added useful clarity or overhead.
+- Baseline metrics: not measured; do not infer time saved or defect reduction.
+- Current validation: static source review identified the defect and reviewed the proposed helper/test boundaries. Regression tests are added but have not yet been executed; no Android CI or physical-device validation has been triggered in this work session.
+- Focused review finding: `removePendingAiMessage()` only removed the pending AI placeholder when it was the final transcript item. If a follow-up message arrived before the original AI completion, the placeholder remained stale. The fix moves this operation into a UI-independent helper and adds tests for appended messages, duplicate placeholders and non-matching messages.
+- Unverified risks: current UI/IME and typography behavior on OnePlus 9 Pro; exact-SHA CI for the candidate after this fix; Activity-level lifecycle/rendering behavior.
+
+- Fix commit / current candidate code SHA: `1162485ce12ea5c2da5de559bfec2c80aa31a10e`. The helper and three JVM regression cases are present in the live tree; source files were re-fetched and their blob SHAs verified after commit.
+- Additional static review of `AiPlanningCoordinator` and its mailbox found that results remain pending until acknowledged, listeners are weakly held, and pending results are re-dispatched when the Activity reattaches/resumes. This supports the existing lifecycle-recovery design; it is not runtime proof.
+- Batch 1 remains ACTIVE. The regression tests have not been executed yet. The next validation gate is consolidated Android CI on the exact candidate SHA; physical OnePlus 9 Pro checks remain independent and pending.
+- Experiment decision: pending.
+- Next action: complete the focused source/test change, then continue a bounded review of completion delivery and viewport behavior. Run consolidated CI at the batch boundary and keep physical-device validation separate.
+
+
+## Ten-round engineering-efficiency foundation phase — 2026-12-25
+
+- User-approved phase: complete 10 substantive dialogue/work rounds focused on engineering-efficiency foundations before resuming the next planned product-capability milestone.
+- Round 1/10: project capability/gap/strength/weakness assessment and explicit agreement on the bounded phase.
+- Count substantive analysis, process change, experiment or decision; do not count short “continue” messages as separate rounds.
+- Expected coverage: planning/prioritization; task decomposition and acceptance; WIP/batch design; CI and validation flow; evidence quality; handoff/context continuity; reusable knowledge; failure diagnosis/rework; automation selection; retrospective and phase exit.
+- This is not a requirement to add ten documents, metrics or tools. Improve or simplify existing mechanisms where possible; a round may conclude no change if evidence does not justify one.
+- No efficiency gain is claimed at phase start. Do not create CI runs, permissions, data collection, dashboards or costs merely for this phase.
+- After Round 10: retrospective and pruning, then resume product delivery with one real daily-use workflow that JARVIS can plan, authorize, execute, independently verify and recover honestly.
+- The ten dialogue rounds are distinct from the approximately five-work-session code/CI batch cadence.
+
+
+## Round 2/10 — CI flow baseline and cancellation safety — 2026-12-25
+
+- Focus: replace assumptions about CI waste with evidence from recent GitHub Actions history.
+- Sample: Android CI runs #340–#349 (10 consecutive runs, 2026-12-24 18:24–19:31 UTC): 8 succeeded, 1 was cancelled, and 1 failed. This is a historical sample, not a claim that all ten were redundant.
+- Failure diagnosis: run #345 (run ID `51648135323`, commit `2849b35c`) failed in `compileDebugKotlin` at `MainActivity.kt:598` because a local `val text: TextView` shadowed the Activity's `text` property. Gradle reported `BUILD FAILED in 21s`. This was a real source defect caught by CI, not an infrastructure failure.
+- Cancellation evidence: run #346 (run ID `51648511902`) completed as cancelled while the Gradle validation step was running; shell and KernelSU ZIP checks had completed. The exact cancellation actor/reason is not established from the available job summary.
+- Current workflow inspection: `.github/workflows/android-ci.yml` now triggers on PRs to `main` and manual `workflow_dispatch`; direct main pushes do not trigger it. Concurrency is grouped by `github.ref` with `cancel-in-progress: true`.
+- Diagnosis: consolidated trigger cadence is now structurally in place, but there is a remaining safety/efficiency edge case: two manual main-branch dispatches share the same concurrency group, so a newer dispatch can cancel an already-running main validation/release job. This is a configuration risk inferred from the workflow, not an observed cause of run #346.
+- Recommendation: in a future workflow edit, retain cancellation of superseded PR validation, but set cancellation to false for `workflow_dispatch` runs (or otherwise isolate manual main runs). Do not change this merely to claim an efficiency gain; make the narrow config adjustment in a code/config batch and validate it once at that batch boundary.
+- Experiment decision: adopt the existing PR + manual-main batch trigger policy provisionally; defer the conditional-cancellation config tweak until the next workflow edit or until a manual-run collision is observed.
+- No efficiency gain is claimed. No new CI run was started for this diagnostic/documentation round.
+- Round count: 2/10. Next round should focus on prioritization/task decomposition and measurable acceptance, not more CI policy.
+
+
+## Round 3/10 — outcome-first task selection — 2026-12-25
+
+- Reviewed the existing prioritization guidance in `ENGINEERING_EFFICIENCY_EVOLUTION.md` and the accepted agent delivery phases. The existing four dimensions (user value, risk reduction, unblocking leverage, cost/uncertainty) were directionally sound but did not establish an explicit ordering when priorities compete, nor require acceptance evidence tied to a user outcome.
+- Added a lightweight decision gate: (1) safety/integrity blockers, (2) evidence-backed blockers on the active path, (3) one concrete end-to-end user-task slice, (4) only the foundations that slice demonstrably requires, (5) unrelated polish/expansion deferred.
+- Added a task acceptance contract: user outcome, preconditions/authority, independent success evidence, failure/recovery behavior and validation plan. Use qualitative judgments; no numerical scoring or dashboard.
+- Applied to current documented project state: broad agent abstractions, general Accessibility automation, wake-word/always-on sensing, Windows expansion and unrelated polish should remain parked. First resolve any verified build/device/UI blocker that prevents trustworthy use of the existing narrow execution path; then select one reversible, everyday task with an independently observable postcondition. Do not choose a workflow merely because its automation looks impressive.
+- Key trade-off: this gate may defer attractive architecture work, but reduces the risk of building infrastructure before a real workflow proves it necessary. Overhead is a short task brief; rollback is simply to stop using the gate if it creates delay without improving task clarity.
+- Success criterion for the next batch: the primary task can be stated as a user outcome with explicit success/failure evidence before implementation begins. Evaluate after one batch; no numeric efficiency claim yet.
+- No product code or CI workflow changed; no build was triggered.
+- Round count: 3/10. Next round should examine task decomposition and dependency/WIP control using this gate, not add another scoring framework.
+
+
+## Round 4/10 — dependency-aware task decomposition — 2026-12-25
+
+- Reviewed the current WIP policy, batch exit criteria, operating protocol and live handoff/state documents.
+- Finding: WIP already limits active work, but the repository did not give a practical rule for deciding which work is truly independent, when an interface must be agreed first, or when parallel work should be recombined. This leaves room for hidden integration and merge costs.
+- Added a lightweight dependency-map rule to the existing efficiency policy: outcome/work package, prerequisite, safe parallel work, integration gate and acceptance evidence. No separate project board or dependency graph is required.
+- Ordering rules: serial by default on shared mutable boundaries; parallelize only independent outputs; freeze the smallest typed contract before dependent implementation; integrate once the contract is stable; prioritize the critical path; recombine work when coordination exceeds independence.
+- Applied to JARVIS: changes to MainActivity's same UI region, task-state model, capability contracts, permission policy or CI workflow should normally be one integrated work package. Independent architecture review, test-case design and bounded documentation work may run alongside implementation only when they do not alter the same unstable boundary.
+- Documentation consistency finding: the live DEVELOPMENT_STATE contains older checkpoint material while HANDOFF and the efficiency ledger contain later round records. This reinforces the need for one current checkpoint section in DEVELOPMENT_STATE and a handoff that points to it, rather than treating historical entries as current status.
+- Updated the current checkpoint references in DEVELOPMENT_STATE and HANDOFF to identify the authoritative live status and Round 4 outcome. Historical entries are retained as history, not silently rewritten.
+- Trade-off: a short dependency note may add minor planning overhead, but should reduce late interface changes and integration rework. If it becomes a formal graph/board or slows small tasks, revert to a few bullets or omit it.
+- Success signal: the next multi-package task can be ordered without discovering an avoidable shared-interface conflict at integration. No quantitative gain is claimed.
+- No product code, CI workflow, permission or validation policy changed; no build was triggered.
+- Round count: 4/10. Next round should evaluate batch sizing and WIP at the boundary, not add another planning artifact.
+
+
+## Round 5/10 — batch sizing and validation timing — 2026-12-25
+
+- Reviewed the live engineering policy, operating protocol, batch ledger and Android CI workflow.
+- Finding: the repository already has an approximately five-meaningful-work-session consolidated-CI cadence, focused-check expectations, exact-SHA validation and early-validation exceptions. The gap was not the absence of a cadence; it was insufficient guidance for deciding when a coherent batch is ready and which checks must happen immediately.
+- Clarified batch sizing: define a batch by one coherent primary outcome and its dependency/integration boundary. The approximately five-session cadence is a soft planning guide, not a quota. Validate earlier when a coherent batch is ready; do not force an incomplete investigation into a build just because the count was reached.
+- Defined three validation levels: immediate focused checks after localized changes; full consolidated Android CI on the exact candidate SHA at batch integration; and risk-triggered validation before dependent work continues for authorization, permissions, Root, Accessibility, persistence/recovery, privacy/retention, release/signing/publication, destructive behavior or confidence-blocking failures.
+- Added guardrails: never combine unrelated work solely to amortize a build, never split a safety-critical change to satisfy cadence, and keep physical-device evidence separate from CI evidence.
+- Existing Android CI currently performs lint, JVM unit tests, instrumentation-source compilation and Debug APK assembly, plus KernelSU ZIP validation and manual-dispatch release assets. No workflow configuration was changed. The previously noted concurrent manual-dispatch cancellation edge remains deferred.
+- Trade-off: focused checks add small local effort but provide earlier feedback; full CI remains consolidated. No tests were removed and no efficiency gain is claimed without comparable batch evidence.
+- No product code, CI workflow, permissions or validation depth changed; no build/CI run was triggered for this docs-only round.
+- Round count: 5/10. Next round should focus on evidence quality and confidence labels, avoiding duplicate reporting.
+
+
+## Round 6/10 — evidence quality and confidence labels — 2026-12-25
+
+- Reviewed the existing evidence ledger and confidence rules in `AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md` §2 and §5, the engineering policy's evidence/measurement rules, the batch history and the dated comprehensive audit.
+- Finding: the project already has the essential distinctions: implemented, static-reviewed, focused-test, exact-SHA CI, emulator and physical-device evidence; each evidence claim requires its own SHA/run/environment; claims are marked confirmed, inferred or unknown; CI and emulator results explicitly state what they do not prove.
+- Decision: do not add another confidence scale, evidence database, dashboard or per-claim template. That would duplicate existing controls without evidence of a practical gap. Keep the current three labels and evidence table as the single standard.
+- Important interpretation reinforced: evidence proves only the tested scope, scenario, environment and code SHA. A passing build does not prove device behavior; an emulator test does not prove OEM/KernelSU behavior; a source review does not prove runtime behavior; a screenshot proves only the visible state captured. A newer code-bearing SHA requires fresh evidence unless code-tree identity is explicitly established.
+- The comprehensive audit dated 2026-12-25 is a historical snapshot with its own stated code SHA and validation runs, not a live status page. Current status remains in the latest DEVELOPMENT_STATE checkpoint and HANDOFF; historical audit evidence should not be silently rewritten as current.
+- No evidence mechanism was added or modified. The useful outcome is avoiding redundant process while reaffirming disciplined interpretation and explicit limitations.
+- No product code, tests, CI workflow, validation policy or permissions changed; no CI/build was triggered.
+- Round count: 6/10. Next round should examine handoff/context continuity and eliminate stale-current-state ambiguity without duplicating the existing ledger.
+
+
+## Round 7/10 — handoff and context continuity — 2026-12-25
+
+- Inspected live `main`, the full handoff, current-state document, process batch log, engineering-efficiency strategy and operating protocol.
+- Finding: `HANDOFF.md` had grown to 126,638 characters and 116 headings, mixing multiple stale checkpoints, device plans, product history and current continuation instructions. It was not a reliable first-read handoff: a new session had to scan a large historical document and could encounter contradictory “current” notes.
+- Decision: retain the full prior handoff verbatim as `docs/archive/HANDOFF_HISTORY_2026-12-25.md`, and replace `HANDOFF.md` with a short entry point containing the live repository/code candidate, validation boundary, active 10-round phase, next safe action and source-of-truth rules. No historical evidence was deleted.
+- Clarified responsibility boundaries: `DEVELOPMENT_STATE.md` is the sole current implementation/validation authority; `HANDOFF.md` is only the concise session entry point; this batch log is process-decision history; strategy/protocol files hold durable rules. Historical checkpoints and dated audits must not be treated as current state.
+- Updated the top of `DEVELOPMENT_STATE.md` with the verified Round 7 checkpoint and explicit validation limitations. No second status database, tracker or template was introduced.
+- Trade-off: one archive file preserves traceability while the shorter handoff reduces rediscovery and stale-state ambiguity. If the archive becomes actively used as a current status source, the separation has failed and must be corrected.
+- No product code, tests, CI workflow, permissions, validation depth or product direction changed. No build/CI was triggered; the three transcript-placeholder JVM tests remain unexecuted pending the existing batch boundary.
+- Round count: 7/10. Next round: examine reusable knowledge/playbooks and repeated rediscovery; prefer reuse/pruning over adding documentation.
+
+
+## Round 8/10 — knowledge reuse and duplicate guidance — 2026-12-25
+
+- Inspected the live repository tree, the existing bilingual `ENGINEERING_PLAYBOOK.md`, the current efficiency strategy and operating protocol, the project health review cadence, the batch ledger, the handoff and representative ADRs.
+- Finding: the project already has a reusable engineering overview, 20 numbered ADRs, a process decision ledger and a current execution protocol. Creating another knowledge base or troubleshooting index would duplicate existing assets without evidence of a missing retrieval mechanism.
+- Found policy drift in the existing playbook: it said every mainline commit triggered CI, while the current workflow uses automatic PR validation and consolidated manual validation on main; it also retained a numeric priority formula despite the newer qualitative-only priority gate.
+- Decision: keep `ENGINEERING_PLAYBOOK.md` as the concise bilingual overview and ADR-0002's referenced entry point. Clarify its authority boundary: detailed operating policy lives in the efficiency strategy/protocol; live implementation and validation state lives in `DEVELOPMENT_STATE.md`; durable technical decisions live in numbered ADRs.
+- Corrected the playbook's CI description, removed the stale numeric priority formula, and linked periodic review guidance to the existing health-review cadence. Marked its metric list as diagnostic candidates rather than a second mandatory reporting system.
+- Reused existing structures; added no knowledge base, index, playbook, dashboard, script or automation. No repeated implementation-level rediscovery pattern was established from this review, so none was invented.
+- Trade-off: the overview now depends on links to detailed policies; this is preferable to copying them and allowing them to drift. When a detailed policy changes, update only the overview statements that materially conflict.
+- No product code, tests, CI workflow, permissions or validation depth changed. No build/CI was triggered. The three transcript-placeholder JVM tests remain unexecuted pending the existing product batch boundary.
+- Round count: 8/10. Next round: inspect real CI/device failure evidence for recurring root causes and proven diagnostics; only then decide whether a focused reusable failure playbook is warranted.
+
+## Round 9/10 — failure diagnosis and reusable learning — 2026-12-25
+
+- Inspected the current Android CI workflow, recent Actions history, and decoded job logs for failed/cancelled runs #324, #330, #345 and #346, plus successful run #349.
+- **Confirmed source failure:** run #345 (SHA `2849b35c...`) passed setup, shell validation and KernelSU ZIP validation, then failed `:app:compileDebugKotlin` at `MainActivity.kt:598` with a Kotlin reassignment/type-mismatch error. This is a code compile defect, not a Gradle infrastructure outage.
+- **Confirmed test failures, root cause not established:** run #324 failed `AccessibilitySessionRegistryTest.expiryRevokesSessionAndPendingTicket` (assertion at line 80); run #330 failed `forgedTicketCannotSubstituteAnotherAllowedOperation` (IllegalArgumentException at line 201). These are different test cases on different SHAs. Available job logs do not prove a shared cause or establish whether each reflects implementation behavior, invalid test setup or an outdated expectation. Do not label them flaky or prescribe retries without reproducing and inspecting the exact source/report.
+- **Cancellation evidence:** run #346 was cancelled during Gradle validation, but the job log does not identify the initiating actor or reason. The current workflow's same-ref concurrency group and `cancel-in-progress: true` can cancel an overlapping manual run on the same branch; that is a configuration risk, not proof of the historical cancellation cause. Preserve PR supersession behavior and address manual-run concurrency when the workflow is next intentionally revised.
+- **Warnings versus failures:** logs include Node.js 20 action deprecation warnings and Kotlin/Android API deprecation warnings. They are maintenance signals, not the cause of the observed failed builds. Do not mix warning cleanup into a failure fix without a direct compatibility need.
+- **No device failure evidence:** no OnePlus 9 Pro physical-device execution/logs were available. No Root, KernelSU, crDroid, OEM or Accessibility runtime failure diagnosis can be generalized from these CI runs.
+- **Decision:** do not create a troubleshooting playbook. The existing operating protocol already requires symptom/environment, confirmed cause versus hypothesis, proven steps/output, verification evidence, limitations and rollback/escalation, and prohibits blind repeated retries. The sampled failures are too few and too different to justify another knowledge artifact.
+- **Reusable diagnostic sequence reaffirmed:** identify exact run SHA and first failing step; classify source compile / test assertion / workflow or infrastructure / cancellation / warning; capture the failing test and environment; inspect exact source and diff; reproduce with the narrowest deterministic check; record confirmed cause separately from hypotheses; rerun the full exact-SHA gate only after addressing the cause. A cancellation without diagnostic logs remains unknown, not a code failure.
+- **Known follow-up, not changed in this round:** consider separating manual main-branch runs from cancel-on-newer PR runs in workflow concurrency when making the next deliberate CI workflow change. This avoids an unneeded workflow mutation in a documentation-only round.
+- No product code, tests, CI workflow, permissions or validation depth changed. No build/CI was triggered. The three transcript-placeholder JVM tests on code candidate `1162485` remain unexecuted pending the existing product batch boundary.
+- Round count: 9/10. Next round: review the nine-round pilot for actual benefit and overhead, prune duplication, and resume product delivery.
+
+
+
+## Round 10/10 — retrospective, pruning and return to product delivery — 2026-12-25
+
+- Reviewed all nine prior round records, the live handoff, current-state checkpoint, bilingual engineering overview, detailed strategy/protocol and the current product vision/gap audit.
+- **Durable value retained:** outcome-first task selection and acceptance evidence; WIP/dependency rules; coherent batch sizing and risk-triggered validation; exact-SHA/environment evidence boundaries; a short handoff with archived history; clear ownership between current state, process ledger, strategy, playbook and ADRs; and evidence-led failure diagnosis.
+- **What was actually improved:** handoff discovery burden was materially reduced by replacing the 126 KB active handoff with a concise entry point while preserving the full history; stale CI and priority guidance in the bilingual playbook was corrected; CI failures and cancellation uncertainty were classified from actual logs. These are concrete clarity/consistency improvements, not proof of faster implementation.
+- **What remains unproven:** no comparable completed product batches establish lower lead time, fewer full CI runs, fewer cancellations, lower rework or better first-pass success. The two-batch consolidated-CI pilot is incomplete because Batch 1 remains active and no comparable Batch 2 is closed. The policy remains provisional; do not report a measured gain.
+- **Process cost / negative result:** the ten-round phase generated substantial documentation and coordination work and delayed the return to a user-visible product workflow. Repeated checkpoint summaries and review-cadence wording created drift/duplication. More process documentation would have diminishing or negative returns without evidence of a new bottleneck.
+- **Pruning decision:** keep the existing five source-of-truth roles and the concise engineering overview; remove the stale operating-protocol rollout checkpoint; make the strategy point to the protocol for review cadence rather than duplicating it; remove the duplicated next-action item from HANDOFF. Do not add dashboards, metrics, trackers, knowledge bases, playbooks or additional templates.
+- **Operating decision:** the 10-round foundation phase is complete. Return to product delivery. Reopen process improvement only when a concrete recurring bottleneck is observed, and change one smallest useful mechanism at a time.
+- **First product vertical slice selected:** “Open a specifically named installed app.” This is the narrowest existing real-world action that exercises the user-facing path without introducing generic Accessibility automation or Root. Current code has a one-step exact-name app-launch proposal and API 35+ foreground observation, but their full end-to-end integration is not yet established.
+- **Acceptance contract:** (1) user names one app unambiguously; (2) JARVIS presents the exact target and obtains explicit review/authorization; (3) it launches only that app through the existing registered capability; (4) an independent package-filtered foreground observation confirms the app entered foreground before JARVIS reports “opened”; (5) foreground evidence is not misrepresented as completion of an in-app task. If app resolution, consent/Usage Access or observation is missing/ambiguous, stop and hand off without claiming success or blindly replaying the launch.
+- **Validation order:** first close the existing 1162485 code candidate's three focused JVM regression tests and exact-SHA Android CI at the next coherent product batch boundary; keep OnePlus 9 Pro / crDroid / KernelSU device evidence separate. Then implement the app-launch vertical slice and test its authorization, cancellation, denial, missing-permission, foreground-confirmation and uncertain-outcome paths.
+- No product code, tests, CI workflow, permissions or validation depth changed in this retrospective. No build/CI was triggered.
+- Round count: 10/10 complete. The next work session begins the first product vertical slice, not an eleventh process-improvement round.
