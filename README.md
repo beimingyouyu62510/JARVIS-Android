@@ -231,10 +231,10 @@ app/build/outputs/apk/debug/app-debug.apk
 
 | 验证项目 | 结果 |
 |---|---|
-| Android CI，代码提交 `97c89581`，Run #51590325821 | 通过 |
-| 该代码提交的 Lint / JVM 测试 / Instrumentation 源码编译 / Debug 构建 | 通过 |
-| API 35 模拟器上一轮完整测试，Run #51586283287 | 19 项通过，0 失败 |
-| 最新“当前会话任务恢复”代码的 API 35 完整模拟器执行 | 待手动触发验证 |
+| Android CI，前台验证代码 SHA `71abfb5d`，Run #51615691135 | 通过 |
+| 前台验证代码的 Lint / JVM 测试 / Instrumentation 源码编译 / Debug 构建 / APK 与模块 Artifact 上传 | 通过 |
+| API 35 模拟器上一轮完整测试，Run #51612658744 | 23 项通过，0 失败（早于前台验证实现） |
+| 前台验证实现 SHA `71abfb5d` 的 API 35 完整模拟器执行 | 待手动触发验证 |
 | OnePlus 9 Pro / crDroid / KernelSU Next 真机验证 | 待完成 |
 
 因此，不能把上一轮 19 项模拟器通过误写成最新代码的完整测试结果。普通 CI 通过也不等于真机兼容。
@@ -516,11 +516,11 @@ Latest known verification evidence:
 | Previous Android CI, code commit `2f156313`, Run #51613458023 | Passed |
 | Lint / JVM tests / instrumentation-source compilation / Debug build for that commit | Passed |
 | Previous full API 35 emulator run, #51586283287 | 19 passed, 0 failed |
-| Foreground verification implementation, code commit `71abfb5d`, Android CI Run #321 | Pending | 
+| Foreground verification implementation, code commit `71abfb5d`, Android CI Run #321 | Passed | 
 | Full API 35 Instrumentation for the foreground verification implementation | Pending manual run |
 | OnePlus 9 Pro / crDroid / KernelSU Next physical-device validation | Pending |
 
-The previous 23-test emulator result (#32) predates the foreground-observation implementation and must not be presented as validation of it. A green fast CI run is not proof of physical-device compatibility.
+The previous 23-test emulator result (#32) predates the foreground-observation implementation and must not be presented as validation of it. Android 15 instrumentation for the new observer still requires a manual run. A green fast CI run is not proof of physical-device compatibility.
 
 See [Android CI](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-ci.yml) for fast validation. Start the full emulator suite manually from [Android Instrumentation](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-instrumentation.yml). Test reports are retained as Actions artifacts for 14 days.
 

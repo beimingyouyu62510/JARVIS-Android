@@ -1,3 +1,9 @@
+## Foreground verification CI checkpoint (2026-12-24)
+
+- Exact code SHA `71abfb5d9c87d9a62d93a421d441e876f10ef346` passed Android CI Run #321 (`51615691135`). Shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build, and both artifact uploads succeeded.
+- Artifacts: `jarvis-android-apk-v0.5.0` and `jarvis-ksu-module-v0.1.1`; both are available from the linked Actions run and expire after 14 days.
+- The API 35 AOSP ATD instrumentation suite has not yet been run against this exact SHA. Run the manual Android Instrumentation workflow before treating the new UsageEvents query as emulator-validated.
+- Physical OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains pending.
 ## Privacy refinement — API 35 package-filtered foreground observation (2026-12-24)
 
 - Final implementation narrows ADR-0019 further: foreground verification is supported only on Android 15 / API 35 and later. This avoids using the older Usage Events API that cannot filter by package at the system query layer.

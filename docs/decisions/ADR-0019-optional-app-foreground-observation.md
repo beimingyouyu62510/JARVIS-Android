@@ -41,3 +41,9 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 - Without both opt-in and access, app launch behaves as before and remains NEEDS_ATTENTION.
 - User may disable the feature in JARVIS or revoke Usage Access in Android Settings at any time.
 - No usage event data is retained after the in-memory verification attempt.
+
+## Validation checkpoint — 2026-12-24
+
+- Exact implementation SHA: `71abfb5d9c87d9a62d93a421d441e876f10ef346`.
+- Android CI Run #321 (`51615691135`) passed: lint, JVM tests, instrumentation source compilation, Debug APK build, and APK/KernelSU artifacts.
+- API 35 AOSP ATD instrumentation for this exact SHA remains pending manual workflow execution. OnePlus 9 Pro / crDroid Android 17 validation remains pending.
