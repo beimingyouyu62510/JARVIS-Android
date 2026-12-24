@@ -20,7 +20,7 @@ Task snapshots are connected to the live task lifecycle and process startup. The
 
 ## Proposed Accessibility boundary — not implemented
 
-ADR-0020 is a proposed design, not an enabled feature or permission request. Any future Accessibility integration must satisfy all of the following before it can be enabled:
+ADR-0020 is a proposed design, not an enabled feature or permission request. A process-owned, in-memory session gate has been added as preparatory code, but it is not connected to an AccessibilityService or any production workflow; it does not inspect app content and adds no manifest service or permission. Any future Accessibility integration must satisfy all of the following before it can be enabled:
 
 - The service is disabled by default and is never enabled or granted by JARVIS without the user's explicit action in Android Settings.
 - A trusted, code-owned workflow must create a short-lived session bound to one task ID, step ID, attempt ID, exact target package, installed app version, allowed operation set and deadline. AI output cannot create or widen this session.

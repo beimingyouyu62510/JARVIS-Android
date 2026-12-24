@@ -24,6 +24,10 @@ The user should not have to configure automation graphs, understand Root command
 
 TaskRuntime is process-owned and initialized by JarvisApplication. TaskLifecycleCoordinator persists task creation and lifecycle transitions through TaskSnapshotRepository before publishing state; AtomicFileTaskSnapshotStore provides app-private atomic replacement. Startup recovery conservatively cancels undispatched proposals and marks uncertain dispatched work NEEDS_ATTENTION without replay. A separate bounded AtomicFile review store records user review state without mutating authoritative execution snapshots. Activity recreation retains the process-owned runtime; actual OS process-death/relaunch and target-device behavior remain validation gates. See [TASK_RECOVERY.md](TASK_RECOVERY.md) and ADR-0013/0014.
 
+## Prepared Accessibility session boundary
+
+`AccessibilitySessionRegistry` is a process-owned, ephemeral gate only. It binds an opaque session handle to one task/step/attempt identity, exact target package and installed app version, workflow ID, allowed operation IDs, monotonic expiry and bounded action count. It issues one outstanding action ticket at a time; the original ticket object can be claimed only once. Process death clears all sessions. The registry is not yet connected to an Android AccessibilityService, no production workflow is registered, and no screen content is inspected. See proposed ADR-0020.
+
 ## Execution policy
 
 - Unsupported capability: block and explain.

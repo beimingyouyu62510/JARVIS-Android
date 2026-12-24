@@ -1,3 +1,12 @@
+## Latest code checkpoint — 2026-12-24
+
+- Latest code SHA: `5add9c82484a585353dd26a570deec2840f18f8c` (mainline session-gate implementation and regression-test correction).
+- Previous code SHA `1cee24dbd2382b8fc301ce400c425eee6e107726` failed Android CI #324 (`51617571650`) in the combined Gradle validation step. Static review identified a mismatched expiry-test expectation; the implementation returns `EXPIRED` when a pending ticket expires, and the test now asserts that result. The fix is in `5add9c8`; do not treat it as verified until its exact-SHA CI finishes.
+- Android CI #325 (`51617939869`) is running for exact code SHA `5add9c82484a585353dd26a570deec2840f18f8c`. Shell and KernelSU ZIP checks have passed; Android Lint/JVM tests/instrumentation-source compilation/Debug build are in progress.
+- `AccessibilitySessionRegistry` is process-owned and ephemeral. It binds a session to task/step/attempt, package, app version, workflow, allowed operation IDs, expiry and a bounded one-shot action budget. It is not connected to an AccessibilityService, does not inspect UI, and adds no manifest service or permission.
+- ADR-0020 remains Proposed. No generic UI automation is implemented. A concrete app-specific reversible workflow and independently verifiable postcondition must be selected before any user-facing Accessibility action is built.
+- API 35 full Instrumentation for the foreground observer and consent-revocation fix remains pending manual execution. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains pending.
+
 ## Latest verified checkpoint — 2026-12-24
 
 - Live `main` HEAD at this checkpoint: `188dfc2562d32dbdc8394ccdd1524cae815a767c`.
