@@ -19,10 +19,6 @@ on:
       - '.github/workflows/android-instrumentation.yml'
   workflow_dispatch:
 
-concurrency:
-  group: android-ci-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: write
 
@@ -32,6 +28,8 @@ jobs:
   # Gradle/build work already validated for the unchanged product code.
   changes:
     runs-on: ubuntu-latest
+    env:
+      PR_ACTION: ${{ github.event.action || '' }}
     outputs:
       relevant: ${{ steps.filter.outputs.relevant }}
     steps:
@@ -45,13 +43,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" || "$PR_ACTION" != "synchronize" ]]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed_files="$(git diff --no-renames --name-only HEAD^ HEAD)"
           printf '%s\n' "$changed_files"
-          if printf '%s\n' "$changed_files" | grep -Eq '^(app/|ksu-module/|gradle/|gradle[.]properties$|gradlew$|gradlew[.]bat$|build[.]gradle([.]kts)?$|settings[.]gradle([.]kts)?$|scripts/|[.]github/workflows/android-(ci|instrumentation)[.]yml$)'; then
+          if printf '%s\n' "$changed_files" | grep -Eq '^(app/|ksu-module/|gradle/|gradle[.]properties$|gradlew$|gradlew[.]bat$|build[.]gradle([.]kts)?$|settings[.]gradle([.]kts)?$|scripts/))'; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -61,6 +59,9 @@ jobs:
   validate:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
+    concurrency:
+      group: android-ci-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

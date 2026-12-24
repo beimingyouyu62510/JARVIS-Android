@@ -16,10 +16,6 @@ on:
       - '.github/workflows/android-instrumentation.yml'
   workflow_dispatch:
 
-concurrency:
-  group: android-instrumentation-${{ github.ref }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -28,6 +24,8 @@ jobs:
   # whose earlier product changes have already received exact-SHA coverage.
   changes:
     runs-on: ubuntu-latest
+    env:
+      PR_ACTION: ${{ github.event.action || '' }}
     outputs:
       relevant: ${{ steps.filter.outputs.relevant }}
     steps:
@@ -41,13 +39,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" || "$PR_ACTION" != "synchronize" ]]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed_files="$(git diff --no-renames --name-only HEAD^ HEAD)"
           printf '%s\n' "$changed_files"
-          if printf '%s\n' "$changed_files" | grep -Eq '^(app/|build[.]gradle([.]kts)?$|settings[.]gradle([.]kts)?$|gradle/|gradle[.]properties$|gradlew([.]bat)?$|[.]github/workflows/android-instrumentation[.]yml$)'; then
+          if printf '%s\n' "$changed_files" | grep -Eq '^(app/|build[.]gradle([.]kts)?$|settings[.]gradle([.]kts)?$|gradle/|gradle[.]properties$|gradlew([.]bat)?$)'; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -57,6 +55,9 @@ jobs:
   instrumentation:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
+    concurrency:
+      group: android-instrumentation-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 35
     # The test suite needs Android framework APIs, not Google Play services.
