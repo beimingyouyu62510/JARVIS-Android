@@ -1,9 +1,9 @@
 <div align="center">
 
-# JARVIS Android
+# JARVIS
 
-**面向 Android 的设备端个人智能体项目**  
-**An open, device-resident personal agent for Android**
+**面向 Android 的设备端个人智能体 · JARVIS for Android**  
+**An open, device-resident personal agent · JARVIS for Android**
 
 [中文](#中文) · [English](#english) · [产品愿景](PROJECT_VISION.md) · [架构设计](ARCHITECTURE.md) · [安全模型](SECURITY.md) · [产品路线图](PRODUCT_GAPS.md) · [完整项目审计](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md)
 

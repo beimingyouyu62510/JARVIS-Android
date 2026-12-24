@@ -879,3 +879,11 @@ This section supersedes earlier pending-instrumentation statements in this file.
 3. Fix and test Root logcat capture sizing so bounded capture can produce a useful local snapshot without routine truncation.
 4. Design one genuinely useful end-to-end task. Do not add AccessibilityService until a concrete installed app, reversible operation and independent postcondition are selected.
 5. Run manual API 35 instrumentation for the current code-bearing SHA, then perform OnePlus 9 Pro device checks when the user can install and grant Root/Usage Access.
+
+
+## Canonical product naming — 2026-12-25
+
+- User confirmed the single canonical product name is **JARVIS**.
+- The installed Android app label must be exactly `JARVIS`; use `for Android` only as a platform descriptor in documentation.
+- Keep repository name `JARVIS-Android`, namespace and application ID `dev.jarvis.android` unchanged to preserve Android package identity and upgrade/data continuity.
+- Naming standard: `docs/strategy/BRAND_IDENTITY.md`. Verify launcher, system App Info, in-app header, notification/share copy and README after the naming change.

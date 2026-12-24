@@ -680,3 +680,11 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Not implemented: multi-step plans, persistent memory engine, voice/wake word, AccessibilityService, production UI workflow catalog, general cross-app actions or semantic in-app verification.
 - API 35 run #33 passed 26/26 on older SHA `ec74b7df90438c347d8b88098beae03d6995f76d`. Current SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486` has fast CI #336 success; exact-SHA API 35 and OnePlus validation remain open.
 - See [Comprehensive Project Audit](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md).
+
+
+## Product identity — 2026-12-25
+
+- Canonical display/brand name: **JARVIS**. Android launcher and system App Info label are exactly `JARVIS`; `for Android` is a platform descriptor only.
+- Repository name `JARVIS-Android`, namespace and application ID `dev.jarvis.android` remain stable technical identifiers. Display-name changes must not change package identity.
+- Brand/naming acceptance criteria: `docs/strategy/BRAND_IDENTITY.md`.
+- Stable CI Debug signing and separate protected Release signing remain an open release-infrastructure task; do not present ephemeral-runner Debug APKs as reliably upgradeable until a persistent signing key is configured.

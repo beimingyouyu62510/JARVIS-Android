@@ -63,7 +63,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 "exception" to (runtime.snapshotStorageFailure ?: "unknown")
             ))
         }
-        AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to (packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown")))
+        AppLogger.info("app_started", "JARVIS opened", mapOf("version" to (packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown")))
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             AppLogger.error("uncaught_exception", "Uncaught app exception", mapOf(
@@ -1253,7 +1253,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         val text = AppLogger.exportText()
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "JARVIS Android diagnostic logs")
+            putExtra(Intent.EXTRA_SUBJECT, "JARVIS diagnostic logs")
             putExtra(Intent.EXTRA_TEXT, text)
         }
         AppLogger.info("logs_exported", "User initiated manual log export")
