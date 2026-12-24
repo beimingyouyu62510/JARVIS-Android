@@ -20,7 +20,7 @@ class AppForegroundObserverInstrumentedTest {
                     context = activity,
                     nowMillis = { 2_000L },
                     sleep = {},
-                    queryEvents = { _, _ -> queryCount++; null },
+                    queryEvents = { _, _, _ -> queryCount++; null },
                     accessGranted = { false }
                 )
                 val result = observer.awaitForeground("com.example.target", 1_000L)
@@ -47,7 +47,7 @@ class AppForegroundObserverInstrumentedTest {
                     context = activity,
                     nowMillis = { now },
                     sleep = { now += it },
-                    queryEvents = { _, _ -> queries++; null },
+                    queryEvents = { _, _, _ -> queries++; null },
                     accessGranted = { true }
                 )
                 val result = observer.awaitForeground(

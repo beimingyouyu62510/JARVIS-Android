@@ -28,9 +28,21 @@ internal class AppForegroundObserver(
     context: Context,
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val sleep: (Long) -> Unit = SystemClock::sleep,
-    private val queryEvents: (Long, Long) -> UsageEvents? = { begin, end ->
-        (context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager)
-            ?.queryEvents(begin, end)
+    private val queryEvents: (String, Long, Long) -> UsageEvents? = { expectedPackage, begin, end ->
+        val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
+        if (manager == null) {
+            null
+        } else if (Build.VERSION.SDK_INT >= 35) {
+            val query = android.app.usage.UsageEventsQuery.Builder(begin, end)
+                .setPackageNames(expectedPackage)
+                .setEventTypes(UsageEvents.Event.ACTIVITY_RESUMED)
+                .build()
+            manager.queryEvents(query)
+        } else {
+            // API 26–34 have no package-filtered UsageEvents query. Keep the time
+            // window short and retain only the exact target package's foreground event.
+            manager.queryEvents(begin, end)
+        }
     },
     private val accessGranted: () -> Boolean = { hasUsageAccess(context) }
 ) {
@@ -52,7 +64,7 @@ internal class AppForegroundObserver(
             }
             val end = nowMillis().coerceAtLeast(dispatchStartedAtMillis + 1L)
             val usageEvents = try {
-                queryEvents(dispatchStartedAtMillis, end)
+                queryEvents(expectedPackage, dispatchStartedAtMillis, end)
             } catch (_: SecurityException) {
                 return AppForegroundObservation.Unavailable(AppForegroundObservation.Reason.ACCESS_NOT_GRANTED)
             } catch (_: RuntimeException) {

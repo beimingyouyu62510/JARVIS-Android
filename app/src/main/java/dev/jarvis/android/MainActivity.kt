@@ -950,8 +950,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         ) { showAppForegroundVerificationDialog() }
         content.addView(label(
             SettingsStore.text(
-                "仅在你明确开启后，检查本次启动的目标应用是否进入前台。不读取或保存其他应用的使用历史；不会验证应用内部操作是否完成。",
-                "Only after you explicitly enable it, JARVIS checks whether the app launched by this request entered the foreground. It does not read or store other apps' usage history and cannot verify completion of actions inside the app."
+                "仅在你明确开启后，筛选本次启动目标应用的前台事件。不建立使用统计、不保存事件历史；不会验证应用内部操作是否完成。",
+                "Only after you explicitly enable it, JARVIS filters foreground events for the app launched by this request. It does not build usage analytics, store event history or verify completion of actions inside the app."
             ),10f,muted
         ))
         settingsSection(SettingsStore.text("长期记忆","LONG-TERM MEMORY"))
@@ -1016,8 +1016,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         AlertDialog.Builder(this)
             .setTitle(SettingsStore.text("启用应用前台验证？", "Enable app foreground verification?"))
             .setMessage(SettingsStore.text(
-                "Android 会授予 JARVIS 读取应用使用事件的特殊访问权限。JARVIS 只会在你明确发起打开应用的任务后，短暂检查指定应用是否在本次请求后进入前台；不会建立使用统计、保存事件历史或上传数据。它不能确认应用内部操作是否完成。你可以随时关闭此功能或撤销系统权限。",
-                "Android grants JARVIS special access to app-usage events. Only after you explicitly launch an app, JARVIS briefly checks whether that exact app entered the foreground after this request. It does not build usage analytics, save event history or upload data. It cannot confirm actions inside the app. You can disable this feature or revoke system access at any time."
+                "Android 会授予 JARVIS 读取应用使用事件的特殊访问权限。JARVIS 只会在你明确发起打开应用的任务后，短暂筛选指定应用在本次请求后进入前台的事件；不会建立使用统计、保存事件历史或上传数据。它不能确认应用内部操作是否完成。你可以随时关闭此功能或撤销系统权限。",
+                "Android grants JARVIS special access to app-usage events. Only after you explicitly launch an app, JARVIS briefly filters for a foreground event from that exact app after this request. It does not build usage analytics, save event history or upload data. It cannot confirm actions inside the app. You can disable this feature or revoke system access at any time."
             ))
             .setNegativeButton(SettingsStore.text("暂不启用","Not now"), null)
             .setPositiveButton(SettingsStore.text("前往系统设置","Open system settings")) { _, _ ->
