@@ -5,16 +5,16 @@
 ## Live continuation state — 2026-12-25
 
 - **Repository:** `beimingyouyu62510/JARVIS-Android`, branch `main`.
-- **Main HEAD at handoff:** `f7997e4df1344f4ab4030b8ba233b379c1d2430c` (Round 6 documentation commit).
+- **Main HEAD at handoff:** `c11a7eb4e1a092922fdc23c8e99c3979d4c7e436` (Round 7 handoff cleanup commit).
 - **Latest code-bearing commit:** `1162485ce12ea5c2da5de559bfec2c80aa31a10e` (async AI transcript-placeholder cleanup plus three JVM regression tests).
 - **Validation:** the three new JVM tests have not yet been executed; no exact-SHA consolidated CI is recorded for `1162485`. Do not call this candidate build-verified. OnePlus 9 Pro runtime checks for IME, typography, scrolling and Root/KernelSU behavior remain separate and pending.
-- **Current phase:** engineering-efficiency foundation, **Round 6/10 complete; next is Round 7/10**. Count only substantive work, not short “continue” messages. Do not start product implementation or trigger a build merely to advance this phase.
+- **Current phase:** engineering-efficiency foundation, **Round 7/10 complete; next is Round 8/10**. Count only substantive work, not short “continue” messages. Do not start product implementation or trigger a build merely to advance this phase.
 - **Product batch:** transcript-placeholder fix is committed but validation-pending. Preserve the existing consolidated-CI policy; run focused checks and exact-SHA CI when the coherent product batch is ready, or earlier if a real risk/blocker requires it.
 - **Safety:** no expansion of Root, Accessibility, permissions, data collection, background sensing, release/signing or autonomous action authority without the required explicit approval.
 
 ## Next safe action
 
-1. Continue Round 7 by checking whether handoff and context continuity have a single source of truth; make only a minimal, reversible documentation change if a real ambiguity exists.
+1. Begin Round 8 by inspecting existing reusable knowledge/playbooks and identifying any repeated rediscovery supported by actual work evidence. Reuse or prune before adding anything.
 2. Keep `DEVELOPMENT_STATE.md` as the sole current implementation/validation authority, the batch log as append-only process evidence, and the efficiency strategy/protocol as durable rules.
 3. At Round 10, review actual benefits and overhead, prune duplication, then resume the product roadmap. Do not infer physical-device validation from CI or source review.
 
