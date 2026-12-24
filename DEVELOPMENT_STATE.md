@@ -259,3 +259,12 @@
 - Localization uses resolved system locale. The dialog states that the prior action is unconfirmed and does not retry or execute anything.
 - Exact-SHA fast CI #51563314420 is queued for this code SHA. Earlier superseded runs #51560400042 and #51563233864 were cancelled by concurrency; they are not code-failure evidence. Do not call this SHA verified until the latest run finishes.
 - No emulator or OnePlus 9 Pro physical-device validation has been run for this batch.
+
+## Recovered-task review state — architecture checkpoint (2026-12-24)
+
+- Accepted ADR-0014: acknowledgement is separate from execution outcome. The durable task snapshot remains immutable after recovery; user-reported completion is never system verification.
+- Planned review states: NOT_REVIEWED, REVIEWED_UNRESOLVED, USER_REPORTED_COMPLETED, USER_REPORTED_NOT_COMPLETED. Review state must not trigger retries or alter old task identity/authorization.
+- Store review metadata separately with schema versioning, bounded retention, atomic replacement and fail-closed corruption handling. Keep reviewed items accessible in history.
+- Existing read-only Home projection/detail is implemented at code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579`. Separate review storage, user acknowledgement UI and fresh-task revalidation remain unimplemented.
+- Exact-SHA Android CI #51563314420 is still `in_progress` at Gradle as last observed (updated_at 10:14:09Z UTC); no artifacts. This is not a green or red result. No API 35 emulator or physical OnePlus validation for this batch.
+- Next implementation gate: review-store model + JVM tests, then UI. Fresh revalidation must create a new task and repeat current validation and authorization; no old task replay.
