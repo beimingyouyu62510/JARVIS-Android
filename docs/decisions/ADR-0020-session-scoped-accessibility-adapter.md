@@ -58,3 +58,13 @@ A generic model-directed clicker is not acceptable. App content can contain prom
 - JVM tests cover the empty production catalog, duplicate workflow IDs and exact package/version resolution, alongside session/ticket lifetime and replay controls.
 - Exact-SHA fast CI #326 / run `51621918171` passed for commit `e90bfaf44f441b2b17df74d70de6f7af2629f064`.
 - This does not change the ADR status: **Proposed**. There is still no AccessibilityService, manifest permission, user permission flow, UI inspection or concrete app workflow. Manual API 35 instrumentation and physical-device validation remain outstanding.
+
+
+## Session budget ownership — workflow-defined limits (2026-12-25)
+
+- Session lifetime and action count are now part of each immutable code-owned workflow definition, not parameters accepted by `openSession`.
+- Defaults are 15 seconds and one action; the catalog rejects TTL values outside 1–60 seconds and action budgets outside 1–3 at construction time.
+- The resolved workflow binding carries these limits into the session handle. Callers and future AI planners cannot request a longer session or larger action budget.
+- JVM tests cover invalid TTL/action-budget definitions, catalog-owned expiry, default one-action exhaustion, and a deliberately two-action test workflow. Production catalog remains empty.
+- No AccessibilityService, manifest service, permission prompt, UI inspection or real workflow is added. ADR-0020 remains Proposed.
+- Exact-SHA fast CI for this batch is pending; API 35 instrumentation and OnePlus physical-device validation remain separate gates.

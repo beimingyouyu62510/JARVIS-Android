@@ -17,9 +17,9 @@ class AccessibilitySessionRegistryTest {
     private val workflowRegistry = AccessibilityWorkflowRegistry.forTesting(listOf(definition))
     private val registry = AccessibilitySessionRegistry(workflowRegistry) { now }
 
-    private fun open(maxActions: Int = 1, ttl: Long = 5_000L): AccessibilitySessionHandle =
+    private fun open(): AccessibilitySessionHandle =
         (registry.openSession(
-            identity, definition.workflowId, definition.targetPackage, definition.appVersionCode, ttl, maxActions
+            identity, definition.workflowId, definition.targetPackage, definition.appVersionCode
         ) as AccessibilitySessionOpenResult.Opened).session
 
     private fun ticket(
@@ -68,7 +68,11 @@ class AccessibilitySessionRegistryTest {
             definition.copy(targetPackage = "*"),
             definition.copy(appVersionCode = 0L),
             definition.copy(allowedOperationIds = emptySet()),
-            definition.copy(allowedOperationIds = setOf("arbitrary click"))
+            definition.copy(allowedOperationIds = setOf("arbitrary click")),
+            definition.copy(sessionTtlMillis = 0L),
+            definition.copy(sessionTtlMillis = AccessibilityWorkflowRegistry.MAX_SESSION_TTL_MILLIS + 1L),
+            definition.copy(maxActions = 0),
+            definition.copy(maxActions = AccessibilityWorkflowRegistry.MAX_ACTIONS + 1)
         )
         invalidDefinitions.forEach { invalid ->
             org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
@@ -96,7 +100,7 @@ class AccessibilitySessionRegistryTest {
     }
 
     @Test fun ticketIsSingleUseAndActionBudgetIsEnforced() {
-        val handle = open(maxActions = 1)
+        val handle = open()
         val issued = ticket(handle) as AccessibilityTicketResult.Issued
         assertEquals(AccessibilityActionClaim.Authorized, registry.claimActionTicket(issued.ticket))
         assertEquals(AccessibilityActionClaim.Reason.INVALID_OR_REPLAYED_TICKET,
@@ -106,19 +110,28 @@ class AccessibilitySessionRegistryTest {
     }
 
     @Test fun onlyOneOutstandingTicketCanExist() {
-        val handle = open(maxActions = 2)
+        val handle = open()
         assertTrue(ticket(handle) is AccessibilityTicketResult.Issued)
         assertEquals(AccessibilityTicketResult.Reason.TICKET_ALREADY_PENDING,
             (ticket(handle) as AccessibilityTicketResult.Rejected).reason)
     }
 
     @Test fun expiryRevokesSessionAndPendingTicket() {
-        val handle = open(ttl = 100L)
-        val issued = ticket(handle) as AccessibilityTicketResult.Issued
+        val shortDefinition = definition.copy(sessionTtlMillis = 100L)
+        val shortRegistry = AccessibilitySessionRegistry(
+            AccessibilityWorkflowRegistry.forTesting(listOf(shortDefinition))
+        ) { now }
+        val handle = (shortRegistry.openSession(
+            identity, shortDefinition.workflowId, shortDefinition.targetPackage, shortDefinition.appVersionCode
+        ) as AccessibilitySessionOpenResult.Opened).session
+        val issued = shortRegistry.issueActionTicket(
+            handle, identity, shortDefinition.targetPackage, shortDefinition.appVersionCode,
+            shortDefinition.workflowId, "focus_search"
+        ) as AccessibilityTicketResult.Issued
         now += 100L
         assertEquals(AccessibilityActionClaim.Reason.EXPIRED,
-            (registry.claimActionTicket(issued.ticket) as AccessibilityActionClaim.Rejected).reason)
-        assertFalse(registry.hasActiveSession())
+            (shortRegistry.claimActionTicket(issued.ticket) as AccessibilityActionClaim.Rejected).reason)
+        assertFalse(shortRegistry.hasActiveSession())
     }
 
     @Test fun explicitRevocationInvalidatesOutstandingTicket() {
@@ -141,7 +154,9 @@ class AccessibilitySessionRegistryTest {
     }
 
     @Test fun forgedTicketCannotSubstituteAnotherAllowedOperation() {
-        val expandedDefinition = definition.copy(allowedOperationIds = setOf("focus_search", "submit_search"))
+        val expandedDefinition = definition.copy(
+            allowedOperationIds = setOf("focus_search", "submit_search"), maxActions = 2
+        )
         val expandedRegistry = AccessibilitySessionRegistry(
             AccessibilityWorkflowRegistry.forTesting(listOf(expandedDefinition))
         ) { now }

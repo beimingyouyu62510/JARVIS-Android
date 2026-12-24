@@ -10,7 +10,9 @@ internal data class AccessibilityWorkflowBinding(
     val workflowId: String,
     val targetPackage: String,
     val appVersionCode: Long,
-    val allowedOperationIds: Set<String>
+    val allowedOperationIds: Set<String>,
+    val sessionTtlMillis: Long,
+    val maxActions: Int
 )
 
 /** Opaque, process-local authority for one bounded UI workflow session. */
@@ -87,8 +89,6 @@ internal class AccessibilitySessionRegistry(
         workflowId: String,
         targetPackage: String,
         appVersionCode: Long,
-        ttlMillis: Long = DEFAULT_TTL_MILLIS,
-        maxActions: Int = 1
     ): AccessibilitySessionOpenResult {
         expireIfNeeded()
         val binding = workflowRegistry.resolve(workflowId, targetPackage, appVersionCode)
@@ -105,14 +105,15 @@ internal class AccessibilitySessionRegistry(
             !isIdentifier(binding.workflowId) || !isPackageName(binding.targetPackage) ||
             binding.appVersionCode <= 0L || binding.allowedOperationIds.isEmpty() ||
             binding.allowedOperationIds.any { !isIdentifier(it) } ||
-            ttlMillis !in 1L..MAX_TTL_MILLIS || maxActions !in 1..MAX_ACTIONS
+            binding.sessionTtlMillis !in 1L..MAX_TTL_MILLIS ||
+            binding.maxActions !in 1..MAX_ACTIONS
         ) {
             return AccessibilitySessionOpenResult.Rejected(
                 AccessibilitySessionOpenResult.Reason.INVALID_BINDING
             )
         }
         val now = nowElapsedMillis()
-        val expiry = if (now > Long.MAX_VALUE - ttlMillis) Long.MAX_VALUE else now + ttlMillis
+        val expiry = if (now > Long.MAX_VALUE - binding.sessionTtlMillis) Long.MAX_VALUE else now + binding.sessionTtlMillis
         val handle = AccessibilitySessionHandle(
             sessionId = UUID.randomUUID().toString(),
             identity = identity,
@@ -120,7 +121,7 @@ internal class AccessibilitySessionRegistry(
             targetPackage = binding.targetPackage,
             appVersionCode = binding.appVersionCode,
             expiresAtElapsedMillis = expiry,
-            maxActions = maxActions,
+            maxActions = binding.maxActions,
             nonce = UUID.randomUUID().toString()
         )
         active = ActiveSession(handle, binding.allowedOperationIds.toSet())
@@ -256,8 +257,7 @@ internal class AccessibilitySessionRegistry(
                 part.all { it.isLetterOrDigit() || it == '_' } }
 
     companion object {
-        const val DEFAULT_TTL_MILLIS = 15_000L
-        const val MAX_TTL_MILLIS = 60_000L
-        const val MAX_ACTIONS = 3
+        const val MAX_TTL_MILLIS = AccessibilityWorkflowRegistry.MAX_SESSION_TTL_MILLIS
+        const val MAX_ACTIONS = AccessibilityWorkflowRegistry.MAX_ACTIONS
     }
 }

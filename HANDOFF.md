@@ -792,3 +792,13 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - This remains preparatory authorization infrastructure: no AccessibilityService, manifest service declaration, permission prompt, screen/node inspection, real workflow or cross-app action exists.
 - ADR-0020 remains Proposed. Do not choose a target app or invent an installed-app workflow. The next safe engineering step is to review the registry/session boundary and build fake-backed workflow resolution/verification contracts without adding a platform service. Selecting the first real app-specific workflow remains a user/device-dependent decision.
 - Manual API 35 instrumentation for the latest Accessibility/session changes is still pending; fast CI compilation is not emulator runtime evidence. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains pending.
+
+
+## Session budget ownership — workflow-defined limits (2026-12-25)
+
+- Session lifetime and action count are now part of each immutable code-owned workflow definition, not parameters accepted by `openSession`.
+- Defaults are 15 seconds and one action; the catalog rejects TTL values outside 1–60 seconds and action budgets outside 1–3 at construction time.
+- The resolved workflow binding carries these limits into the session handle. Callers and future AI planners cannot request a longer session or larger action budget.
+- JVM tests cover invalid TTL/action-budget definitions, catalog-owned expiry, default one-action exhaustion, and a deliberately two-action test workflow. Production catalog remains empty.
+- No AccessibilityService, manifest service, permission prompt, UI inspection or real workflow is added. ADR-0020 remains Proposed.
+- Exact-SHA fast CI for this batch is pending; API 35 instrumentation and OnePlus physical-device validation remain separate gates.

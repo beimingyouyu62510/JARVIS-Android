@@ -436,3 +436,13 @@ The first AI experience supports only a single proposed action: open Android Set
 - Still absent: AccessibilityService, manifest service, user permission flow, UI-node inspection, real workflow, app-specific postcondition verifier and cross-app execution.
 - ADR-0020 remains Proposed. Next engineering slice is fake-backed workflow resolution and verifier contracts. Choosing the first real workflow requires a confirmed installed app and a reversible operation with a reliable independent postcondition; do not assume either.
 - Manual API 35 instrumentation for this exact code and OnePlus 9 Pro physical validation remain pending. CI source compilation is not runtime proof.
+
+
+## Session budget ownership — workflow-defined limits (2026-12-25)
+
+- Session lifetime and action count are now part of each immutable code-owned workflow definition, not parameters accepted by `openSession`.
+- Defaults are 15 seconds and one action; the catalog rejects TTL values outside 1–60 seconds and action budgets outside 1–3 at construction time.
+- The resolved workflow binding carries these limits into the session handle. Callers and future AI planners cannot request a longer session or larger action budget.
+- JVM tests cover invalid TTL/action-budget definitions, catalog-owned expiry, default one-action exhaustion, and a deliberately two-action test workflow. Production catalog remains empty.
+- No AccessibilityService, manifest service, permission prompt, UI inspection or real workflow is added. ADR-0020 remains Proposed.
+- Exact-SHA fast CI for this batch is pending; API 35 instrumentation and OnePlus physical-device validation remain separate gates.

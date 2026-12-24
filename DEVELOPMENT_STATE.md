@@ -627,3 +627,13 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - This code is a preparatory gate only. No AccessibilityService, manifest service, permission request, UI tree access, gesture, real app workflow or automation claim is present.
 - ADR-0020 remains Proposed. Manual API 35 instrumentation for this exact batch and physical OnePlus validation are not yet complete.
 - Next: continue fake-backed workflow contract and independent postcondition-verification design; do not add an AccessibilityService or select a concrete target app without a device-grounded reversible workflow.
+
+
+## Session budget ownership — workflow-defined limits (2026-12-25)
+
+- Session lifetime and action count are now part of each immutable code-owned workflow definition, not parameters accepted by `openSession`.
+- Defaults are 15 seconds and one action; the catalog rejects TTL values outside 1–60 seconds and action budgets outside 1–3 at construction time.
+- The resolved workflow binding carries these limits into the session handle. Callers and future AI planners cannot request a longer session or larger action budget.
+- JVM tests cover invalid TTL/action-budget definitions, catalog-owned expiry, default one-action exhaustion, and a deliberately two-action test workflow. Production catalog remains empty.
+- No AccessibilityService, manifest service, permission prompt, UI inspection or real workflow is added. ADR-0020 remains Proposed.
+- Exact-SHA fast CI for this batch is pending; API 35 instrumentation and OnePlus physical-device validation remain separate gates.
