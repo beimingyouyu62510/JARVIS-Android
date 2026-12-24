@@ -32,7 +32,7 @@ This file is the compact handoff record for future development sessions. Always 
 - Route-bound unified verification: complete successful Root results can verify read-only diagnostics; Android Intent acceptance remains unverified.
 - Pure Kotlin process-death recovery policy and strict bounded snapshot codec.
 - Android-private AtomicFile storage adapter with whole-file replacement and sync.
-- Transactional TaskSnapshotRepository with fake-store unit tests. It is **not yet connected** to TaskLifecycleCoordinator or process startup.
+- Transactional TaskSnapshotRepository with fake-store unit tests. It is **not yet connected** to TaskLifecycleCoordinator or process startup. The repository/codec enforce PROPOSED-only creation, state/outcome consistency, legal transitions, write-once dispatch evidence and strict UTF-8.
 
 ## Current audit status
 
@@ -57,13 +57,17 @@ This file is the compact handoff record for future development sessions. Always 
 ## Next priorities
 
 1. Fix planner negation/quotation/conditional false positives and add Chinese/English regression tests.
-2. Make RootCommandExecutor invocation-scoped or strictly single-owner; guarantee bounded stream/reader/process cleanup and test overlap/cancel/timeout/interruption.
+2. Make RootCommandExecutor invocation-scoped or strictly single-owner; guarantee bounded stream/reader/process cleanup and test overlap/cancel/timeout/interruption. [Implemented in `15e4569`; exact-SHA CI #223 passed.]
 3. Resolve ExecutionPolicy's live trusted-confidence path; untrusted planner/model output cannot self-assert confidence.
-4. Strengthen snapshot state/outcome/dispatch invariants and verifier evidence identity (task/step/capability/attempt).
-5. Move task/worker ownership to a process-level owner; integrate persist-before-side-effect and safe process recovery.
+4. Bind verifier evidence to task/step/capability/attempt identity.
+5. Move task/worker ownership to a process-level owner; integrate persist-before-side-effect and safe process recovery. Snapshot contract hardening is implemented but remains disconnected from live task execution.
 6. Add tests for Android adapter, Root process runner, logger, settings and real AtomicFile; then add instrumentation and target OnePlus 9 Pro / Android 17 validation.
 7. Continue P2 hardening: bounded streaming log capture, strict UTF-8, WindowInsets, stale module marker, signer continuity and supply-chain checks.
 8. Keep README, PROJECT_VISION, ARCHITECTURE, SECURITY, PRODUCT_GAPS, PROJECT_AUDIT and this state file aligned with actual implementation.
+
+## Snapshot contract hardening (2026-12-24)
+
+Repository and codec reject arbitrary initial RUNNING/SUCCEEDED records, inconsistent state/outcome pairs, illegal lifecycle transitions, revision skips, dispatch evidence rewrites and malformed UTF-8. New tasks start as PROPOSED/NONE; dispatch-boundary evidence is write-once and RUNNING/VERIFYING/SUCCEEDED require it. Cancellation now records the CANCELLED outcome consistently. This is a tested contract foundation, not yet live persistence integration. See TASK_RECOVERY.md.
 
 ## Product direction recorded (2026-12-24)
 
@@ -77,3 +81,10 @@ The user approved incorporating the complete product vision and continuing imple
 - Run tests/CI after each coherent batch and track the exact commit SHA.
 - A green CI build is not target-device validation.
 - Report only milestones, CI outcomes, material risks and actions required from the user.
+
+
+## Latest verified development commits
+
+- `958a891d447cb96b4e972764cede0b215a613dce`: planner false-positive guard; CI #222 success.
+- `15e45699c34fc7bd0915cdfb9fbdfe048a2eed79`: Root invocation isolation and bounded output; CI #223 success.
+- Snapshot invariant batch: implementation submitted from the above HEAD; exact-SHA CI result to be recorded after verification.

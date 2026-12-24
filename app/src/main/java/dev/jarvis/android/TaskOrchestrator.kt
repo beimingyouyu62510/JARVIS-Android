@@ -38,8 +38,15 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
     @Synchronized fun get(taskId: String): ManagedTask? = tasks[taskId]
 
     @Synchronized
-    fun beginValidation(taskId: String): ManagedTask =
-        updateState(taskId, TaskState.VALIDATING)
+    fun beginValidation(taskId: String): ManagedTask {
+        val current = requireTask(taskId)
+        val updated = updateState(taskId, TaskState.VALIDATING)
+        return if (current.state == TaskState.NEEDS_ATTENTION) {
+            updated.copy(outcome = TaskExecutionOutcome.NONE).also { tasks[taskId] = it }
+        } else {
+            updated
+        }
+    }
 
     /** Applies a fresh policy decision; only EXECUTE can enter RUNNING. */
     @Synchronized
@@ -56,7 +63,12 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
             ExecutionDecision.BLOCK_DESTRUCTIVE -> TaskState.BLOCKED
         }
         val updated = updateState(taskId, next, decision)
-        return updated
+        val outcome = if (next == TaskState.AWAITING_USER) {
+            TaskExecutionOutcome.AWAITING_USER
+        } else {
+            TaskExecutionOutcome.NONE
+        }
+        return updated.copy(outcome = outcome).also { tasks[taskId] = it }
     }
 
     /** Approval is not an execution ticket; it only triggers fresh validation. */
@@ -114,8 +126,12 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
     }
 
     @Synchronized
-    fun cancel(taskId: String): ManagedTask =
-        updateState(taskId, TaskState.CANCELLED)
+    fun cancel(taskId: String): ManagedTask {
+        val updated = updateState(taskId, TaskState.CANCELLED)
+        return updated.copy(outcome = TaskExecutionOutcome.CANCELLED).also {
+            tasks[taskId] = it
+        }
+    }
 
     private fun updateState(
         taskId: String,

@@ -387,6 +387,17 @@ No P0 issue was confirmed in this static audit. In particular, the reviewed impl
 | P2 | Pin GitHub Actions to immutable SHAs, add dependency scanning/SBOM/provenance, decide LICENSE | Maintainer/security policy | CI supply-chain checks and explicit license decision |
 | P2 | Split MainActivity by responsibility without introducing unnecessary abstractions | Stable behavior/tests | Smaller UI coordinator and unchanged tested behavior |
 
+#### Remediation progress update (2026-12-24)
+
+- [x] P1 planner false-positive guard: commit `958a891`, exact-SHA CI #222 success.
+- [x] P1 Root invocation isolation and bounded streaming: commit `15e4569`, exact-SHA CI #223 success.
+- [x] P1 snapshot repository/codec state-outcome invariants, legal transition enforcement, write-once dispatch boundary and strict UTF-8: implementation submitted in this batch; exact-SHA CI result pending.
+- [ ] P1 verifier evidence identity (task/step/capability/attempt).
+- [ ] P1 process-level task/worker owner and live persistence integration.
+- [ ] P1 trusted confidence policy integration or explicit deferral/removal.
+
+The snapshot contract now requires new tasks to begin as PROPOSED/NONE, validates state/outcome pairs, permits only legal state transitions, requires exactly one revision increment, and prevents dispatch-boundary evidence from being removed or rewritten. RUNNING, VERIFYING and SUCCEEDED require durable dispatch-boundary metadata. UTF-8 decoding rejects malformed sequences. The live repository is still not connected to task execution; this batch hardens the contract but does not claim durable runtime task history.
+
 #### Audit conclusion
 
 The project is **architecturally promising but not yet ready for autonomous multi-step actions or public stable release**. The strongest foundation is the code-owned capability allowlist, one-shot authorization, fixed read-only Root scripts and honest distinction between dispatch and verified completion. The largest risk is that persistence, task lifecycle and confidence policy exist partly as separate foundations rather than one enforced end-to-end runtime contract.

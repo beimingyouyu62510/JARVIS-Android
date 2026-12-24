@@ -69,6 +69,7 @@ object TaskRecoveryPolicy {
         snapshot: TaskRecoverySnapshot,
         recoveredAtMillis: Long
     ): TaskRecoveryResult {
+        TaskSnapshotInvariants.validateShape(snapshot)
         require(recoveredAtMillis >= snapshot.updatedAtMillis) {
             "Recovery time cannot precede the last task update"
         }
@@ -143,4 +144,84 @@ object TaskRecoveryPolicy {
         snapshots: List<TaskRecoverySnapshot>,
         recoveredAtMillis: Long
     ): List<TaskRecoveryResult> = snapshots.map { recover(it, recoveredAtMillis) }
+}
+
+
+/** Semantic state/outcome and write-ahead dispatch invariants for durable snapshots. */
+internal object TaskSnapshotInvariants {
+    fun validateShape(snapshot: TaskRecoverySnapshot) {
+        val allowedOutcomes = when (snapshot.state) {
+            TaskState.PROPOSED, TaskState.AWAITING_APPROVAL, TaskState.RUNNING, TaskState.BLOCKED ->
+                setOf(TaskExecutionOutcome.NONE)
+            TaskState.VALIDATING ->
+                setOf(TaskExecutionOutcome.NONE, TaskExecutionOutcome.AWAITING_USER)
+            TaskState.AWAITING_USER -> setOf(TaskExecutionOutcome.AWAITING_USER)
+            TaskState.VERIFYING -> setOf(TaskExecutionOutcome.DISPATCHED)
+            TaskState.SUCCEEDED -> setOf(TaskExecutionOutcome.VERIFIED)
+            TaskState.FAILED -> setOf(TaskExecutionOutcome.FAILED)
+            TaskState.CANCELLED -> setOf(TaskExecutionOutcome.CANCELLED)
+            TaskState.NEEDS_ATTENTION -> setOf(TaskExecutionOutcome.NEEDS_ATTENTION)
+        }
+        require(snapshot.outcome in allowedOutcomes) {
+            "Task outcome does not match its lifecycle state"
+        }
+        if (snapshot.dispatchStartedAtMillis != null) {
+            require(snapshot.state !in setOf(
+                TaskState.PROPOSED, TaskState.AWAITING_APPROVAL, TaskState.BLOCKED
+            )) { "Dispatch evidence is invalid for this lifecycle state" }
+        }
+        if (snapshot.state == TaskState.RUNNING ||
+            snapshot.state == TaskState.VERIFYING ||
+            snapshot.state == TaskState.SUCCEEDED) {
+            require(snapshot.dispatchStartedAtMillis != null) {
+                "Verification and success require persisted dispatch-boundary evidence"
+            }
+        }
+    }
+
+    fun validateInitial(snapshot: TaskRecoverySnapshot) {
+        require(snapshot.revision == 0L) { "A new task must start at revision zero" }
+        require(snapshot.state == TaskState.PROPOSED) {
+            "A new task must start in PROPOSED; lifecycle transitions must be persisted in order"
+        }
+        require(snapshot.outcome == TaskExecutionOutcome.NONE) {
+            "A new task must start without an execution outcome"
+        }
+        require(snapshot.dispatchStartedAtMillis == null) {
+            "A new task cannot contain dispatch evidence"
+        }
+        require(snapshot.updatedAtMillis == snapshot.createdAtMillis) {
+            "Initial update time must equal creation time"
+        }
+    }
+
+    fun validateUpdate(previous: TaskRecoverySnapshot, next: TaskRecoverySnapshot) {
+        require(next.taskId == previous.taskId) { "Task identity cannot change" }
+        require(next.capabilityId == previous.capabilityId) { "Task capability identity cannot change" }
+        require(next.createdAtMillis == previous.createdAtMillis) { "Task creation time cannot change" }
+        require(next.schemaVersion == previous.schemaVersion) { "Task schema version cannot change" }
+        require(next.revision == previous.revision + 1L) {
+            "Task revision must increase by exactly one"
+        }
+        require(next.updatedAtMillis >= previous.updatedAtMillis) {
+            "Task update time cannot move backwards"
+        }
+        require(previous.dispatchStartedAtMillis == null ||
+            next.dispatchStartedAtMillis == previous.dispatchStartedAtMillis) {
+            "Dispatch evidence cannot be cleared or rewritten"
+        }
+        val dispatchCommit = previous.state == TaskState.RUNNING &&
+            next.state == TaskState.RUNNING &&
+            previous.dispatchStartedAtMillis == null &&
+            next.dispatchStartedAtMillis != null &&
+            previous.outcome == next.outcome
+        require(dispatchCommit || TaskStateMachine.canTransition(previous.state, next.state)) {
+            "Illegal task snapshot lifecycle transition"
+        }
+        if (next.dispatchStartedAtMillis != null && previous.dispatchStartedAtMillis == null) {
+            require(next.state == TaskState.RUNNING) {
+                "Dispatch evidence must be committed while the task is RUNNING"
+            }
+        }
+    }
 }

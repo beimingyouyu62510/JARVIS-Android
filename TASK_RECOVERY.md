@@ -34,3 +34,20 @@ A task in NEEDS_ATTENTION may only continue through fresh validation and a new a
 TaskSnapshotRepository and AtomicFileTaskSnapshotStore are implemented and unit-tested at the repository contract level using a fake store. The Android AtomicFile adapter itself still requires instrumentation testing. The repository is not yet integrated with task lifecycle changes or process startup.
 
 The next integration must save RUNNING durably before any side effect, persist each lifecycle update, and initialize once per process so Activity recreation cannot reset task history. A storage error must prevent dispatch. No grant or challenge may survive process death.
+
+
+## Enforced state and outcome invariants (2026-12-24)
+
+Snapshots are not arbitrary status labels. Repository, recovery policy and codec enforce a state/outcome matrix:
+- PROPOSED, AWAITING_APPROVAL, RUNNING and BLOCKED carry NONE.
+- VALIDATING may carry NONE or AWAITING_USER when returning from a user handoff.
+- AWAITING_USER carries AWAITING_USER; VERIFYING carries DISPATCHED.
+- SUCCEEDED, FAILED, CANCELLED and NEEDS_ATTENTION carry their corresponding outcome.
+- New records must start at revision 0 as PROPOSED/NONE, with no dispatch evidence and createdAt equal to updatedAt.
+- Updates require a legal TaskStateMachine transition and exactly one revision increment.
+- Dispatch-boundary evidence is write-once. It is committed while entering or remaining RUNNING before adapter side effects; it cannot be cleared or rewritten later.
+- RUNNING, VERIFYING and SUCCEEDED require persisted dispatch-boundary evidence.
+- Same-state updates are rejected except the one-time RUNNING dispatch-boundary commit.
+- Snapshot UTF-8 decoding is strict; malformed byte sequences are rejected rather than silently replaced.
+
+The persisted RUNNING/dispatch boundary is a write-ahead record, not proof that Android accepted or completed the operation. Recovery still never replays work. Live integration and Android AtomicFile/process-death tests remain outstanding.

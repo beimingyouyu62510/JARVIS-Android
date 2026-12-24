@@ -5,6 +5,8 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 import java.util.Base64
 
 /** Strict, bounded, versioned codec for privacy-safe task recovery metadata. */
@@ -22,6 +24,7 @@ internal object TaskSnapshotCodec {
         lines += "$HEADER\t$VERSION\t" + snapshots.size
         snapshots.forEach { snapshot ->
             require(snapshot.schemaVersion == VERSION) { "Unsupported snapshot schema" }
+            TaskSnapshotInvariants.validateShape(snapshot)
             val dispatch = snapshot.dispatchStartedAtMillis?.toString() ?: "-"
             lines += listOf(
                 encodeIdentifier(snapshot.taskId), encodeIdentifier(snapshot.capabilityId),
@@ -36,7 +39,15 @@ internal object TaskSnapshotCodec {
 
     fun decode(bytes: ByteArray): List<TaskRecoverySnapshot> {
         require(bytes.size <= MAX_ENCODED_BYTES) { "Task snapshot data exceeds storage limit" }
-        val text = String(bytes, StandardCharsets.UTF_8)
+        val text = try {
+            StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes))
+                .toString()
+        } catch (_: java.nio.charset.CharacterCodingException) {
+            throw IllegalArgumentException("Task snapshot data is not valid UTF-8")
+        }
         require(!text.contains('\u0000')) { "Invalid task snapshot data" }
         val lines = text.split('\n').let { if (it.lastOrNull().isNullOrEmpty()) it.dropLast(1) else it }
         require(lines.isNotEmpty()) { "Missing task snapshot header" }
@@ -58,7 +69,7 @@ internal object TaskSnapshotCodec {
                 createdAtMillis = parseLong(fields[5], "creation time"),
                 updatedAtMillis = parseLong(fields[6], "update time"),
                 dispatchStartedAtMillis = dispatch, schemaVersion = VERSION
-            )
+            ).also(TaskSnapshotInvariants::validateShape)
         }
         require(snapshots.map { it.taskId }.toSet().size == snapshots.size) { "Duplicate task IDs are not allowed" }
         return snapshots

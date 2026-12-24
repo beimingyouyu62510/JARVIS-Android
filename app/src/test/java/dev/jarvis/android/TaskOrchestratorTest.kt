@@ -64,9 +64,13 @@ class TaskOrchestratorTest {
         orchestrator.recordVerification("task-1", TaskVerificationResult.USER_ACTION_REQUIRED)
         orchestrator.resumeAfterUserHandoff("task-1")
         assertEquals(TaskState.VALIDATING, orchestrator.get("task-1")?.state)
+        assertEquals(TaskExecutionOutcome.AWAITING_USER, orchestrator.get("task-1")?.outcome)
         assertThrows(IllegalArgumentException::class.java) {
             orchestrator.recordDispatched("task-1")
         }
+        val resumed = orchestrator.applyDecision("task-1", ExecutionDecision.EXECUTE)
+        assertEquals(TaskState.RUNNING, resumed.state)
+        assertEquals(TaskExecutionOutcome.NONE, resumed.outcome)
     }
 
     @Test fun blockedTaskCannotDispatchAndTaskIdsCannotBeReused() {
@@ -141,6 +145,19 @@ class TaskOrchestratorTest {
         )
         assertEquals(TaskState.CANCELLED, cancelled.state)
         assertEquals(TaskExecutionOutcome.CANCELLED, cancelled.outcome)
+    }
+
+    @Test fun needsAttentionCanOnlyResumeThroughFreshValidation() {
+        val orchestrator = TaskOrchestrator()
+        newRunningTask(orchestrator)
+        orchestrator.recordDispatched("task-1")
+        val attention = orchestrator.recordVerification(
+            "task-1", TaskVerificationResult.NEEDS_ATTENTION
+        )
+        assertEquals(TaskExecutionOutcome.NEEDS_ATTENTION, attention.outcome)
+        val validating = orchestrator.beginValidation("task-1")
+        assertEquals(TaskState.VALIDATING, validating.state)
+        assertEquals(TaskExecutionOutcome.NONE, validating.outcome)
     }
 
     @Test fun cancellationAndUnknownTaskAreHandledSafely() {

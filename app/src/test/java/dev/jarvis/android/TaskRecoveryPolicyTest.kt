@@ -9,8 +9,16 @@ import org.junit.Test
 class TaskRecoveryPolicyTest {
     private fun snapshot(
         state: TaskState,
-        outcome: TaskExecutionOutcome = TaskExecutionOutcome.NONE,
-        dispatchAt: Long? = null
+        outcome: TaskExecutionOutcome = when (state) {
+            TaskState.AWAITING_USER -> TaskExecutionOutcome.AWAITING_USER
+            TaskState.VERIFYING -> TaskExecutionOutcome.DISPATCHED
+            TaskState.SUCCEEDED -> TaskExecutionOutcome.VERIFIED
+            TaskState.FAILED -> TaskExecutionOutcome.FAILED
+            TaskState.CANCELLED -> TaskExecutionOutcome.CANCELLED
+            TaskState.NEEDS_ATTENTION -> TaskExecutionOutcome.NEEDS_ATTENTION
+            else -> TaskExecutionOutcome.NONE
+        },
+        dispatchAt: Long? = if (state in setOf(TaskState.RUNNING, TaskState.VERIFYING, TaskState.SUCCEEDED)) 150L else null
     ) = TaskRecoverySnapshot(
         taskId = "task-${state.name.lowercase()}",
         capabilityId = "device.report",
@@ -55,7 +63,11 @@ class TaskRecoveryPolicyTest {
     @Test fun runningAndVerifyingAreNeverReplayedAfterProcessDeath() {
         listOf(TaskState.RUNNING, TaskState.VERIFYING).forEach { state ->
             val result = TaskRecoveryPolicy.recover(
-                snapshot(state, TaskExecutionOutcome.DISPATCHED, 150L),
+                snapshot(
+                    state,
+                    if (state == TaskState.RUNNING) TaskExecutionOutcome.NONE else TaskExecutionOutcome.DISPATCHED,
+                    150L
+                ),
                 300L
             )
             assertEquals(TaskState.NEEDS_ATTENTION, result.snapshot.state)
