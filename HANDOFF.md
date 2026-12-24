@@ -635,3 +635,15 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Accepted ADR-0016: `docs/decisions/ADR-0016-ai-planning-excludes-root-capabilities.md`.
 - Code commit: `a6453857ddbbcc41256491985b116870b05edb91`. Exact-SHA fast CI is pending; do not treat this commit as validated until its run completes.
 - Next: after CI passes, inspect the existing chat and settings flow, then implement the smallest secure provider slice. No provider/network/key storage or AI UI is claimed yet.
+
+
+## AI provider foundation — 2026-12-24
+
+- Previous AI Root-exclusion code SHA `a6453857ddbbcc41256491985b116870b05edb91` passed exact-SHA Android CI #309.
+- Added initial HTTPS OpenAI Chat Completions transport, bounded request/response handling, fixed endpoint with redirects disabled, strict one-action JSON response parsing, and Android Keystore AES-256-GCM credential storage.
+- Added Android instrumentation coverage for parser schema rejection and credential encryption-at-rest / removal.
+- Added INTERNET permission; cleartext traffic remains disabled. No provider key UI or live chat wiring exists yet, so the provider is not user-operable in this checkpoint.
+- Accepted ADR-0017: `docs/decisions/ADR-0017-secure-ai-provider-transport.md`.
+- Code commit: `674e253c97cee40fd6ab4de97bcd0b7870f1d8f9`; exact-SHA fast CI #310 is running. Instrumentation tests have been added but are not yet executed on emulator.
+- Privacy boundary: only the submitted task text and planner instructions are sent to the fixed provider endpoint. Logs, Root output, task history and device telemetry are not sent. API use may incur separate charges; ChatGPT subscription does not include API credits.
+- Next: after exact-SHA CI, add a settings UI for saving/removing the key with clear remote-processing and billing disclosure; then connect chat through background execution and explicit proposal review. Local planner remains fallback.

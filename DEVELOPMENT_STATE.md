@@ -491,3 +491,8 @@
 ### AI planning privilege boundary (2026-12-24)
 
 The AI proposal validator now permits only non-Root `android.settings.open` and `app.launch` proposals. It independently rejects any registry definition marked `requiresRoot`, in addition to the exact allowlist, argument-schema and read-only risk checks. This closes the distinction between read-only effect and privileged execution: Root diagnostics remain available only through existing non-AI application flows. Regression tests cover every currently registered Root capability. See ADR-0016. Code SHA `a6453857ddbbcc41256491985b116870b05edb91`; exact-SHA CI pending.
+
+
+### Secure AI provider foundation (2026-12-24)
+
+Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keystore key, strict proposal JSON parser, fixed HTTPS OpenAI Chat Completions transport, disabled redirects, bounded body sizes, connect/read timeouts, and generic error handling that does not expose provider response bodies. Added Android instrumentation tests for parser rejection and credential encryption-at-rest. Manifest now requests INTERNET while cleartext remains disabled. This is infrastructure only: no settings UI, live chat integration or user-operable provider setup exists yet. Code SHA `674e253c97cee40fd6ab4de97bcd0b7870f1d8f9`; exact-SHA fast CI #310 running; emulator instrumentation pending. See ADR-0017.

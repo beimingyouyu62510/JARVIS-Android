@@ -284,3 +284,19 @@ A CI regression test caught that normalizing a capability ID with `trim()` could
 - [x] Add regression coverage for current Root diagnostics and document the decision in ADR-0016.
 - [ ] Complete exact-SHA CI for code SHA `a6453857ddbbcc41256491985b116870b05edb91`.
 - [ ] Implement provider transport, structured response parsing and secure credential storage only after inspecting current chat/settings integration points.
+
+
+### AI provider and credential security — first infrastructure slice (2026-12-24)
+
+- [x] Add fixed HTTPS OpenAI Chat Completions transport with redirects disabled and cleartext traffic disabled.
+- [x] Bound task input and provider response sizes; apply connect/read timeouts; avoid logging credentials and request/response bodies.
+- [x] Parse only the exact single-action JSON schema; keep the existing allowlist/registry validator as a separate required gate.
+- [x] Encrypt API credentials using AES-GCM with an Android Keystore key; persist only ciphertext and IV.
+- [x] Add instrumentation tests for parser rejection and encrypted credential storage/removal.
+- [ ] Exact-SHA fast CI for code SHA `674e253c97cee40fd6ab4de97bcd0b7870f1d8f9` (#310 running at checkpoint).
+- [ ] Execute new instrumentation tests on API 35 emulator.
+- [ ] Add settings UI to configure/remove credentials with explicit privacy and separate API billing disclosure.
+- [ ] Wire provider calls into chat on a background thread; validate proposal; show preview; require a real UI confirmation before passing it to the existing task/authorization pipeline.
+- [ ] Keep deterministic local planner as fallback when provider is not configured or unavailable.
+
+No API key UI or active provider chat call is available to users yet. The provider foundation must not be described as a completed AI assistant integration.
