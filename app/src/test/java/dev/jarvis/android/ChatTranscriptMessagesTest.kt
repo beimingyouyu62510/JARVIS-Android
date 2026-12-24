@@ -52,6 +52,17 @@ class ChatTranscriptMessagesTest {
         assertTrue(ChatTranscriptMessages.markProposalSummaryPresented(presented, 42L))
     }
 
+    @Test fun proposalPresentationHistoryRemainsBounded() {
+        val presented = linkedSetOf<Long>()
+
+        repeat(20) { requestId ->
+            assertTrue(ChatTranscriptMessages.markProposalSummaryPresented(presented, requestId.toLong()))
+        }
+
+        assertEquals(16, presented.size)
+        assertFalse(ChatTranscriptMessages.markProposalSummaryPresented(presented, 19L))
+    }
+
     @Test fun processRestartRemovesStalePlaceholderAndPendingReviewAndAddsInterruption() {
         val reviewPrefix = "I've prepared a proposal. Nothing has been executed."
         val messages = mutableListOf(
