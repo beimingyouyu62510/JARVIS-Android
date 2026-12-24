@@ -57,3 +57,12 @@
 - On `9d18979e73367af700aad7d1ff45973a8493c1a2`, Android CI #51483728646 passed; instrumentation #51483728760 failed before tests because Android Emulator 37.3.10 rejected `-accel off` without `ANDROID_I_WANT_MY_TCG=yes`.
 - The first attempted workflow correction accidentally mapped the three file contents to the wrong paths. This was detected through live file and job verification; the recovery commit restores each file from the known-good parent and applies the intended workflow change with path-to-content mapping checked explicitly.
 - No app instrumentation test has run successfully yet. Verify the next exact-SHA emulator boot and `connectedDebugAndroidTest` execution before expanding test scope.
+
+
+## Latest continuation record — 2026-12-24 (background completion instrumentation)
+
+- Added `completionPublishedWhileActivityStoppedIsDeliveredAfterResume` to Android instrumentation coverage.
+- The test verifies pending completion delivery across Activity stop/resume, including acknowledgement side effects (busy released) and runtime result update.
+- This test has not yet executed on an Android emulator. It is not counted as passing until an exact-SHA API 35 instrumentation workflow completes successfully.
+- Previous exact-SHA Android CI for `15fd66a32fd872e9e43c3ee16f197e7b397f3c14` passed. Its API 35 instrumentation run was still in progress at the last check; an older attempt failed at emulator startup before app tests.
+- Next gate: API 35 emulator startup and full `connectedDebugAndroidTest` on the new commit.

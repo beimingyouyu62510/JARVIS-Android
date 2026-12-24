@@ -204,3 +204,13 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - A subsequent documentation/workflow commit accidentally mismapped file contents to paths. This was detected immediately by verifying the live workflow and job list; the next commit restores all three files from the known-good parent and applies only the intended workflow setting.
 - No instrumentation assertion or app test result has yet been produced. The next exact-SHA run must confirm that the emulator boots and executes `connectedDebugAndroidTest`.
 - Physical OnePlus 9 Pro validation remains pending.
+
+
+## 15. Latest continuation record — 2026-12-24 (background completion instrumentation)
+
+- Latest code checkpoint before this documentation refresh: `83e9a4aa09bb8be4b953e6bf6700490857349764`.
+- Added an Android instrumentation test that moves MainActivity to the stopped/CREATED state, publishes a process-mailbox completion while no Activity listener is registered, resumes the Activity, and asserts that the pending completion is acknowledged, the busy flag is released and the diagnostic result is presented to the process runtime.
+- This is source coverage only until the API 35 emulator successfully boots and executes `connectedDebugAndroidTest`.
+- The latest API 35 run for `15fd66a32fd872e9e43c3ee16f197e7b397f3c14` was still in progress at the time of this update. Earlier run `51483728760` failed before tests because the emulator device never appeared; it did not produce an app-test failure.
+- Android CI for `15fd66a32fd872e9e43c3ee16f197e7b397f3c14` passed, including lint, JVM tests, debug APK build and APK/KernelSU artifact uploads.
+- Next: resolve the hosted emulator boot issue, then run the full exact-HEAD instrumentation suite. Do not expand platform scope until the first emulator execution is green.
