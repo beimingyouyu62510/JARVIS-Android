@@ -591,3 +591,11 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - No Accessibility/Usage Access permissions, foreground monitoring, adapter side effects, or user-report trust changes were introduced.
 - Code commit: `000c4c45bde1df952f29d2e6844f65a1755dbf9b`. Exact-SHA fast CI and matching API 35 instrumentation are pending. Physical OnePlus validation remains pending.
 - Accepted decision: [ADR-0015](docs/decisions/ADR-0015-explicit-user-handoff-fresh-task.md).
+
+
+### Verification follow-up — fresh-task state-machine regression test (2026-12-24)
+
+- Final test-source review found one older `TaskExecutionCoreTest` still asserted that `AWAITING_USER` and `NEEDS_ATTENTION` could re-enter `VALIDATING` under the same task ID. Updated it to assert those transitions are rejected while `AWAITING_APPROVAL` revalidation remains allowed.
+- Follow-up commit: `0e5f54cba8cdc468741c144b18a6e8f16baba2ae`.
+- Exact-SHA Android CI run #51592639746 is pending at the time of this note. The earlier run for `000c4c45` is superseded by this follow-up; only the latest exact-SHA result should be used.
+- API 35 instrumentation for the latest code is not yet dispatched. Physical-device validation remains pending.
