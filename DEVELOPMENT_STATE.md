@@ -247,3 +247,7 @@
 
 - Home recovery labels now follow the resolved system locale via `SettingsStore.isChinese()`, including when the preference is set to “follow system”.
 - The detail dialog uses an actual paragraph break and clearly directs users to submit a fresh request in the conversation; it does not imply a resume button or replay.
+
+### Recovered-task dialog formatting fix — 2026-12-24
+
+- Corrected the read-only recovery detail dialog to use a real paragraph break rather than displaying escaped newline characters.
