@@ -13,9 +13,10 @@ permissions:
 jobs:
   instrumentation:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # GitHub-hosted runners may not expose KVM. Android Emulator 37 rejects
-    # automatic -accel off unless TCG software CPU emulation is explicitly allowed.
+    timeout-minutes: 35
+    # The test suite needs Android framework APIs, not Google Play services.
+    # AOSP ATD images are optimized for automated device testing and avoid
+    # booting unnecessary Google services on hosted runners without KVM.
     env:
       ANDROID_I_WANT_MY_TCG: "yes"
     steps:
@@ -38,13 +39,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Run Android instrumentation tests on API 35 emulator
+      - name: Run Android instrumentation tests on API 35 AOSP ATD emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          target: aosp_atd
           arch: x86_64
           profile: pixel_2
+          cores: 2
+          ram-size: 2048M
+          emulator-boot-timeout: 900
+          disable-linux-hw-accel: true
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           script: gradle --no-daemon connectedDebugAndroidTest
