@@ -389,3 +389,13 @@
 - Commit `c74b1aff427094716db0ff2f5628baf9beb72b34` fast CI #51585785227: SUCCESS.
 - New instrumentation source compiles; lint, JVM tests, Debug APK, Shell and KernelSU validation pass.
 - No manual API 35 instrumentation run is associated with this SHA yet. Actual Android process termination and pipe-reader shutdown behavior remains pending emulator execution.
+
+
+## Latest validation — Android process lifecycle instrumentation (2026-12-24)
+
+- Code SHA: `c74b1aff427094716db0ff2f5628baf9beb72b34`; fast Android CI #51585785227 passed.
+- API 35 AOSP ATD instrumentation #51586283287 passed on the same code tree (workflow dispatched from documentation HEAD `fcbe5d29dbec03bbd1c22fe7a078efe0fc33596a`): 19 tests, 0 failures, 0 errors, 0 skipped. The downloaded XML report was inspected.
+- `RootProcessLifecycleInstrumentedTest` passed both actual Android direct-process termination and output-pipe reader closure/join cases.
+- This proves direct-process and pipe behavior on the API 35 emulator only. It does not prove process-tree termination, `su`/KernelSU behavior, OS process-death recovery, or physical OnePlus compatibility.
+- Code review found no confirmed production defect in the current direct-process cleanup path. The remaining explicit limitations are direct-child-only ownership and lack of target-device evidence. Avoid changing process ownership semantics without a tested minSdk-compatible design.
+- Next: define trustworthy destination-state observation for supported Android Intent routes, with least-privilege boundaries. Intent dispatch acceptance remains `NEEDS_ATTENTION`, not `VERIFIED`.

@@ -212,3 +212,13 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - Secondary review-store corruption/failure is isolated from authoritative task history; failed review writes do not publish metadata or mutate execution snapshots. AtomicFile rollback/corruption handling and Activity lifecycle delivery also passed.
 - These results close the API 35 emulator validation gap for the current recovery-review implementation. They do not close physical OnePlus validation, true OS process-death/relaunch validation, or Root process-tree cleanup.
 - Next reliability gaps remain Root lifecycle validation and observable Android intent postconditions. A successful `startActivity()`/dispatch is not proof that the requested destination state was reached.
+
+
+## Latest validation — Android process lifecycle instrumentation (2026-12-24)
+
+- Code SHA: `c74b1aff427094716db0ff2f5628baf9beb72b34`; fast Android CI #51585785227 passed.
+- API 35 AOSP ATD instrumentation #51586283287 passed on the same code tree (workflow dispatched from documentation HEAD `fcbe5d29dbec03bbd1c22fe7a078efe0fc33596a`): 19 tests, 0 failures, 0 errors, 0 skipped. The downloaded XML report was inspected.
+- `RootProcessLifecycleInstrumentedTest` passed both actual Android direct-process termination and output-pipe reader closure/join cases.
+- This proves direct-process and pipe behavior on the API 35 emulator only. It does not prove process-tree termination, `su`/KernelSU behavior, OS process-death recovery, or physical OnePlus compatibility.
+- Code review found no confirmed production defect in the current direct-process cleanup path. The remaining explicit limitations are direct-child-only ownership and lack of target-device evidence. Avoid changing process ownership semantics without a tested minSdk-compatible design.
+- Next: define trustworthy destination-state observation for supported Android Intent routes, with least-privilege boundaries. Intent dispatch acceptance remains `NEEDS_ATTENTION`, not `VERIFIED`.

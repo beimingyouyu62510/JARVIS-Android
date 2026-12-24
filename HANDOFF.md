@@ -7,14 +7,16 @@
 
 ## Authoritative live checkpoint — 2026-12-24
 
-- Latest verified code SHA: `d949bdc79561fe07c1408fdc689e1e6b0a3f4c3a`; latest documentation/workflow HEAD before this batch: `c66d7466ef5cf7a315575ade9725caf7423a5173`. Exact-SHA CI #51580930470 for `c66d746` passed all steps, including Lint, JVM tests, Android test-source compilation, Debug APK build and artifact uploads.
-- Root direct-process termination and output-reader close/join are isolated in `RootProcessLifecycle`; JVM coverage includes graceful exit, force escalation, bounded non-exit, already-exited process, pipe-close reader completion and reader join timeout.
-- Added explicit `RootInvocationGate` tests for cancellation before process attachment, cancellation after attachment, and cancellation after detachment. These verify the late-attach cleanup and prevent cancellation from touching a detached/completed process.
-- CI hang incident was resolved: `Thread.join(0)` had been treated as a non-blocking wait although Java defines it as indefinite. Fix is in `d949bdc`; CI timeout guards are in `c66d746`.
-- No emulator instrumentation or physical-device validation has been run for this batch. Direct process cleanup is bounded; descendant processes are not guaranteed to be terminated. See `PRODUCT_GAPS.md`.
-- Next: finish and exact-SHA validate recovery review/history UI. Then add focused Android instrumentation for review-store runtime isolation; physical OnePlus validation remains a separate user-only gate.
+- Live main HEAD at this checkpoint: `fcbe5d29dbec03bbd1c22fe7a078efe0fc33596a`. This is a documentation-only commit following code SHA `c74b1aff427094716db0ff2f5628baf9beb72b34`.
+- Android CI #51585785227 passed for code SHA `c74b1aff`: Shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, Android instrumentation-source compilation, Debug APK build and artifact uploads.
+- Manual API 35 AOSP ATD instrumentation run #51586283287 completed successfully on the documentation checkpoint (same code tree as `c74b1aff`): **19 tests, 0 failures, 0 errors, 0 skipped**. This includes both `RootProcessLifecycleInstrumentedTest` cases for direct Android process termination and output-pipe reader shutdown.
+- Artifact `android-instrumentation-results-51586283287` was inspected; the XML test report confirms all 19 cases passed. The workflow's instrumentation job and report upload both succeeded.
+- Root cleanup currently owns only the direct `Process`; process descendants are not guaranteed to terminate. The new emulator tests deliberately use `exec` so they test one direct process, not a process tree. No `su` or KernelSU integration was exercised.
+- Physical OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation, genuine OS process-death/relaunch, and Android Intent destination-state verification remain open gates.
+- Next engineering focus: inspect and design least-privilege, observable postconditions for supported Android Intent actions; do not equate `startActivity()` acceptance with task success. Keep Root process-tree behavior explicitly unclaimed until a safe, minSdk-compatible strategy and device evidence exist.
 
 ## 1. Historical checkpoint notes (do not override live status)
+
 
 - Branch: `main`
 - Current `main` HEAD: `4b0edbe5b6a3719fea404eade98335592a2d681e` (`Fix renamed Android launch outcome consumer`).
