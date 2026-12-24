@@ -31,7 +31,7 @@ object TaskRecoveryPresentation {
             .toList()
 
     /** Projects retained unresolved snapshots, including tasks created in this process. */
-    fun pendingAttention(snapshots: List<TaskRecoverySnapshot>): List<RecoveredTaskSummary> =
+    fun pendingAttentionSnapshots(snapshots: List<TaskRecoverySnapshot>): List<RecoveredTaskSummary> =
         snapshots.asSequence()
             .filter { it.state == TaskState.NEEDS_ATTENTION }
             .map { snapshot ->

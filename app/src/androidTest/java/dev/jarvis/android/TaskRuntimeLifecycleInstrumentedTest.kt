@@ -114,10 +114,11 @@ class TaskRuntimeLifecycleInstrumentedTest {
             assertEquals(TaskState.NEEDS_ATTENTION, runtime.snapshotRepository.get(created.taskId)?.state)
             runtime.worker.shutdownNow()
 
-            reopened = TaskRuntime(context)
-            assertTrue(reopened.snapshotStorageReady)
-            assertEquals(RecoveryReviewState.USER_REPORTED_COMPLETED, reopened.recoveryReviewState(created.taskId))
-            assertEquals(TaskState.NEEDS_ATTENTION, reopened.snapshotRepository.get(created.taskId)?.state)
+            val reopenedRuntime = TaskRuntime(context)
+            reopened = reopenedRuntime
+            assertTrue(reopenedRuntime.snapshotStorageReady)
+            assertEquals(RecoveryReviewState.USER_REPORTED_COMPLETED, reopenedRuntime.recoveryReviewState(created.taskId))
+            assertEquals(TaskState.NEEDS_ATTENTION, reopenedRuntime.snapshotRepository.get(created.taskId)?.state)
         } finally {
             runtime.worker.shutdownNow()
             reopened?.worker?.shutdownNow()

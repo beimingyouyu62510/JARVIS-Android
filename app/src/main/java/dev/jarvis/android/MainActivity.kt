@@ -139,7 +139,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
     /** Shows every retained unresolved task; inspection never invokes an action or verifier. */
     private fun addRecoveredTaskCard() {
         if (!runtime.snapshotStorageReady) return
-        val pending = TaskRecoveryPresentation.pendingAttention(runtime.snapshotRepository.all())
+        val pending = TaskRecoveryPresentation.pendingAttentionSnapshots(runtime.snapshotRepository.all())
         if (pending.isEmpty()) return
 
         val recoveryCard = card().apply {

@@ -88,7 +88,7 @@ class TaskRecoveryPresentationTest {
             result("completed", "device.report", TaskState.CANCELLED,
                 TaskRecoveryDisposition.PRESERVED_TERMINAL).snapshot
         )
-        val summaries = TaskRecoveryPresentation.pendingAttention(snapshots)
+        val summaries = TaskRecoveryPresentation.pendingAttentionSnapshots(snapshots)
         assertEquals(listOf("current-app-launch"), summaries.map { it.taskId })
         assertEquals("Launch app", summaries.single().capabilityLabelEn)
     }
