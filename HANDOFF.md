@@ -415,3 +415,10 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Android CI #51563314420 remained in progress at the last poll (Gradle step; last update 2026-12-24T10:14:09Z UTC). The next source push supersedes that stalled same-ref run; verify the new exact-SHA run before calling this batch green.
 - No API 35 emulator execution or physical OnePlus validation has been performed for this batch.
 - Next: poll the new exact-SHA fast CI. Then design runtime wiring with cross-store retention semantics before adding user-facing review controls. Never silently drop a reviewed record or rewrite execution outcome.
+
+
+### Review-store integration boundary and exact-SHA CI update
+
+- Current Android CI run #51565383460 targets implementation SHA `5609112d1987a33137ad6e76e2485f7bc62bb772`; it is now `in_progress` at job setup, with no artifacts or conclusion yet. The prior #51563314420 remains stale/in-progress with no updated timestamp since 10:14:09Z; do not infer success or failure.
+- The review store should be initialized only with the complete set of retained `NEEDS_ATTENTION` task IDs from `TaskSnapshotRepository`. Current snapshot retention deliberately does not evict `NEEDS_ATTENTION` records, so their review records remain attached to durable history. Do not pass evictable terminal/PROPOSED records as reviewable IDs.
+- If the task-history retention policy changes, revisit this invariant before integration. Review records must not become orphaned or silently disappear.

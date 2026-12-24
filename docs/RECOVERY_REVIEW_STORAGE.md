@@ -30,3 +30,8 @@ The current implementation is a standalone storage/model layer. It is not wired 
 ## Verification
 
 JVM tests cover codec and repository invariants. Android instrumentation tests cover AtomicFile round-trip, interrupted-write rollback and corruption preservation. CI and emulator/device status must be reported separately from these test definitions.
+
+
+## Task-history retention binding
+
+At runtime integration, initialize the review repository with the complete set of retained `NEEDS_ATTENTION` task IDs, not all historical task IDs. The current `TaskSnapshotRepository` policy does not evict `NEEDS_ATTENTION` snapshots, so review records remain attached to durable task history. Do not pass evictable terminal or pre-dispatch records as reviewable IDs. Any future change to snapshot retention must revisit this invariant before changing review-store behavior.

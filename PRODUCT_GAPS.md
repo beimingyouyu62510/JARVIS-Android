@@ -183,3 +183,6 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - JVM tests cover codec, validation, immutable execution evidence, write failure and retention; Android instrumentation covers AtomicFile round-trip, interrupted-write rollback and corruption preservation.
 - Remaining: integrate into process-owned runtime and Home UI, while solving cross-store retention so a reviewed item cannot become an orphan when execution snapshots are pruned. No user-facing acknowledgement controls are implemented yet.
 - Exact-SHA CI for this batch is pending; no emulator or physical-device validation has been run.
+
+
+- Retention integration constraint: review records will be keyed only to retained `NEEDS_ATTENTION` task snapshots. Current task-history eviction excludes that state, preserving reviewed items. Revisit the constraint before any change to task-history retention.

@@ -119,3 +119,6 @@ These rules govern the implemented read-only surface and the still-pending fresh
 - The versioned codec is strict and bounded (100 records, 16 KiB), rejects duplicate IDs, malformed UTF-8 and unsupported versions. The Android AtomicFile store uses fsync and rollback semantics.
 - JVM coverage includes codec, unknown references, write failure, monotonic timestamps, immutable execution snapshot behavior and non-evicting bounded retention. Android instrumentation covers round-trip, interrupted-write rollback and corruption preservation.
 - This layer is not yet connected to `TaskRuntime` or the UI. Before integration, ensure review records remain attached to a durable retained task-history source when task snapshots are pruned. Do not treat a transient in-memory list as authoritative.
+
+
+- Runtime integration should bind review records to the full retained `NEEDS_ATTENTION` snapshot set. Those snapshots are currently non-evictable; this preserves review history without merging review metadata into execution snapshots. If that retention rule changes, update both stores' retention contract before shipping.

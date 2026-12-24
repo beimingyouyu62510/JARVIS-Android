@@ -279,3 +279,10 @@
 - JVM tests cover empty/default state, all-state round trip, duplicate/unsupported/malformed payloads, unknown task references, failed writes, immutable execution snapshots and capacity. Android instrumentation covers AtomicFile round-trip, interrupted-write rollback and corrupt-file preservation.
 - **Not yet integrated:** `TaskRuntime`, Application startup, Home presentation and user acknowledgement UI do not use this store yet. Runtime integration must define how review records remain attached to retained task history across execution-snapshot pruning; do not simply initialize against a transient snapshot subset.
 - CI validation is pending for the new implementation SHA. No emulator or physical OnePlus validation has been run for this batch.
+
+
+### Review-store retention integration invariant
+
+- Runtime integration should initialize review state from the complete retained `NEEDS_ATTENTION` snapshot set, not arbitrary terminal history. Current `TaskSnapshotRepository` eviction excludes `NEEDS_ATTENTION`, so reviewed recovery items remain available in the same durable task history.
+- Preserve this invariant if snapshot retention changes; never silently prune a reviewed recovery item.
+- Exact-SHA Android CI #51565383460 for `5609112d1987a33137ad6e76e2485f7bc62bb772` is in progress at job setup; no conclusion or artifacts yet. Older run #51563314420 remains stale/in-progress and is not validation evidence.
