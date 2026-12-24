@@ -238,3 +238,12 @@ The live pilot evidence ledger is maintained in [Autonomous Evolution Batch Log]
 - This operating protocol is now the working procedure, but its effectiveness is not yet proven. The pilot baseline is qualitative and incomplete; do not claim measured efficiency gains.
 - The two-batch pilot is active. Batch 1 is recorded in [Autonomous Evolution Batch Log](../process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md); Batch 2 should reuse the same lightweight record so outcomes can be compared without adding dashboards or new metrics.
 - Keep current Android UI / IME work as the product workstream only if it remains the highest-value near-term task; the engineering-system experiment should remain lightweight and must not become a reason to stop delivering JARVIS capability.
+
+
+## 13. User-approved 10-round foundation phase
+
+The current priority is a bounded **10-round engineering-efficiency foundation phase**. Round 1 is the 2026-12-25 project-status assessment and phase decision. Count only substantive analysis, process experiments, useful revisions or consequential decisions—not short continuation messages.
+
+For each round, select one concrete efficiency question or friction point, inspect existing evidence and authoritative docs, then either make the smallest useful improvement or record why no change is warranted. The ten-round scope may cover strategy/prioritization, task decomposition, WIP, batch design, CI/validation, evidence quality, handoff, reusable knowledge, failure diagnosis, and automation/retrospective. Do not force ten new mechanisms: some rounds should simplify, test or reject ideas.
+
+At the end of Round 10, evaluate actual outcomes and process overhead, prune unused/duplicated mechanisms, then return to the product roadmap. The first product milestone is one real, reversible, independently verifiable daily-use task on the target phone. Existing safety gates and early-validation exceptions remain unchanged. This ten-dialogue phase does not change the separate approximately five-work-session code/CI batch cadence.
