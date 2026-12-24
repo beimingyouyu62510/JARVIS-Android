@@ -7,14 +7,15 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
-- Current HEAD: `1d376b0f5ac9372f77bf6b80971ec07d3e0db148` (`Preserve invocation handle compile fix`).
-- Android CI [#51483463069](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51483463069): queued for this exact SHA.
-- Android instrumentation [#51483463041](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51483463041): queued for this exact SHA.
+- Last code-bearing checkpoint: `1d376b0f5ac9372f77bf6b80971ec07d3e0db148` (`Preserve invocation handle compile fix`). This handoff/documentation refresh is a docs-only follow-up; always fetch live `main` and its exact-SHA runs before coding.
+- At the code-bearing checkpoint, Android CI #51483463069 was queued; the subsequent docs-only commit triggers a fresh run.
+- At the code-bearing checkpoint, Android instrumentation #51483463041 was queued; the subsequent docs-only commit triggers a fresh run.
 - Previous exact-SHA Android CI #51481861632 passed for `b9a7c98323453f30e5d9c695a5061e4d5fa0c13b`; later invocation-evidence changes require the pending workflows above.
 - Invocation-bound one-shot evidence is implemented in `AuthorizedExecutionHandle` and documented in ADR-0006. An intermediate compile failure caused by a missing import during code relocation was corrected; the current HEAD includes the fix.
 - Android instrumentation source covers AtomicFile round-trip, interrupted-write rollback, corruption preservation, and process-runtime identity across MainActivity recreation. Emulator execution is pending.
 - CI and emulator results do not establish OnePlus 9 Pro / Android 17 / KernelSU Next physical-device behavior, Root-manager compatibility, battery/thermal behavior or real process-death behavior.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
+
 **Mandatory freshness check:** Before any code edit, fetch `main` and confirm its HEAD. Fetch the workflow run associated with that exact SHA; never assume the checkpoint above is still current. If HEAD has moved, inspect the intervening commits and use the new state.
 
 ## 2. Product and engineering invariants
@@ -41,20 +42,17 @@
 - Root invocation isolation, bounded chunked output, timeout/cancellation cleanup.
 - Unified route-bound verification; Android Intent acceptance remains unverified.
 - `AuthorizedExecutionHandle` binds immutable task/step/capability/attempt identity and canonical route; adapters complete it once, and a private token allows one verification only.
-- Snapshot codec/repository/storage foundation with PROPOSED-only creation, legal transitions, state/outcome consistency, write-once dispatch evidence and strict UTF-8 decoding.
-- Pure Kotlin crash-recovery policy that does not replay potentially side-effecting operations.
+- Snapshot codec/repository/storage foundation with PROPOSED-only creation, legal transitions, state/outcome consistency, write-once dispatch evidence and strict UTF-8 decoding; repository is live-wired to lifecycle and process startup with persist-before-side-effect behavior.
+- Pure Kotlin crash-recovery policy that does not replay potentially side-effecting operations; process-scoped runtime and acknowledgement-based Activity-safe completion mailbox are implemented.
 - Planner guards against common negation/quotation/conditional false positives; exact phrase boundaries now feed code-owned route confidence into the live execution policy.
 
-### Explicitly incomplete (do not describe as implemented)
+### Known limitations (not implemented or not yet verified)
 
-- Snapshot repository is wired into live task execution and process startup. New snapshots and lifecycle transitions are persisted before their in-memory publication; the RUNNING write-ahead boundary is committed before side effects.
-- Task coordinators, authorization/verification services and the diagnostic worker are owned by the Application process runtime. Root diagnostic work is extracted into `DiagnosticTaskRunner`; an acknowledgement-based process mailbox uses weak Activity listeners and retains pending completion until a resumed Activity handles it.
 - Execution identity remains in-memory and single-step (`step-1`); the invocation token is not cryptographic attestation or a persisted multi-step execution record.
-- Execution confidence policy is integrated into the live authorization path: exact local grammar matches carry code-owned confidence, explicit UI actions carry explicit-origin confidence, canonical registry risk and consumed authorization feed the policy, and non-EXECUTE decisions never dispatch.
-- A dispatched execution failure is now recorded from either RUNNING or VERIFYING; it cannot leave a task stranded in VERIFYING.
 - No complete Accessibility observation, destination-state verification or multi-app task closure.
 - No AI provider, voice pipeline, custom wake-word engine or persistent user-memory engine.
-- Android instrumentation tests and an API 35 emulator workflow are now present; the first exact-HEAD run is pending. No signed production release pipeline or physical-device validation is claimed.
+- Android instrumentation tests and an API 35 emulator workflow are present, but the first successful exact-HEAD emulator run is pending.
+- No signed production release pipeline or physical-device validation is claimed.
 - OnePlus 9 Pro / crDroid / Android 17 / KernelSU Next real-device validation remains pending.
 
 When status is uncertain, inspect code and tests; do not promote a design document or TODO into an implementation claim.

@@ -1,6 +1,6 @@
 # Development state
 
-> **Current checkpoint (2026-12-24):** `main` HEAD is `1d376b0f5ac9372f77bf6b80971ec07d3e0db148`. Exact-SHA Android CI [#51483463069](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51483463069) and API 35 instrumentation [#51483463041](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51483463041) are queued. Re-fetch both runs and the branch before relying on this snapshot.
+> **Code checkpoint (2026-12-24):** the last code-bearing commit is `1d376b0f5ac9372f77bf6b80971ec07d3e0db148`. This handoff refresh is documentation-only and advances `main`; fetch the live branch and exact-SHA Android CI plus instrumentation runs before continuing. At the code checkpoint, Android CI #51483463069 and API 35 instrumentation #51483463041 were queued.
 
 ## Product contract
 
@@ -31,8 +31,8 @@
 
 - Exact current HEAD has not yet completed its workflows. The previous stable baseline `b9a7c98323453f30e5d9c695a5061e4d5fa0c13b` passed Android CI #51481861632.
 - JVM tests cover lifecycle transitions, authorization/replay/expiry, evidence binding, snapshot invariants/codec/repository, recovery policy and completion mailbox behavior.
-- New Android instrumentation tests cover AtomicFile round-trip, failed-write rollback, corruption preservation and process runtime survival across Activity recreation.
-- API 35 emulator workflow and regular Android CI are queued for current HEAD `1d376b0f5ac9372f77bf6b80971ec07d3e0db148`.
+- New Android instrumentation tests cover AtomicFile round-trip, failed-write rollback, corruption preservation and process runtime survival across Activity recreation. The first successful emulator result remains pending.
+- API 35 emulator workflow and regular Android CI were queued for code checkpoint `1d376b0f5ac9372f77bf6b80971ec07d3e0db148`; the docs-only follow-up has its own fresh runs.
 - Physical OnePlus 9 Pro / crDroid / Android 17 / KernelSU Next testing remains pending. CI/emulator success is not physical-device evidence.
 
 ## Remaining priorities
