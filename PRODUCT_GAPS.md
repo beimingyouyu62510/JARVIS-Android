@@ -161,6 +161,8 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 
 ### Recovered task history visibility — 2026-12-24
 
+- Read-only Home summary and inspection dialog are now implemented; see ADR-0013. The remaining gap is fresh user-intent revalidation as a new task, not visibility.
+
 - Startup recovery is integrated into the process-owned `TaskRuntime`; the repository conservatively persists recovered states and exposes the initial results through `TaskRuntime.recoveryResults`.
 - Current `TaskOrchestrator` remains process-local and is not hydrated from recovered snapshots. `MainActivity` blocks execution when snapshot storage is unavailable, but does not yet present recovered tasks in a dedicated history/recovery UI.
 - Therefore, durable metadata recovery must not be described as a complete user-facing resume/handoff workflow. Add a read-only recovered-task summary and explicit inspect/revalidate flow before allowing any continuation. Never automatically replay a recovered task.

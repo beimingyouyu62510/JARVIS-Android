@@ -77,3 +77,12 @@ The repository currently retains recovered metadata in `TaskRuntime.recoveryResu
 - Keep the initial UI compact: a Home summary and focused detail rather than a task-management console.
 
 This is an accepted design contract, not an implementation claim. See [ADR-0013](docs/decisions/ADR-0013-read-only-recovered-task-history.md).
+
+### Read-only recovered-task Home summary — implementation (2026-12-24)
+
+- Added `TaskRecoveryPresentation`, a pure Kotlin projection that exposes only task ID, safe capability display labels and update timestamp for unresolved `NEEDS_ATTENTION` records.
+- Removed/unknown capability IDs remain visible under a generic label. Pre-dispatch cancellations and preserved terminal records are not misrepresented as pending attention.
+- Home now shows a compact “待确认操作 / ACTIONS NEEDING ATTENTION” card for unresolved records. The detail dialog explicitly states that the prior operation is unconfirmed and inspection does not execute or retry anything.
+- No recovered task is hydrated into `TaskOrchestrator`; no adapter, Root command, verifier, grant restoration or continuation action is introduced.
+- JVM tests cover projection filtering, unknown capability labels, safe metadata-only shape and empty states.
+- Fresh revalidation is intentionally not wired yet. It must create a new task from fresh user input and pass current validation/authorization.

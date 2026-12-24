@@ -177,6 +177,15 @@ Before ending a work session:
 The user has authorized autonomous continuation when they say **“继续”**. Continue with the highest-priority unfinished task in this handoff and the live repository; do not ask for routine approval or repeat known context. Pause only for material risk, irreversible action, missing user-only device validation, or a genuinely ambiguous product decision. Keep progress reports concise.
 
 
+### Read-only recovered-task Home summary — implementation (2026-12-24)
+
+- Added `TaskRecoveryPresentation`, a pure Kotlin projection that exposes only task ID, safe capability display labels and update timestamp for unresolved `NEEDS_ATTENTION` records.
+- Removed/unknown capability IDs remain visible under a generic label. Pre-dispatch cancellations and preserved terminal records are not misrepresented as pending attention.
+- Home now shows a compact “待确认操作 / ACTIONS NEEDING ATTENTION” card for unresolved records. The detail dialog explicitly states that the prior operation is unconfirmed and inspection does not execute or retry anything.
+- No recovered task is hydrated into `TaskOrchestrator`; no adapter, Root command, verifier, grant restoration or continuation action is introduced.
+- JVM tests cover projection filtering, unknown capability labels, safe metadata-only shape and empty states.
+- Fresh revalidation is intentionally not wired yet. It must create a new task from fresh user input and pass current validation/authorization.
+
 ## 27. Recovered task history design and current CI stall — 2026-12-24
 
 - Live `main` at this checkpoint: `2630fb82d41748a55c53883b89edccb9d7ef126d`. The prior code-under-test SHA remains `35e1acb6aa03bc5895716470db84a955931ca19b`.

@@ -233,3 +233,12 @@
 - Privacy boundary: do not persist or expose task arguments, conversation text, raw Root output, grants or challenges. Unknown capability IDs remain generic historical entries.
 - This batch changes documentation/design only; no code or tests changed. Exact-SHA CI #51560400042 remains stalled at Gradle with no new update; do not classify as green/red. No emulator or physical-device validation.
 - Next: implement the safe recovery-summary projection and unit tests, then compact Home summary/read-only inspection. Do not connect a “continue” action until fresh task creation and authorization are enforced end to end.
+
+### Read-only recovered-task Home summary — implementation (2026-12-24)
+
+- Added `TaskRecoveryPresentation`, a pure Kotlin projection that exposes only task ID, safe capability display labels and update timestamp for unresolved `NEEDS_ATTENTION` records.
+- Removed/unknown capability IDs remain visible under a generic label. Pre-dispatch cancellations and preserved terminal records are not misrepresented as pending attention.
+- Home now shows a compact “待确认操作 / ACTIONS NEEDING ATTENTION” card for unresolved records. The detail dialog explicitly states that the prior operation is unconfirmed and inspection does not execute or retry anything.
+- No recovered task is hydrated into `TaskOrchestrator`; no adapter, Root command, verifier, grant restoration or continuation action is introduced.
+- JVM tests cover projection filtering, unknown capability labels, safe metadata-only shape and empty states.
+- Fresh revalidation is intentionally not wired yet. It must create a new task from fresh user input and pass current validation/authorization.

@@ -1,0 +1,43 @@
+package dev.jarvis.android
+
+/**
+ * Safe, read-only projection of recovered task metadata for the Home screen.
+ * It intentionally has no arguments, execution identity, grant or output fields.
+ */
+data class RecoveredTaskSummary(
+    val taskId: String,
+    val capabilityLabelZh: String,
+    val capabilityLabelEn: String,
+    val updatedAtMillis: Long
+)
+
+object TaskRecoveryPresentation {
+    fun pendingAttention(results: List<TaskRecoveryResult>): List<RecoveredTaskSummary> =
+        results.asSequence()
+            .filter {
+                it.disposition == TaskRecoveryDisposition.REQUIRES_ATTENTION &&
+                    it.snapshot.state == TaskState.NEEDS_ATTENTION
+            }
+            .map { result ->
+                val snapshot = result.snapshot
+                val labels = capabilityLabels(snapshot.capabilityId)
+                RecoveredTaskSummary(
+                    taskId = snapshot.taskId,
+                    capabilityLabelZh = labels.first,
+                    capabilityLabelEn = labels.second,
+                    updatedAtMillis = snapshot.updatedAtMillis
+                )
+            }
+            .toList()
+
+    private fun capabilityLabels(capabilityId: String): Pair<String, String> =
+        when (capabilityId) {
+            "android.settings.open" -> "打开系统设置" to "Open Android Settings"
+            "app.launch" -> "打开应用" to "Launch app"
+            "device.report" -> "设备信息检查" to "Device report"
+            "root.status" -> "Root 状态检查" to "Root status check"
+            "kernelsu.modules" -> "KernelSU 模块检查" to "KernelSU module check"
+            "system.logcat.capture" -> "系统日志采集" to "System log capture"
+            else -> "未知或已移除的能力" to "Unknown or removed capability"
+        }
+}

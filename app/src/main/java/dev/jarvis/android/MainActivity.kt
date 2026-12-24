@@ -136,6 +136,71 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         return header
     }
 
+    /**
+     * Shows only unresolved recovered work. This is a read-only history surface:
+     * opening an item never invokes a capability, Root command or verifier.
+     */
+    private fun addRecoveredTaskCard() {
+        if (!runtime.snapshotStorageReady) return
+        val pending = TaskRecoveryPresentation.pendingAttention(runtime.recoveryResults)
+        if (pending.isEmpty()) return
+
+        val recoveryCard = card().apply {
+            background = roundedBackground(panel, 16)
+            setPadding(dp(14), dp(13), dp(14), dp(13))
+        }
+        recoveryCard.addView(label(
+            SettingsStore.text("待确认操作", "ACTIONS NEEDING ATTENTION"),
+            10f, cyan, true
+        ))
+        recoveryCard.addView(space(5))
+        recoveryCard.addView(label(
+            SettingsStore.text(
+                "有 ${pending.size} 项上次未能确认完成。查看记录不会执行任何操作。",
+                "${pending.size} previous action(s) could not be confirmed. Viewing is read-only."
+            ), 11f, muted
+        ))
+        pending.take(3).forEach { summary ->
+            recoveryCard.addView(space(9))
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            row.addView(label(
+                if (SettingsStore.language == "en") summary.capabilityLabelEn else summary.capabilityLabelZh,
+                11f, white, true
+            ), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(smallButton(SettingsStore.text("查看", "Inspect")) {
+                showRecoveredTaskDetail(summary)
+            })
+            recoveryCard.addView(row)
+        }
+        if (pending.size > 3) {
+            recoveryCard.addView(space(6))
+            recoveryCard.addView(label(
+                SettingsStore.text("还有 ${pending.size - 3} 项待确认", "${pending.size - 3} more need attention"),
+                10f, muted
+            ))
+        }
+        content.addView(space(12))
+        content.addView(recoveryCard)
+    }
+
+    private fun showRecoveredTaskDetail(summary: RecoveredTaskSummary) {
+        AlertDialog.Builder(this)
+            .setTitle(SettingsStore.text("上次操作未确认完成", "Previous action not confirmed"))
+            .setMessage(
+                (if (SettingsStore.language == "en") summary.capabilityLabelEn else summary.capabilityLabelZh) +
+                    "\\n\\n" +
+                    SettingsStore.text(
+                        "JARVIS 无法确认上次操作是否完成。请先检查设备当前状态。此页面仅展示恢复记录，不会重试或执行任何命令。若要再次操作，请返回对话框重新提出请求；系统会创建新任务并重新检查权限。",
+                        "JARVIS cannot confirm whether the previous action completed. Check the device's current state first. This screen only displays recovery metadata; it will not retry or execute commands. To act again, submit a new request. JARVIS will create a new task and revalidate permissions."
+                    )
+            )
+            .setPositiveButton(SettingsStore.text("知道了", "OK"), null)
+            .show()
+    }
+
     private fun buildNavigation(): View {
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -201,6 +266,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         statusCard.addView(statusLine(SettingsStore.text("Root 能力", "ROOT ACCESS"), SettingsStore.text("按需授权", "ON DEMAND"), cyan))
         statusCard.addView(statusLine(SettingsStore.text("AI 服务", "AI PROVIDER"), SettingsStore.text("尚未连接 · 本地规划", "NOT CONNECTED · LOCAL PLANNER"), muted))
         content.addView(statusCard)
+        addRecoveredTaskCard()
         content.addView(space(18))
 
         content.addView(label(SettingsStore.text("与 JARVIS 对话", "JARVIS CONVERSATION"), 10f, muted, true))
