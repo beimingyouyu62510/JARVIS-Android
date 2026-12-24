@@ -5,7 +5,7 @@ Updated: 2026-12-25
 ## Current code and validation boundary
 
 - **Main:** documentation-only checkpoint; the app-launch consent and transcript lifecycle candidate is not merged.
-- **Active product branch:** `work/ai-transcript-process-recovery`, candidate SHA `a2173f16595b15442dafb3f97385c2168e35587a`.
+- **Active product branch:** `work/ai-transcript-process-recovery`, candidate SHA `b9e1ce0dce79c94b0d40141b8fa071de84246510`.
 - **Branch baseline:** `b7ced66d1f721c32a0b80ae1a0247caddcbce6be`.
 - **Validation:** candidate has not been built; no tests or CI have run for this SHA. Do not describe it as build-verified. OnePlus 9 Pro / crDroid Android 17 validation is also pending.
 - **Focused JVM coverage added but not executed:** eight `ChatTranscriptMessagesTest` cases, four `AppForegroundVerificationPolicyTest` cases, and three `AppLaunchExecutionPipelineTest` cases (15 total). Two additional Activity instrumentation cases cover interrupted launch after recreation and settings-only return; none have run.
@@ -39,7 +39,7 @@ The branch now has deterministic JVM integration coverage connecting the local p
 
 ## Immediate next actions
 
-1. At the next coherent validation boundary, run all 15 focused JVM tests and consolidated Android CI against exact SHA `a2173f16595b15442dafb3f97385c2168e35587a`.
+1. Run all 15 focused JVM tests and consolidated Android CI against exact SHA `b9e1ce0dce79c94b0d40141b8fa071de84246510`; a nullable-command compile blocker found during static review was corrected in this commit.
 2. If CI passes, run API 35 instrumentation for observer/permission behavior, including the two new Activity lifecycle cases. First-use dialog button interaction and actual system-settings handoff still need device/emulator exercise.
 3. Complete the remaining chat → AI proposal → review → consent → authorization → platform dispatch → foreground evidence integration. Do not call the current JVM pipeline tests full end-to-end coverage.
 4. Validate separately on the OnePlus 9 Pro / crDroid Android 17 device; emulator and physical-device evidence must remain distinct.
@@ -57,7 +57,14 @@ Historical audit snapshots and earlier checkpoints are preserved in `docs/archiv
 
 ## Post-settings confirmation lifecycle checkpoint — 2026-12-25
 
-- Candidate SHA: `a2173f16595b15442dafb3f97385c2168e35587a` on `work/ai-transcript-process-recovery`; not merged or validated.
+- Candidate SHA: `b9e1ce0dce79c94b0d40141b8fa071de84246510` on `work/ai-transcript-process-recovery`; not merged or validated.
 - The pending launch marker remains until the user chooses continue/cancel or dismisses the confirmation. Repeated Activity resumes do not show duplicate confirmation; a lost in-memory command after recreation is reported and never replayed.
 - Added one pure policy regression case for confirmation eligibility and two Activity instrumentation cases: interrupted launch after recreation, and settings-only return without a false interruption notice.
 - Focused pending coverage is now 15 JVM tests plus 2 Activity instrumentation tests. No build, tests, CI, or device run has been performed for this SHA.
+
+
+## Static compile-risk correction — 2026-12-25
+
+- Candidate advanced to `b9e1ce0dce79c94b0d40141b8fa071de84246510` on `work/ai-transcript-process-recovery`.
+- Static review found that `pendingCommand` is nullable while `executeCapability` requires a non-null `LocalTaskCommand.InvokeCapability`. The post-settings confirmation branch now captures a checked non-null `commandToResume` before creating dialog callbacks.
+- This is a source-level correction only. No build, unit test, instrumentation, CI, merge, or device validation has run for the new SHA.
