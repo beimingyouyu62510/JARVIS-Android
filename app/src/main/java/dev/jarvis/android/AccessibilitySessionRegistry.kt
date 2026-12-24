@@ -58,7 +58,10 @@ internal sealed class AccessibilityTicketResult {
 }
 
 internal sealed class AccessibilityActionClaim {
-    class Authorized internal constructor(val ticket: AccessibilityActionTicket) : AccessibilityActionClaim() {
+    class Authorized internal constructor(
+        val ticket: AccessibilityActionTicket,
+        private val claimedAtElapsedMillis: Long
+    ) : AccessibilityActionClaim() {
         private val receiptCreated = java.util.concurrent.atomic.AtomicBoolean(false)
 
         /** A claim can produce exactly one receipt; its expected state is ticket-bound. */
@@ -66,7 +69,9 @@ internal sealed class AccessibilityActionClaim {
             dispatchStartedAtElapsedMillis: Long,
             outcome: AccessibilityDispatchOutcome
         ): AccessibilityActionReceipt? {
-            if (dispatchStartedAtElapsedMillis < 0L) return null
+            if (dispatchStartedAtElapsedMillis < claimedAtElapsedMillis ||
+                dispatchStartedAtElapsedMillis < 0L
+            ) return null
             if (!receiptCreated.compareAndSet(false, true)) return null
             return AccessibilityActionReceipt(
                 identity = ticket.identity,
@@ -193,7 +198,8 @@ internal class AccessibilitySessionRegistry(
     @Synchronized
     fun claimActionTicket(ticket: AccessibilityActionTicket): AccessibilityActionClaim {
         val session = active ?: return rejectedClaim(AccessibilityActionClaim.Reason.NO_ACTIVE_SESSION)
-        if (nowElapsedMillis() >= session.handle.expiresAtElapsedMillis) {
+        val claimedAt = nowElapsedMillis()
+        if (claimedAt >= session.handle.expiresAtElapsedMillis) {
             active = null
             return rejectedClaim(AccessibilityActionClaim.Reason.EXPIRED)
         }
@@ -218,7 +224,7 @@ internal class AccessibilitySessionRegistry(
         }
         session.pendingTicket = null
         session.actionsClaimed += 1
-        return AccessibilityActionClaim.Authorized(ticket)
+        return AccessibilityActionClaim.Authorized(ticket, claimedAt)
     }
 
     @Synchronized

@@ -38,7 +38,7 @@ class AccessibilityPostconditionVerifierTest {
     private fun receipt(
         operationId: String = "focus_search",
         outcome: AccessibilityDispatchOutcome = AccessibilityDispatchOutcome.DISPATCHED,
-        at: Long = 1_000L
+        at: Long = 10_000L
     ): AccessibilityActionReceipt = claim(operationId).createReceipt(at, outcome)!!
 
     @Test fun dispatchWithoutIndependentObservationNeedsAttention() {
@@ -48,7 +48,7 @@ class AccessibilityPostconditionVerifierTest {
     @Test fun exactRegistryBoundPostconditionObservedAfterDispatchVerifies() {
         val receipt = receipt()
         assertEquals("search_field_focused", receipt.expectedPostconditionId)
-        val observation = receipt.recordPostconditionObservation("search_field_focused", 1_050L)
+        val observation = receipt.recordPostconditionObservation("search_field_focused", 10_050L)
         assertNotNull(observation)
         assertEquals(TaskVerificationResult.VERIFIED, verifier.verify(receipt, observation))
     }
@@ -58,7 +58,7 @@ class AccessibilityPostconditionVerifierTest {
         val submit = receipt("submit_search")
         assertEquals("search_field_focused", focus.expectedPostconditionId)
         assertEquals("results_visible", submit.expectedPostconditionId)
-        val substituted = focus.recordPostconditionObservation("results_visible", 1_050L)!!
+        val substituted = focus.recordPostconditionObservation("results_visible", 10_050L)!!
         assertEquals(TaskVerificationResult.NEEDS_ATTENTION, verifier.verify(focus, substituted))
     }
 
@@ -71,44 +71,49 @@ class AccessibilityPostconditionVerifierTest {
 
     @Test fun wrongObservedStateDoesNotBecomeSuccess() {
         val receipt = receipt()
-        val observation = receipt.recordPostconditionObservation("search_results_open", 1_050L)!!
+        val observation = receipt.recordPostconditionObservation("search_results_open", 10_050L)!!
         assertEquals(TaskVerificationResult.NEEDS_ATTENTION, verifier.verify(receipt, observation))
     }
 
     @Test fun staleObservationCannotVerify() {
-        val receipt = receipt(at = 1_000L)
-        val observation = receipt.recordPostconditionObservation("search_field_focused", 999L)!!
+        val receipt = receipt(at = 10_000L)
+        val observation = receipt.recordPostconditionObservation("search_field_focused", 9_999L)!!
         assertEquals(TaskVerificationResult.FAILED, verifier.verify(receipt, observation))
     }
 
     @Test fun observationFromAnotherAttemptCannotBeReused() {
         val first = receipt()
-        val second = claim().createReceipt(1_000L, AccessibilityDispatchOutcome.DISPATCHED)!!
-        val observation = first.recordPostconditionObservation("search_field_focused", 1_050L)!!
+        val second = claim().createReceipt(10_000L, AccessibilityDispatchOutcome.DISPATCHED)!!
+        val observation = first.recordPostconditionObservation("search_field_focused", 10_050L)!!
         assertEquals(TaskVerificationResult.FAILED, verifier.verify(second, observation))
     }
 
     @Test fun claimCanCreateOnlyOneReceipt() {
         val authorized = claim()
-        assertNotNull(authorized.createReceipt(1_000L, AccessibilityDispatchOutcome.DISPATCHED))
-        assertNull(authorized.createReceipt(1_001L, AccessibilityDispatchOutcome.DISPATCHED))
+        assertNotNull(authorized.createReceipt(10_000L, AccessibilityDispatchOutcome.DISPATCHED))
+        assertNull(authorized.createReceipt(10_001L, AccessibilityDispatchOutcome.DISPATCHED))
+    }
+
+    @Test fun dispatchTimestampBeforeTicketClaimCannotCreateReceipt() {
+        val authorized = claim()
+        assertNull(authorized.createReceipt(9_999L, AccessibilityDispatchOutcome.DISPATCHED))
+        assertNotNull(authorized.createReceipt(10_000L, AccessibilityDispatchOutcome.DISPATCHED))
     }
 
     @Test fun negativeDispatchTimestampCannotCreateReceipt() {
         val authorized = claim()
         assertNull(authorized.createReceipt(-1L, AccessibilityDispatchOutcome.DISPATCHED))
-        assertNotNull(authorized.createReceipt(1_000L, AccessibilityDispatchOutcome.DISPATCHED))
     }
 
     @Test fun observationCanBeRecordedOnlyOnce() {
         val receipt = receipt()
-        assertNotNull(receipt.recordPostconditionObservation("search_field_focused", 1_050L))
-        assertNull(receipt.recordPostconditionObservation("search_field_focused", 1_060L))
+        assertNotNull(receipt.recordPostconditionObservation("search_field_focused", 10_050L))
+        assertNull(receipt.recordPostconditionObservation("search_field_focused", 10_060L))
     }
 
     @Test fun observationFromAnEarlierDispatchCannotVerify() {
-        val receipt = receipt(at = 1_000L)
-        val observation = receipt.recordPostconditionObservation("search_field_focused", 999L)!!
+        val receipt = receipt(at = 10_000L)
+        val observation = receipt.recordPostconditionObservation("search_field_focused", 9_999L)!!
         assertTrue(verifier.verify(receipt, observation) == TaskVerificationResult.FAILED)
     }
 }
