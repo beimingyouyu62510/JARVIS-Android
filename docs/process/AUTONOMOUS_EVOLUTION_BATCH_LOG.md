@@ -48,3 +48,17 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
 - No efficiency gain is claimed at phase start. Do not create CI runs, permissions, data collection, dashboards or costs merely for this phase.
 - After Round 10: retrospective and pruning, then resume product delivery with one real daily-use workflow that JARVIS can plan, authorize, execute, independently verify and recover honestly.
 - The ten dialogue rounds are distinct from the approximately five-work-session code/CI batch cadence.
+
+
+## Round 2/10 — CI flow baseline and cancellation safety — 2026-12-25
+
+- Focus: replace assumptions about CI waste with evidence from recent GitHub Actions history.
+- Sample: Android CI runs #340–#349 (10 consecutive runs, 2026-12-24 18:24–19:31 UTC): 8 succeeded, 1 was cancelled, and 1 failed. This is a historical sample, not a claim that all ten were redundant.
+- Failure diagnosis: run #345 (run ID `51648135323`, commit `2849b35c`) failed in `compileDebugKotlin` at `MainActivity.kt:598` because a local `val text: TextView` shadowed the Activity's `text` property. Gradle reported `BUILD FAILED in 21s`. This was a real source defect caught by CI, not an infrastructure failure.
+- Cancellation evidence: run #346 (run ID `51648511902`) completed as cancelled while the Gradle validation step was running; shell and KernelSU ZIP checks had completed. The exact cancellation actor/reason is not established from the available job summary.
+- Current workflow inspection: `.github/workflows/android-ci.yml` now triggers on PRs to `main` and manual `workflow_dispatch`; direct main pushes do not trigger it. Concurrency is grouped by `github.ref` with `cancel-in-progress: true`.
+- Diagnosis: consolidated trigger cadence is now structurally in place, but there is a remaining safety/efficiency edge case: two manual main-branch dispatches share the same concurrency group, so a newer dispatch can cancel an already-running main validation/release job. This is a configuration risk inferred from the workflow, not an observed cause of run #346.
+- Recommendation: in a future workflow edit, retain cancellation of superseded PR validation, but set cancellation to false for `workflow_dispatch` runs (or otherwise isolate manual main runs). Do not change this merely to claim an efficiency gain; make the narrow config adjustment in a code/config batch and validate it once at that batch boundary.
+- Experiment decision: adopt the existing PR + manual-main batch trigger policy provisionally; defer the conditional-cancellation config tweak until the next workflow edit or until a manual-run collision is observed.
+- No efficiency gain is claimed. No new CI run was started for this diagnostic/documentation round.
+- Round count: 2/10. Next round should focus on prioritization/task decomposition and measurable acceptance, not more CI policy.

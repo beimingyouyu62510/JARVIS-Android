@@ -1035,3 +1035,12 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Keep the existing ~5 meaningful work-session code/CI batch cadence separate from the 10 dialogue rounds. No CI/build is triggered merely by these documentation updates.
 - After Round 10: review evidence and overhead, remove process bloat, then resume the first end-to-end real daily-use task on the target phone.
 - No product code changed in this documentation update.
+
+
+## Current continuation checkpoint — 2026-12-25 (engineering-efficiency Round 2)
+
+- Ten-round phase: Round 2/10 completed with an evidence-based CI flow review; see `docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md`.
+- Historical Android CI sample #340–#349: 8 success, 1 cancelled, 1 source-code failure. #345 was a Kotlin compile error at `MainActivity.kt:598`, not a runner/infrastructure failure; #346 was cancelled during Gradle validation, but the exact cancellation cause is unknown.
+- Current `.github/workflows/android-ci.yml` uses PR validation plus manual main dispatch and `cancel-in-progress: true`. Potential edge case: concurrent manual main dispatches can cancel one another. Recommendation is to preserve superseded-PR cancellation but disable cancellation for manual dispatch; defer the small workflow edit until a relevant config batch or observed collision.
+- No CI run was started for this docs-only diagnostic. Do not claim measured savings; evaluate the current consolidated cadence at the next completed code batch.
+- Next efficiency round: improve task prioritization/decomposition and acceptance criteria without adding a new dashboard or metrics burden.
