@@ -296,3 +296,14 @@
 - UI integration must keep reviewed items accessible in history, distinguish user self-report from trusted verification, and never add retry/resume side effects.
 - Next batch: TaskRuntime wiring and JVM tests, then compact Home state and an accessible recovery history UI with side-effect-free review actions.
 - CI #51565383460 for code SHA `5609112d1987a33137ad6e76e2485f7bc62bb772` remains in progress at Gradle validation at last poll; no artifacts/conclusion. No emulator or physical-device validation has been run.
+
+
+## Recovery review runtime wiring — implementation status (2026-12-24)
+
+- `TaskRuntime` now owns a separate `RecoveryReviewRepository` backed by `AtomicFileRecoveryReviewStore` at app-private `task-recovery/review.v1`.
+- Initialization is gated on successful primary snapshot initialization and binds review records to the complete retained `NEEDS_ATTENTION` snapshot IDs, not the Home screen's truncated list.
+- Review-store readiness/failure is independent from `snapshotStorageReady`. Corrupt/unavailable review metadata is not reset and does not disable otherwise healthy task execution; review state is unavailable instead of being misreported as NOT_REVIEWED.
+- `TaskRecoveryPresentation.reviewableTaskIds` is covered by JVM tests for inclusion of all attention records and exclusion of terminal records.
+- Code commits: `8499a5821d1fb602157447acc45b64a91b2acfa3`, `ed96d751efccfd08ba25aefbb3c983798a4b9ad0`, `85a7e76e3797f46554e3b0af5b3eaffdf8c76b4e`.
+- **Not implemented yet:** UI acknowledgement controls, self-reported outcome controls, all-items recovery history, runtime instrumentation for review-store failure isolation, and real-device validation.
+- Next: test runtime integration/failure isolation, then implement review UI. Never let user self-report become trusted verification or a retry grant.

@@ -433,3 +433,15 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Home UI should remain compact. Keep the first three attention items on Home; expose reviewed/self-reported states in an accessible recovery-history view, clearly distinguish self-report from system verification, and never hide reviewed entries.
 - No code was changed during this read-only preparation. Exact-SHA CI #51565383460 is still in progress at Gradle validation at last poll; no artifacts/conclusion. No emulator or physical-device validation.
 - Next implementation batch: add independent review-store readiness/failure state to `TaskRuntime`; add repository/runtime JVM coverage; add explicit review actions and an all-items history surface; test that each review action is side-effect-free and that corrupt review storage does not poison task snapshot availability.
+
+
+## 31. Recovery review runtime integration — implementation checkpoint (2026-12-24)
+
+- Runtime wiring is implemented across code commits `8499a5821d1fb602157447acc45b64a91b2acfa3`, `ed96d751efccfd08ba25aefbb3c983798a4b9ad0` and `85a7e76e3797f46554e3b0af5b3eaffdf8c76b4e`.
+- `TaskRuntime` now owns an independent app-private `task-recovery/review.v1` AtomicFile repository. It initializes only after primary task snapshots load successfully, using the complete retained `NEEDS_ATTENTION` ID set.
+- Review-store initialization errors are isolated: they expose a separate readiness/failure state and do not mark healthy primary snapshot storage unavailable, reset review data, or disable task execution. If primary snapshot storage is unavailable, review state is also unavailable rather than presenting false NOT_REVIEWED values.
+- Added a pure projection helper and JVM coverage proving the reviewable ID set includes all retained attention snapshots and excludes terminal history.
+- The existing UI remains read-only; review actions and all-items history are **not yet implemented**. Do not claim user acknowledgement is available.
+- CI #51565383460 still reports in_progress at Gradle validation for its original SHA `5609112d1987a33137ad6e76e2485f7bc62bb772`; it does not validate the later runtime wiring. The new code commits may have superseded/cancelled that run; inspect exact-SHA runs for current HEAD.
+- No API 35 emulator or physical OnePlus validation has been performed for runtime wiring.
+- Next: add tests for runtime failure isolation and repository integration, then add compact review actions/history UI. Ensure review-store corruption cannot poison task snapshot readiness and that reviewed items remain accessible.

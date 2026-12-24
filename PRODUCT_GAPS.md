@@ -168,3 +168,12 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - Reviewed entries remain accessible in history. User-reported completion/not-completion remains visibly self-reported and never changes `NEEDS_ATTENTION`, never counts as verification and never authorizes retry.
 - Current retention binding: reviewable IDs come from all retained `NEEDS_ATTENTION` snapshots. This state is not evicted by the current snapshot repository. Revisit both stores before changing that policy.
 - Exact-SHA Android CI #51565383460 targets code SHA `5609112d1987a33137ad6e76e2485f7bc62bb772`. At the last check it was in progress at the Gradle validation step; no conclusion or artifacts. No API 35 emulator or physical OnePlus validation has been performed.
+
+
+### Recovery review runtime integration — implementation update (2026-12-24)
+
+- The separate review metadata store is now wired into process-owned `TaskRuntime`. It uses its own app-private AtomicFile and independent readiness/failure status.
+- The reviewable ID set is derived from all retained `NEEDS_ATTENTION` snapshots. Terminal and unstarted PROPOSED records are excluded; the Home list's three-item presentation limit does not truncate the review domain.
+- If primary task history is unavailable, review status is unavailable. If only review storage fails or is corrupt, original task history remains available and task execution is not disabled. Corrupt review bytes are not silently cleared.
+- Added JVM coverage for the complete reviewable-ID projection.
+- Remaining: runtime-level failure-isolation tests, review-state UI actions, accessible full history, and explicit self-report labeling. No emulator or physical-device validation for this integration yet.
