@@ -1,3 +1,13 @@
+## Typography correction — 2026-12-25
+
+- User installed the Liquid Glass build on OnePlus 9 Pro and reported that the default interface text is too small.
+- Root cause: the app defaulted to 100%; many secondary labels used 9–12sp, and several manually-created TextViews (status chip, navigation, send button) bypassed the app font-scale preference.
+- Current batch: set first-install default to 115%; widen selectable scale to 90–140%; centralize text sizing with a minimum readable baseline for micro-labels; include status, navigation, chat, composer, quick actions, diagnostics, logs and settings; preserve Android system font scaling.
+- Validate exact-SHA fast CI, then install the new APK and review at 115% and 140% on OnePlus 9 Pro. Specifically check Chinese/English wrapping, compact rows, keyboard/composer, scrolling and bottom navigation. Do not claim physical visual validation until the user reports it.
+- Previous Liquid Glass code SHA: 932bceaecd8f4333267e4372f86f6cfa22fc116d; its exact-SHA Android CI #339 passed (run 51641077297).
+
+---
+
 ## UI polish milestone — 2026-12-25
 
 - User reprioritized the next work batch: polish the app UI and launcher icon before resuming the physical-device feature-validation gate.

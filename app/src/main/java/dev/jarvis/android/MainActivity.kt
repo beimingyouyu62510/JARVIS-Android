@@ -125,7 +125,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         val status = TextView(this).apply {
             text = if (storageReady) SettingsStore.text("● 本地核心就绪", "● LOCAL CORE READY")
                 else SettingsStore.text("● 核心受限", "● CORE LIMITED")
-            textSize = 9f
+            textSize = scaledTextSize(11f)
             setTextColor(statusColor)
             setPadding(dp(10), dp(7), dp(10), dp(7))
             background = roundedBackground(
@@ -297,7 +297,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun navButton(text: String, tab: String) = Button(this).apply {
         this.text = text
-        textSize = 11f
+        textSize = scaledTextSize(13f)
         isAllCaps = false
         setTextColor(if (currentTab == tab) white else muted)
         background = if (currentTab == tab) glassBackground(16, accented = true) else roundedBackground(Color.TRANSPARENT, 16)
@@ -401,7 +401,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }
         val input = EditText(this).apply {
             hint = SettingsStore.text("输入任务，例如：打开设置", "Type a task, e.g. open settings")
-            textSize = 13f * SettingsStore.fontScale / 100f
+            textSize = scaledTextSize(15f)
             setTextColor(white)
             setHintTextColor(muted)
             setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -421,7 +421,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         composer.addView(input, LinearLayout.LayoutParams(0, dp(48), 1f))
         val send = TextView(this).apply {
             text = SettingsStore.text("发送", "SEND")
-            textSize = 11f
+            textSize = scaledTextSize(13f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(5, 20, 34))
@@ -473,7 +473,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         resultCard.addView(space(6))
         resultCard.addView(TextView(this).apply {
             text = latestDiagnostic
-            textSize = 10f * SettingsStore.fontScale / 100f
+            textSize = scaledTextSize(12f)
             setTextColor(white)
             typeface = Typeface.MONOSPACE
             setTextIsSelectable(true)
@@ -489,7 +489,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }
         val bubble = TextView(this).apply {
             text = message
-            textSize = 12f * SettingsStore.fontScale / 100f
+            textSize = scaledTextSize(14f)
             setTextColor(if (fromUser) Color.WHITE else white)
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = if (fromUser) glassBackground(16, accented = true) else glassBackground(16)
@@ -503,7 +503,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private fun quickAction(text: String, action: () -> Unit): TextView =
         TextView(this).apply {
             this.text = text
-            textSize = 10f * SettingsStore.fontScale / 100f
+            textSize = scaledTextSize(12f)
             gravity = Gravity.CENTER
             setTextColor(cyan)
             background = glassBackground(14)
@@ -936,7 +936,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
         val logText = TextView(this).apply {
             text = AppLogger.readRecent(200, currentLogFilter) + "\n\nLatest system logcat: " + if (AppLogger.hasSystemSnapshot()) "captured and ready to export" else "not captured"
-            textSize = 10f * SettingsStore.fontScale / 100f
+            textSize = scaledTextSize(12f)
             setTextColor(white)
             typeface = Typeface.MONOSPACE
             setPadding(dp(12), dp(14), dp(12), dp(14))
@@ -1314,7 +1314,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun smallButton(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
-        textSize = 10f * SettingsStore.fontScale / 100f
+        textSize = scaledTextSize(12f)
         isAllCaps = false
         setTextColor(cyan)
         background = glassBackground(12)
@@ -1322,10 +1322,22 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         setOnClickListener { action() }
     }
 
+    /** Keeps secondary labels readable while honoring app and Android system font scaling. */
+    private fun scaledTextSize(requestedSp: Float): Float {
+        val readableBase = when {
+            requestedSp < 10f -> 11f
+            requestedSp < 11f -> 12f
+            requestedSp < 12f -> 13f
+            requestedSp < 14f -> 14f
+            else -> requestedSp
+        }
+        return readableBase * SettingsStore.fontScale / 100f
+    }
+
     private fun label(text: String, size: Float, color: Int, bold: Boolean = false) =
         TextView(this).apply {
             this.text = text
-            textSize = size * SettingsStore.fontScale / 100f
+            textSize = scaledTextSize(size)
             setTextColor(color)
             if (bold) typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }

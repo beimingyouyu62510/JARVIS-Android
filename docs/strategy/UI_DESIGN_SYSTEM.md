@@ -38,3 +38,12 @@
 - [ ] Adaptive launcher icon previews correctly in circle, squircle and teardrop masks.
 - [ ] OnePlus 9 Pro visual check: text legibility, status/navigation bars, scrolling, keyboard/composer and bottom navigation.
 - [ ] Check dark and light themes and font scaling; no clipped Chinese/English labels.
+
+
+## Typography and readability baseline — 2026-12-25
+
+- Default in-app text scale is 115% for first installs; an explicit saved user choice is preserved.
+- The font-size control offers 90%, 100%, 110%, 115%, 120%, 130% and 140%.
+- Shared text sizing raises former micro-labels (9–11sp) to a readable baseline before applying the user's scale. Status chips, navigation, composer, chat, quick actions, diagnostic output and logs use the same sizing helper.
+- TextView sizes remain in Android scaled pixels, so the operating-system accessibility font scale continues to apply. Avoid fixed-height text containers; preserve wrapping and scroll behavior.
+- Review Chinese and English layouts at 115% and 140%, especially compact rows, status values, composer and bottom navigation. Do not shrink body text merely to fit a row; allow wrapping or revise the row layout.

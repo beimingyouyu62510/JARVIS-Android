@@ -1,3 +1,13 @@
+## UI typography readability — 2026-12-25
+
+- [x] Physical-device feedback identified undersized default typography on the first Liquid Glass build.
+- [x] Static source audit found inconsistent text scaling: 100% default, 9–12sp micro-labels, and direct TextViews bypassing the app scale.
+- [ ] Verify new 115% default and 90–140% scale control with exact-SHA Android CI.
+- [ ] OnePlus 9 Pro visual acceptance at 115% and 140%: no clipped Chinese/English text, row collisions, composer overlap, or navigation truncation.
+- Acceptance: body copy is comfortably readable at first launch; supporting labels remain legible; larger system/app font settings remain usable without clipping.
+
+---
+
 ## UI/UX gaps — 2026-12-25
 
 - [P2] First Liquid Glass-inspired visual pass is implemented, but still requires exact-SHA CI and physical-device review for clipping, contrast, font scaling, keyboard, scrolling and adaptive icon masks.
