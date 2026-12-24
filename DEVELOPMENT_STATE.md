@@ -66,3 +66,11 @@
 - This test has not yet executed on an Android emulator. It is not counted as passing until an exact-SHA API 35 instrumentation workflow completes successfully.
 - Previous exact-SHA Android CI for `15fd66a32fd872e9e43c3ee16f197e7b397f3c14` passed. Its API 35 instrumentation run was still in progress at the last check; an older attempt failed at emulator startup before app tests.
 - Next gate: API 35 emulator startup and full `connectedDebugAndroidTest` on the new commit.
+
+
+## Hosted emulator strategy update — 2026-12-24
+
+- Changed API 35 instrumentation from `google_apis` to `aosp_atd`; Play services are not required by the current test suite.
+- Explicitly configured TCG software acceleration, 2 cores, 2048 MB RAM, disabled snapshots and a 900-second boot allowance.
+- Workflow change: `95d9a1a1714c062f512d2859f7b11a8211b752a4`. This is a mitigation hypothesis, not a verified fix until the exact-SHA emulator job completes and runs the test suite.
+- Background/foreground completion-delivery instrumentation was added in `83e9a4aa09bb8be4b953e6bf6700490857349764`; it remains unverified until emulator execution.

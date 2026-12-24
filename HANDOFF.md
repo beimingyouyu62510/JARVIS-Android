@@ -214,3 +214,12 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - The latest API 35 run for `15fd66a32fd872e9e43c3ee16f197e7b397f3c14` was still in progress at the time of this update. Earlier run `51483728760` failed before tests because the emulator device never appeared; it did not produce an app-test failure.
 - Android CI for `15fd66a32fd872e9e43c3ee16f197e7b397f3c14` passed, including lint, JVM tests, debug APK build and APK/KernelSU artifact uploads.
 - Next: resolve the hosted emulator boot issue, then run the full exact-HEAD instrumentation suite. Do not expand platform scope until the first emulator execution is green.
+
+
+## 16. Hosted emulator strategy update — 2026-12-24
+
+- The first TCG-enabled API 35 `google_apis` emulator attempt remained in boot polling without exposing `emulator-5554`; no instrumentation assertions ran.
+- Switched the hosted test image to API 35 `aosp_atd`, which is designed for automated testing and does not include unneeded Google Play services. The test suite uses Android framework and AndroidX Test APIs only.
+- Explicitly selected software acceleration, 2 CPU cores, 2048 MB RAM, no snapshots, and a 900-second emulator boot timeout; the job timeout is 35 minutes.
+- The workflow change is in `95d9a1a1714c062f512d2859f7b11a8211b752a4`. Await the exact-SHA result before treating the runner strategy as successful.
+- The Activity stopped/resumed mailbox test is included in the preceding code commit `83e9a4aa09bb8be4b953e6bf6700490857349764`.
