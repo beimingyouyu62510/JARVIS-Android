@@ -224,3 +224,17 @@ Do not launch all experiments at once. Choose at most one or two per batch, and 
 ## 11. Operational protocol
 
 The repeatable session, batch, evidence, autonomy-level and rollback procedures are defined in [Autonomous Evolution Operating Protocol](AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md). Treat that document as the execution procedure for this policy. It does not grant new product permissions or authorize self-modification of safety boundaries.
+
+
+## 12. Ten-round engineering-efficiency foundation phase — 2026-12-25
+
+User-approved decision: complete **10 substantive dialogue/work rounds** focused on strengthening engineering efficiency before returning to the product-capability roadmap. This is a bounded foundation phase, not an indefinite pause on product delivery.
+
+- Round 1/10 is this project assessment and explicit phase decision.
+- Count only meaningful analysis, a process improvement, a reviewed/tested experiment or a consequential decision. Do not count each short “continue” message separately.
+- Scope: planning/prioritization, task decomposition, WIP/batch control, evidence and validation flow, CI scheduling, handoff/context continuity, knowledge reuse, failure diagnosis, automation selection and retrospectives.
+- Each round must produce a useful outcome or conclude that no change is justified. Prefer refining existing authoritative docs/workflows over parallel documents, metrics or dashboards. Do not force ten new mechanisms.
+- Do not claim time savings or quality gains without comparable evidence. Do not create CI runs, permissions, data collection or costs merely for this phase.
+- Preserve all security, test, review and approval gates. Process improvements must serve reliable JARVIS delivery.
+- After Round 10, evaluate and prune the process, then resume product delivery with the first real, independently verifiable daily-use task workflow.
+- This phase is separate from the approximately five meaningful work-session code/CI batch cadence; the two counts do not replace one another.

@@ -36,3 +36,15 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
 - Batch 1 remains ACTIVE. The regression tests have not been executed yet. The next validation gate is consolidated Android CI on the exact candidate SHA; physical OnePlus 9 Pro checks remain independent and pending.
 - Experiment decision: pending.
 - Next action: complete the focused source/test change, then continue a bounded review of completion delivery and viewport behavior. Run consolidated CI at the batch boundary and keep physical-device validation separate.
+
+
+## Ten-round engineering-efficiency foundation phase — 2026-12-25
+
+- User-approved phase: complete 10 substantive dialogue/work rounds focused on engineering-efficiency foundations before resuming the next planned product-capability milestone.
+- Round 1/10: project capability/gap/strength/weakness assessment and explicit agreement on the bounded phase.
+- Count substantive analysis, process change, experiment or decision; do not count short “continue” messages as separate rounds.
+- Expected coverage: planning/prioritization; task decomposition and acceptance; WIP/batch design; CI and validation flow; evidence quality; handoff/context continuity; reusable knowledge; failure diagnosis/rework; automation selection; retrospective and phase exit.
+- This is not a requirement to add ten documents, metrics or tools. Improve or simplify existing mechanisms where possible; a round may conclude no change if evidence does not justify one.
+- No efficiency gain is claimed at phase start. Do not create CI runs, permissions, data collection, dashboards or costs merely for this phase.
+- After Round 10: retrospective and pruning, then resume product delivery with one real daily-use workflow that JARVIS can plan, authorize, execute, independently verify and recover honestly.
+- The ten dialogue rounds are distinct from the approximately five-work-session code/CI batch cadence.
