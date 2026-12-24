@@ -509,3 +509,8 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - AI remains a single-action proposal limited to non-Root Settings/app-launch capabilities. No model-controlled permission, risk, route, shell, Root, task ID, verification result or multi-step execution.
 - Current integration fast CI is pending. Existing provider parser/Keystore instrumentation is present but has not yet been run on API 35 for this code checkpoint.
 - Remaining critical gaps: destination-state verification, genuine OnePlus 9 Pro validation, provider usability and failure/recreation edge cases. A dispatch acknowledgement is not verified task success.
+
+
+### CI #311 compile fix
+
+- Exact-SHA run #311 failed at `MainActivity.kt:902`: `EditText` has no Kotlin `singleLine` property setter. Replaced it with the Android `setSingleLine(true)` method. No behavioral change intended. The failure was a compile-time UI wiring issue; shell and KernelSU ZIP checks passed. Re-run exact-SHA CI after this fix.

@@ -661,3 +661,8 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Exact-SHA fast CI for the current integration commit is pending. The API 35 instrumentation tests for parser and encrypted credential storage are also pending execution; CI compilation is not runtime evidence.
 - Android Intent dispatch remains unverified destination state. A successful launch request is not proof the target app completed the user's goal.
 - Next: complete exact-SHA CI; run the manual API 35 instrumentation batch; then have the user configure their own API key and test one low-risk app-launch/Settings flow on-device. OnePlus 9 Pro / crDroid Android 17 validation remains a separate release gate.
+
+
+### CI #311 compile fix
+
+- Exact-SHA run #311 failed at `MainActivity.kt:902`: `EditText` has no Kotlin `singleLine` property setter. Replaced it with the Android `setSingleLine(true)` method. No behavioral change intended. The failure was a compile-time UI wiring issue; shell and KernelSU ZIP checks passed. Re-run exact-SHA CI after this fix.

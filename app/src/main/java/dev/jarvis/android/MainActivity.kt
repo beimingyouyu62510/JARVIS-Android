@@ -899,7 +899,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         val input = EditText(this).apply {
             hint = SettingsStore.text("粘贴 OpenAI API Key", "Paste OpenAI API key")
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            singleLine = true
+            setSingleLine(true)
             setTextColor(white)
             setHintTextColor(muted)
         }

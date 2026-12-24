@@ -315,3 +315,8 @@ No API key UI or active provider chat call is available to users yet. The provid
 - [ ] Destination-state observation and end-to-end goal verification remain unimplemented.
 
 The first AI experience supports only a single proposed action: open Android Settings or launch an exactly named installed app. The task text and fixed planner instructions are sent to OpenAI only after the user configures a key. Local logs, Root output, task history and device telemetry are not sent. Provider access may incur API charges separate from a ChatGPT subscription. Model output never controls privilege, authorization, execution route, shell commands or verification.
+
+
+### CI #311 compile fix
+
+- Exact-SHA run #311 failed at `MainActivity.kt:902`: `EditText` has no Kotlin `singleLine` property setter. Replaced it with the Android `setSingleLine(true)` method. No behavioral change intended. The failure was a compile-time UI wiring issue; shell and KernelSU ZIP checks passed. Re-run exact-SHA CI after this fix.
