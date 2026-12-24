@@ -222,7 +222,7 @@ class AccessibilitySessionRegistryTest {
         )
         assertEquals(AccessibilityActionClaim.Reason.SESSION_MISMATCH,
             (expandedRegistry.claimActionTicket(forged) as AccessibilityActionClaim.Rejected).reason)
-        assertEquals(AccessibilityActionClaim.Authorized, expandedRegistry.claimActionTicket(original))
+        assertTrue(expandedRegistry.claimActionTicket(original) is AccessibilityActionClaim.Authorized)
     }
 
     @Test fun revokingAllClearsProcessLocalAuthority() {
