@@ -70,12 +70,13 @@ Work in this dependency order. Finish and verify one coherent batch before start
 - See [ADR-0004](docs/decisions/ADR-0004-live-trusted-execution-policy.md).
 
 ### P1 — Process-level task ownership and durable task closure
-- Introduce a small process-level runtime owner; Activity recreation must not destroy a running task or its worker.
-- Wire the hardened snapshot repository to live lifecycle transitions.
-- Persist the RUNNING boundary before any side effect; if persistence fails, do not dispatch.
+- [x] Introduce a small process-level runtime owner; Activity recreation no longer shuts down the task worker or recreates the task/auth/verification coordinators.
+- [x] Wire the hardened snapshot repository to live lifecycle transitions, with durable state changes committed before the in-memory lifecycle is published.
+- [x] Persist the RUNNING write-ahead boundary before any capability side effect; if persistence fails, authorization fails closed and dispatch is not reached.
 - Keep grants, challenges, raw arguments, conversations and Root output out of snapshots.
 - Restore state on startup without replay. Any task that may have dispatched becomes needs-attention/unknown until safely reconciled.
-- Add tests for Activity recreation, stale worker completion, process restart, corrupt/unsupported snapshots and persist-failure fail-closed behavior.
+- [x] Add JVM coverage for durable RUNNING boundary, persist-failure fail-closed behavior, dispatch/verification persistence and conservative process-restart recovery.
+- [ ] Add instrumentation coverage for actual Activity recreation/background execution, stale UI completion and Android AtomicFile behavior; JVM tests do not replace these device/platform checks.
 - Evaluate Service/WorkManager only if task duration/background execution requirements justify them; do not add infrastructure speculatively.
 
 ### P2 — Evidence binding at the adapter boundary

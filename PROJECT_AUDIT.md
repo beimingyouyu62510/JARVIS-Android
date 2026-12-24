@@ -425,3 +425,8 @@ The earlier finding that verification evidence lacked task/step/capability/attem
 - The immediately preceding commit `921838a0a47241ddd760f2a6f01a231c4cd37fdb` had CI #230 fail; the follow-up fix is what is verified green. This historical failure is not a failure of current HEAD.
 - Compound app-intent guard and app-name suffix regression tests are included in the passing current-HEAD workflow.
 - Next P1 remains moving task/worker ownership to process scope and connecting the hardened snapshot repository to live execution with persist-before-side-effect and conservative startup recovery.
+
+
+#### Process ownership and durable lifecycle implementation update (2026-12-24)
+
+The P1 process-runtime and live snapshot integration is now implemented in source: `JarvisApplication` owns a process-scoped `TaskRuntime`; task/authorization/verification coordination and the diagnostic worker are no longer recreated per Activity. `TaskLifecycleCoordinator` commits the snapshot transition before publishing it to the in-memory orchestrator, including a RUNNING write-ahead marker before any platform side effect. Repository write failure prevents the task from entering RUNNING. Startup recovery classifies potentially dispatched work as NEEDS_ATTENTION and never replays it. JVM regression tests cover these contracts. Remaining validation: Android instrumentation for Activity recreation and actual AtomicFile behavior, plus target-device Root/background execution checks. This does not claim work survives OS process death; only its safe metadata recovery does.

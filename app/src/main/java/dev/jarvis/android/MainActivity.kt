@@ -23,18 +23,20 @@ import java.util.concurrent.atomic.AtomicBoolean
 class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
-    private val busy = AtomicBoolean(false)
-    private val diagnosticCancellationRequested = AtomicBoolean(false)
-    private val taskCoordinator = TaskLifecycleCoordinator()
-    private val authorizationGate = AuthorizedCapabilityGate()
-    private val authorizedTaskCoordinator = AuthorizedTaskCoordinator(taskCoordinator, authorizationGate)
-    private val verificationCoordinator = TaskVerificationCoordinator()
-    private val worker = Executors.newSingleThreadExecutor()
+    private val runtime: TaskRuntime get() = (application as JarvisApplication).taskRuntime
+    private val busy: AtomicBoolean get() = runtime.busy
+    private val diagnosticCancellationRequested: AtomicBoolean get() = runtime.diagnosticCancellationRequested
+    private val taskCoordinator: TaskLifecycleCoordinator get() = runtime.taskCoordinator
+    private val authorizedTaskCoordinator: AuthorizedTaskCoordinator get() = runtime.authorizedTaskCoordinator
+    private val verificationCoordinator: TaskVerificationCoordinator get() = runtime.verificationCoordinator
+    private val worker get() = runtime.worker
     private val platformAdapter by lazy { AndroidCapabilityAdapter(this) }
     private val diagnosticButtons = mutableListOf<Button>()
     private var currentTab = "home"
     private var currentLogFilter = "ALL"
-    private var latestDiagnostic = "No diagnostic has been run yet."
+    private var latestDiagnostic: String
+        get() = runtime.latestDiagnostic
+        set(value) { runtime.latestDiagnostic = value }
     private val chatMessages = mutableListOf<Pair<Boolean, String>>()
     private var chatDiagnosticPending = false
 
@@ -905,7 +907,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        worker.shutdownNow()
+        // The process-owned worker deliberately survives Activity recreation.
         super.onDestroy()
     }
 }

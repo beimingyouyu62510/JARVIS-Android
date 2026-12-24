@@ -1,0 +1,42 @@
+package dev.jarvis.android
+
+import android.app.Application
+import android.content.Context
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Process-owned task runtime. Activity recreation must not destroy task state,
+ * authorization coordination, cancellation state or the worker executor.
+ */
+internal class TaskRuntime(context: Context) {
+    val snapshotRepository = TaskSnapshotRepository(
+        AtomicFileTaskSnapshotStore(File(context.filesDir, "task-recovery/snapshots.v1"))
+    )
+    val recoveryResults: List<TaskRecoveryResult> = snapshotRepository.initialize()
+
+    val taskCoordinator = TaskLifecycleCoordinator(repository = snapshotRepository)
+    val authorizationGate = AuthorizedCapabilityGate()
+    val authorizedTaskCoordinator = AuthorizedTaskCoordinator(taskCoordinator, authorizationGate)
+    val verificationCoordinator = TaskVerificationCoordinator()
+
+    val worker = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "jarvis-task-worker").apply { isDaemon = false }
+    }
+    val busy = AtomicBoolean(false)
+    val diagnosticCancellationRequested = AtomicBoolean(false)
+
+    @Volatile
+    var latestDiagnostic: String = "No diagnostic has been run yet."
+}
+
+class JarvisApplication : Application() {
+    lateinit var taskRuntime: TaskRuntime
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        taskRuntime = TaskRuntime(applicationContext)
+    }
+}

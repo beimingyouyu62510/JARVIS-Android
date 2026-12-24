@@ -1,0 +1,100 @@
+package dev.jarvis.android
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class TaskLifecyclePersistenceTest {
+    private class MemoryStore : TaskSnapshotStore {
+        var records = emptyList<TaskRecoverySnapshot>()
+        var failWrites = false
+        override fun load() = records.toList()
+        override fun save(snapshots: List<TaskRecoverySnapshot>) {
+            if (failWrites) error("simulated durable write failure")
+            records = snapshots.toList()
+        }
+    }
+
+    @Test fun runningBoundaryIsDurableBeforeAuthorizedExecutionIsPublished() {
+        val store = MemoryStore()
+        val repository = TaskSnapshotRepository(store, nowMillis = { 100L })
+        repository.initialize()
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { 100L }, repository = repository)
+
+        val pending = lifecycle.createForAuthorization("android.settings.open")
+        assertEquals(TaskState.VALIDATING, pending.state)
+        assertEquals(TaskState.VALIDATING, repository.get(pending.taskId)?.state)
+
+        val running = lifecycle.beginAuthorizedExecution(pending.taskId)
+        val snapshot = repository.get(pending.taskId)!!
+        assertEquals(TaskState.RUNNING, running.state)
+        assertEquals(TaskState.RUNNING, snapshot.state)
+        assertNotNull(snapshot.dispatchStartedAtMillis)
+        assertEquals(running.taskId, running.executionIdentity?.taskId)
+    }
+
+    @Test fun failedRunningWritePreventsTaskFromEnteringRunning() {
+        val store = MemoryStore()
+        val repository = TaskSnapshotRepository(store, nowMillis = { 100L })
+        repository.initialize()
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { 100L }, repository = repository)
+        val pending = lifecycle.createForAuthorization("android.settings.open")
+        store.failWrites = true
+
+        assertThrows(IllegalStateException::class.java) {
+            lifecycle.beginAuthorizedExecution(pending.taskId)
+        }
+        assertEquals(TaskState.VALIDATING, lifecycle.get(pending.taskId)?.state)
+        assertEquals(TaskState.VALIDATING, repository.get(pending.taskId)?.state)
+    }
+
+    @Test fun dispatchAndVerificationTransitionsAreDurablyRecorded() {
+        val store = MemoryStore()
+        val repository = TaskSnapshotRepository(store, nowMillis = { 100L })
+        repository.initialize()
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { 100L }, repository = repository)
+        val pending = lifecycle.createForAuthorization("android.settings.open")
+        val running = lifecycle.beginAuthorizedExecution(pending.taskId)
+
+        val verifying = lifecycle.recordDispatched(pending.taskId)
+        assertEquals(TaskState.VERIFYING, verifying.state)
+        assertEquals(TaskExecutionOutcome.DISPATCHED, repository.get(pending.taskId)?.outcome)
+
+        val succeeded = lifecycle.recordVerification(
+            pending.taskId,
+            running.executionIdentity!!,
+            TaskVerificationResult.VERIFIED
+        )
+        assertEquals(TaskState.SUCCEEDED, succeeded.state)
+        assertEquals(TaskExecutionOutcome.VERIFIED, repository.get(pending.taskId)?.outcome)
+    }
+
+    @Test fun processRestartMarksPossiblyDispatchedTaskForAttentionWithoutReplay() {
+        val store = MemoryStore()
+        val repository = TaskSnapshotRepository(store, nowMillis = { 100L })
+        repository.initialize()
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { 100L }, repository = repository)
+        val pending = lifecycle.createForAuthorization("android.settings.open")
+        lifecycle.beginAuthorizedExecution(pending.taskId)
+
+        val restartedRepository = TaskSnapshotRepository(store, nowMillis = { 200L })
+        val recovered = restartedRepository.initialize().single()
+        assertEquals(TaskRecoveryDisposition.REQUIRES_ATTENTION, recovered.disposition)
+        assertEquals(TaskState.NEEDS_ATTENTION, recovered.snapshot.state)
+        assertEquals(TaskExecutionOutcome.NEEDS_ATTENTION, recovered.snapshot.outcome)
+    }
+
+    @Test fun failedInitialSnapshotWriteDoesNotCreateAnInMemoryTask() {
+        val store = MemoryStore()
+        val repository = TaskSnapshotRepository(store)
+        repository.initialize()
+        store.failWrites = true
+        val lifecycle = TaskLifecycleCoordinator(repository = repository)
+
+        assertThrows(IllegalStateException::class.java) {
+            lifecycle.createForAuthorization("android.settings.open")
+        }
+        assertEquals(0, store.records.size)
+    }
+}

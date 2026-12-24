@@ -129,3 +129,14 @@ The deterministic planner now emits code-owned confidence only for exact recogni
 - The failed intermediate run is retained as historical evidence; the current main HEAD is green.
 - The snapshot repository/codec contract remains hardened, but is not connected to live task execution or process startup. Process-level ownership and persist-before-side-effect integration remain the next P1 milestone.
 - No physical-device or Android instrumentation validation is claimed.
+
+
+## Process-owned runtime and durable lifecycle integration (2026-12-24)
+
+Implemented a process-level `JarvisApplication` / `TaskRuntime` owner for the task lifecycle coordinator, authorization gate/coordinator, verification coordinator, diagnostic worker, cancellation/busy flags and latest diagnostic result. Activity destruction no longer shuts down the worker. The application initializes the privacy-safe AtomicFile snapshot repository at process startup; startup recovery remains conservative and never replays work.
+
+Connected `TaskLifecycleCoordinator` to `TaskSnapshotRepository`. New tasks and each lifecycle transition are durably committed before the in-memory orchestrator publishes the corresponding transition. In particular, the RUNNING state and write-ahead dispatch marker are saved before the authorized caller can reach a platform side effect. Storage failure therefore prevents RUNNING/dispatch. Dispatch, verification, failure and cancellation outcomes are also persisted. Snapshot records still exclude grants, challenges, raw arguments, conversation text and Root output.
+
+Added `TaskLifecyclePersistenceTest` for durable RUNNING boundary, write failure fail-closed, dispatch/verification persistence, restart recovery to NEEDS_ATTENTION without replay, and failed initial writes.
+
+This milestone is implementation + JVM/CI evidence only. Actual Android Activity recreation, background execution, AtomicFile rollback semantics, Root authorization prompt behavior and OnePlus 9 Pro / Android 17 / KernelSU Next behavior still require instrumentation or physical-device validation. The process-level executor is intentionally process-scoped, not a guarantee of continued execution after OS process death; recovery records uncertainty rather than restarting work.
