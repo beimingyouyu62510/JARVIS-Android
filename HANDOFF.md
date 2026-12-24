@@ -1,3 +1,12 @@
+## Latest verified checkpoint — 2026-12-25
+
+- Live `main` HEAD: `eea295c51c60c65487631e771c27ae2793f5708c`.
+- Exact-SHA Android CI #333 (run `51627376936`) completed successfully. The single `validate` job passed, including shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build and artifact uploads.
+- The batch binds each Accessibility action ticket to the code-owned workflow's registered expected postcondition. A successful claim carries the original ticket; its authorized claim creates at most one receipt, with task/step/attempt, workflow, exact package/version, operation, dispatch timestamp/outcome and expected postcondition copied from that ticket. The verifier consumes the receipt-bound expected postcondition; callers no longer supply an independent expected-state spec.
+- Regression coverage includes exact operation-to-postcondition binding, one receipt per claim, invalid timestamp handling, one-shot observation, stale/cross-attempt evidence, dispatch failure/unknown outcomes and unresolved mismatches.
+- ADR-0020 remains **Proposed**. The production workflow catalog is still empty; there is no AccessibilityService, manifest service/permission, UI inspection, concrete app workflow or user-facing automation.
+- Full API 35 instrumentation for this Accessibility batch and the recent foreground-observation changes remains a manual gate. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains a separate physical-device gate.
+
 ## Latest code checkpoint — 2026-12-24
 
 - Latest code SHA: `5add9c82484a585353dd26a570deec2840f18f8c` (mainline session-gate implementation and regression-test correction).
@@ -802,3 +811,9 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - JVM tests cover invalid TTL/action-budget definitions, catalog-owned expiry, default one-action exhaustion, and a deliberately two-action test workflow. Production catalog remains empty.
 - No AccessibilityService, manifest service, permission prompt, UI inspection or real workflow is added. ADR-0020 remains Proposed.
 - Exact-SHA fast CI for this batch is pending; API 35 instrumentation and OnePlus physical-device validation remain separate gates.
+
+## Accessibility ticket-to-receipt security checkpoint — 2026-12-25
+
+- Commit `0012df635f8fbecfedfde40e42c6a0d04f2e23c9` introduced ticket-bound expected postconditions and one-shot receipt creation; follow-up `eea295c51c60c65487631e771c27ae2793f5708c` corrected the corresponding test assertion.
+- Exact-SHA Android CI #333 passed. Earlier #332 was cancelled when the test-only correction was pushed; it is not the verification record for the final SHA.
+- Do not overstate this as a cryptographic capability boundary: these are in-process, code-owned object/identity constraints. Production catalog remains empty, so no actual app action can yet be authorized through this adapter.

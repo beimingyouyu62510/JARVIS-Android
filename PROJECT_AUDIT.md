@@ -650,3 +650,13 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - Follow-up commit: `0e5f54cba8cdc468741c144b18a6e8f16baba2ae`.
 - Exact-SHA Android CI run #51592639746 is pending at the time of this note. The earlier run for `000c4c45` is superseded by this follow-up; only the latest exact-SHA result should be used.
 - API 35 instrumentation for the latest code is not yet dispatched. Physical-device validation remains pending.
+
+
+## Accessibility ticket-bound postcondition checkpoint — 2026-12-25
+
+- Exact current code SHA: `eea295c51c60c65487631e771c27ae2793f5708c`; Android CI #333 (run `51627376936`) passed.
+- The registered expected postcondition is copied into the action ticket, preserved by the authorized claim and copied into a one-shot action receipt. The verifier uses receipt-bound expectation rather than a caller-provided expected-state value.
+- The receipt is bound to task/step/attempt, workflow, exact target package/version, operation, dispatch timestamp and outcome. Observation must reference the same receipt and occur no earlier than dispatch.
+- This is a process-local code-ownership and object-identity boundary, not a cryptographic token system.
+- Production Accessibility workflow catalog remains empty. No service, permission, screen inspection or real workflow is present.
+- API 35 instrumentation for the latest batch and physical-device validation remain open.

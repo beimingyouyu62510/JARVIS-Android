@@ -68,3 +68,13 @@ A generic model-directed clicker is not acceptable. App content can contain prom
 - JVM tests cover invalid TTL/action-budget definitions, catalog-owned expiry, default one-action exhaustion, and a deliberately two-action test workflow. Production catalog remains empty.
 - No AccessibilityService, manifest service, permission prompt, UI inspection or real workflow is added. ADR-0020 remains Proposed.
 - Exact-SHA fast CI for this batch is pending; API 35 instrumentation and OnePlus physical-device validation remain separate gates.
+
+
+## Ticket-bound postcondition and one-shot receipt — 2026-12-25
+
+- Each issued action ticket now carries the expected postcondition ID resolved from the immutable code-owned workflow definition for that exact operation.
+- Claiming authorization retains the original ticket. The authorized claim can create at most one receipt; the receipt copies the task/step/attempt identity, workflow, exact package/version, operation and registered expected postcondition from that ticket.
+- The verifier no longer accepts a caller-created spec that supplies its own expected postcondition. It verifies against the expectation already bound to the receipt.
+- Observation remains one-shot, must reference the same receipt object and cannot predate dispatch. A mismatch or uncertain dispatch is not upgraded to success.
+- Exact-SHA Android CI #333 (run `51627376936`) passed for `eea295c51c60c65487631e771c27ae2793f5708c`, including JVM tests and instrumentation-source compilation.
+- This is a process-local code-owned boundary, not a cryptographic guarantee. Production catalog remains empty; ADR-0020 remains Proposed. API 35 full instrumentation and physical-device validation remain pending.
