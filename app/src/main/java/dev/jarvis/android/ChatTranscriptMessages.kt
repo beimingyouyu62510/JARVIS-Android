@@ -20,9 +20,16 @@ internal object ChatTranscriptMessages {
         return true
     }
 
-    /** Returns true only for the first transcript presentation of a proposal in this process/session. */
-    fun markProposalSummaryPresented(presentedIds: MutableSet<Long>, requestId: Long): Boolean =
-        presentedIds.add(requestId)
+    /**
+     * Returns true only for the first transcript presentation of a proposal in this process/session.
+     * The coordinator permits one unresolved proposal at a time, so a small insertion-ordered
+     * window is enough to survive Activity recreation without unbounded per-process growth.
+     */
+    fun markProposalSummaryPresented(presentedIds: MutableSet<Long>, requestId: Long): Boolean {
+        val added = presentedIds.add(requestId)
+        while (presentedIds.size > 16) presentedIds.remove(presentedIds.first())
+        return added
+    }
 
     /**
      * Reconciles only process-local AI work after an OS process replacement.
