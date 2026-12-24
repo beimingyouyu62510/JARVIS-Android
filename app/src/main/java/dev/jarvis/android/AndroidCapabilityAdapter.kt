@@ -54,8 +54,8 @@ internal class AndroidCapabilityAdapter(
     }
 
     /** Re-resolves immediately before dispatch and refuses to substitute a different package. */
-    fun launchResolvedApp(expected: InstalledAppTarget): AndroidCapabilityResult =
-        when (val current = resolveInstalledApp(expected.label)) {
+    fun launchResolvedApp(expected: InstalledAppTarget): AndroidCapabilityResult {
+        return when (val current = resolveInstalledApp(expected.label)) {
             is InstalledAppResolution.Resolved -> {
                 if (current.target.packageName != expected.packageName) {
                     AndroidCapabilityResult.ResolvedTargetChanged
@@ -74,6 +74,7 @@ internal class AndroidCapabilityAdapter(
             InstalledAppResolution.MissingLaunchIntent -> AndroidCapabilityResult.MissingLaunchIntent
             is InstalledAppResolution.Failed -> AndroidCapabilityResult.Failed(current.message, current.exceptionType)
         }
+    }
 
     fun launchInstalledApp(requestedLabel: String): AndroidCapabilityResult =
         when (val resolution = resolveInstalledApp(requestedLabel)) {
