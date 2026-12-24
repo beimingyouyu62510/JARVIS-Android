@@ -1,0 +1,98 @@
+package dev.jarvis.android
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class AndroidCapabilityAdapterInstrumentedTest {
+    @Test
+    fun exactVisibleLauncherNameResolvesAndDispatchesItsExplicitPackage() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                var dispatched: Intent? = null
+                val adapter = AndroidCapabilityAdapter(activity) { intent -> dispatched = intent }
+
+                val result = adapter.launchInstalledApp("JARVIS Android")
+
+                assertTrue(result is AndroidCapabilityResult.AppLaunchDispatched)
+                result as AndroidCapabilityResult.AppLaunchDispatched
+                assertEquals(activity.packageName, result.packageName)
+                assertEquals(activity.packageName, dispatched?.component?.packageName)
+                assertEquals(Intent.ACTION_MAIN, dispatched?.action)
+                assertNotNull(dispatched?.categories?.firstOrNull { it == Intent.CATEGORY_LAUNCHER })
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun unknownInstalledAppDoesNotDispatchAnyIntent() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                var dispatchCount = 0
+                val adapter = AndroidCapabilityAdapter(activity) { dispatchCount += 1 }
+
+                val result = adapter.launchInstalledApp("JARVIS-APP-THAT-DOES-NOT-EXIST-9F3C")
+
+                assertTrue(result is AndroidCapabilityResult.AppNotFound)
+                assertEquals(0, dispatchCount)
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun settingsActionUsesOnlyTheExpectedSystemSettingsIntent() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                var dispatched: Intent? = null
+                val adapter = AndroidCapabilityAdapter(activity) { intent -> dispatched = intent }
+
+                val result = adapter.openSettings()
+
+                assertTrue(result === AndroidCapabilityResult.SettingsDispatched)
+                assertEquals(Settings.ACTION_SETTINGS, dispatched?.action)
+                assertFalse(dispatched?.component != null)
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun rejectedDispatchIsReportedAsFailureForSettingsAndAppLaunch() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                val rejectingAdapter = AndroidCapabilityAdapter(activity) {
+                    throw IllegalStateException("dispatch rejected")
+                }
+
+                val settings = rejectingAdapter.openSettings()
+                assertTrue(settings is AndroidCapabilityResult.Failed)
+                settings as AndroidCapabilityResult.Failed
+                assertEquals("IllegalStateException", settings.exceptionType)
+
+                val app = rejectingAdapter.launchInstalledApp("JARVIS Android")
+                assertTrue(app is AndroidCapabilityResult.Failed)
+                app as AndroidCapabilityResult.Failed
+                assertEquals("IllegalStateException", app.exceptionType)
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+}

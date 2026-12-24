@@ -1,0 +1,167 @@
+package dev.jarvis.android
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AuthorizedTaskCoordinatorTest {
+    private var now = 10_000L
+
+    private fun root(at: Long = now, status: RootProbeStatus = RootProbeStatus.AVAILABLE) =
+        RootAccessProbeResult(status, at, "test")
+
+    private fun setup(): Pair<TaskLifecycleCoordinator, AuthorizedTaskCoordinator> {
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { now })
+        val gate = AuthorizedCapabilityGate(
+            ExecutionAuthorizationBroker(nowMillis = { now })
+        )
+        return lifecycle to AuthorizedTaskCoordinator(lifecycle, gate)
+    }
+
+    private fun command(id: String, args: Map<String, String> = emptyMap()): LocalTaskCommand.InvokeCapability {
+        val accepted = CapabilityRegistry.validate(CapabilityRequest(id, args))
+            as CapabilityValidation.Accepted
+        return LocalTaskCommand.InvokeCapability(accepted.definition, accepted.arguments, intentConfidence = 95)
+    }
+
+    @Test fun androidIntentTaskEntersRunningOnlyAfterGrantConsumption() {
+        val (_, coordinator) = setup()
+        val result = coordinator.createAndAuthorize(
+            command("android.settings.open"), "android.settings.open"
+        ) as AuthorizedTaskStartResult.Authorized
+
+        assertEquals(TaskState.RUNNING, result.task.state)
+        assertEquals("task-", result.task.taskId.substring(0, 5))
+        assertEquals(result.task.executionIdentity, result.invocation.identity)
+        assertEquals(result.task.capabilityId, result.invocation.identity.capabilityId)
+    }
+
+    @Test fun taskCapabilityMismatchIsRejectedAndCancelled() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("app.launch")
+        val result = coordinator.authorizeExisting(
+            pending.taskId,
+            command("android.settings.open"),
+            requestEvidence = null,
+            confirmationEvidence = null,
+            consumeEvidence = null,
+            approveSensitiveAction = false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("TASK_CAPABILITY_MISMATCH", result.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+    }
+
+    @Test fun nonValidatingTaskCannotBeAuthorizedAgain() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("android.settings.open")
+        lifecycle.cancel(pending.taskId)
+
+        val result = coordinator.authorizeExisting(
+            pending.taskId,
+            command("android.settings.open"),
+            requestEvidence = null,
+            confirmationEvidence = null,
+            consumeEvidence = null,
+            approveSensitiveAction = false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("TASK_NOT_VALIDATING", result.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+    }
+
+    @Test fun rootPreflightFailureCancelsTaskBeforeDispatch() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("root.status")
+        val result = coordinator.authorizeExisting(
+            pending.taskId,
+            command("root.status"),
+            requestEvidence = root(status = RootProbeStatus.NOT_ROOT),
+            confirmationEvidence = null,
+            consumeEvidence = null,
+            approveSensitiveAction = false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+        assertEquals("ROOT_PERMISSION_REQUIRED", result.reason)
+    }
+
+    @Test fun sensitiveActionRequiresExplicitApprovalAndFreshRootEvidence() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("system.logcat.capture")
+        val cmd = command("system.logcat.capture")
+        val result = coordinator.authorizeExisting(
+            pending.taskId, cmd, root(), root(), root(), false
+        ) as AuthorizedTaskStartResult.Rejected
+        assertEquals("EXPLICIT_CONFIRMATION_REQUIRED", result.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+    }
+
+    @Test fun staleRootEvidenceAtConsumptionCancelsWithoutStartingTask() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("root.status")
+        val result = coordinator.authorizeExisting(
+            pending.taskId,
+            command("root.status"),
+            requestEvidence = root(),
+            confirmationEvidence = null,
+            consumeEvidence = root(at = now - 5_001L),
+            approveSensitiveAction = false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("ROOT_PERMISSION_REQUIRED", result.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+    }
+
+    @Test fun sensitiveActionWithExplicitApprovalConsumesGrantBeforeRunning() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("system.logcat.capture")
+        val result = coordinator.authorizeExisting(
+            pending.taskId,
+            command("system.logcat.capture"),
+            requestEvidence = root(),
+            confirmationEvidence = root(),
+            consumeEvidence = root(),
+            approveSensitiveAction = true
+        ) as AuthorizedTaskStartResult.Authorized
+
+        assertEquals(TaskState.RUNNING, result.task.state)
+    }
+    @Test fun lowTrustedIntentConfidenceHandsOffWithoutEnteringRunning() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("android.settings.open")
+        val lowConfidence = command("android.settings.open").copy(intentConfidence = 40)
+
+        val result = coordinator.authorizeExisting(
+            pending.taskId, lowConfidence, null, null, null, false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("EXECUTION_POLICY_HANDOFF_TO_USER", result.reason)
+        assertEquals(TaskState.AWAITING_USER, lifecycle.get(pending.taskId)?.state)
+        assertEquals(null, lifecycle.get(pending.taskId)?.executionIdentity)
+    }
+
+    @Test fun lowConfidenceHandoffIsDurableAndHasNoExecutionIdentity() {
+        var saved = emptyList<TaskRecoverySnapshot>()
+        val store = object : TaskSnapshotStore {
+            override fun load() = saved
+            override fun save(snapshots: List<TaskRecoverySnapshot>) { saved = snapshots.toList() }
+        }
+        val repository = TaskSnapshotRepository(store, nowMillis = { now })
+        repository.initialize()
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { now }, repository = repository)
+        val gate = AuthorizedCapabilityGate(ExecutionAuthorizationBroker(nowMillis = { now }))
+        val coordinator = AuthorizedTaskCoordinator(lifecycle, gate)
+        val pending = lifecycle.createForAuthorization("app.launch")
+
+        val result = coordinator.authorizeExisting(
+            pending.taskId, command("app.launch", mapOf("label" to "Settings")).copy(intentConfidence = 20),
+            null, null, null, false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("EXECUTION_POLICY_HANDOFF_TO_USER", result.reason)
+        assertEquals(TaskState.AWAITING_USER, repository.get(pending.taskId)?.state)
+        assertEquals(TaskExecutionOutcome.AWAITING_USER, repository.get(pending.taskId)?.outcome)
+        assertEquals(null, lifecycle.get(pending.taskId)?.executionIdentity)
+    }
+
+}

@@ -958,3 +958,12 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Keep the roadmap phased. Do not expand the current implementation batch into wake-word, always-on sensing, broad Accessibility, proactive autonomy or cloud memory.
 - Immediate priority remains current Android execution reliability and UI/IME stability. A documented future capability is not an implemented or validated capability.
 - When considering an addition, require a concrete user scenario, measurable value, permission/data/resource cost, independent postcondition, failure/recovery plan and test strategy.
+
+
+## Accepted long-term agent architecture — 2026-12-25
+
+- Read `docs/strategy/AGENT_ARCHITECTURE_BLUEPRINT.md` before proposing new product capabilities.
+- The user accepted the long-term direction: a closed-loop personal agent spanning perception, memory, planning, authorization, execution, independent verification, recovery and learning; Android first, with Windows/cross-device expansion later.
+- Keep the roadmap phased. Do not expand the current implementation batch into wake-word, always-on sensing, broad Accessibility, proactive autonomy or cloud memory.
+- Immediate priority remains current Android execution reliability and UI/IME stability. A documented future capability is not an implemented or validated capability.
+- When considering an addition, require a concrete user scenario, measurable value, permission/data/resource cost, independent postcondition, failure/recovery plan and test strategy.
