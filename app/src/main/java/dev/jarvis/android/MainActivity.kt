@@ -1659,7 +1659,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                             SettingsStore.appForegroundVerificationLaunchPending = false
                         }
                         .setOnCancelListener {
+                            pendingForegroundSetupCommand = null
                             pendingForegroundSetupConfirmationShown = false
+                            SettingsStore.appForegroundVerificationLaunchPending = false
+                            addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
+                            showHome()
                         }
                         .show()
                 } else {
@@ -1683,7 +1687,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                             SettingsStore.appForegroundVerificationLaunchPending = false
                         }
                         .setOnCancelListener {
+                            pendingForegroundSetupCommand = null
                             pendingForegroundSetupConfirmationShown = false
+                            SettingsStore.appForegroundVerificationLaunchPending = false
+                            addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
+                            showHome()
                         }
                         .show()
                 }
