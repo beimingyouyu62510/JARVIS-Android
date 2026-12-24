@@ -9,7 +9,7 @@
 - Branch: `main`
 - Latest code-bearing checkpoint: `cb1bed81ebd860de39ab5cf94e207abc6a332261` (`Test AtomicFile recovery without replay after runtime recreation`).
 - Exact-SHA Android CI #51493174323 passed, including lint, JVM tests, Debug APK build and KernelSU module validation/artifacts.
-- Exact-SHA API 35 AOSP ATD instrumentation #51493174426 was still running at this checkpoint. It includes six tests, adding Android AtomicFile recovery after a fresh repository/runtime instance is created over the same durable file. Refresh its exact result before treating the new test as validated.
+- Exact-SHA API 35 AOSP ATD instrumentation #51493174426 passed: six tests completed successfully (0 failed, 0 skipped). The new Android AtomicFile recovery test passed against a fresh repository/runtime instance over the same durable file.
 - Previous exact-SHA checkpoint `25315a647440f57d565957fd03d09ad02cb589ca` passed Android CI #51492340882 and API 35 instrumentation #51492340894. The emulator completed five tests (0 failed, 0 skipped) in 47 seconds.
 - The latest successful emulator log confirms `/dev/kvm` exists with rw permissions and the runner resolved `disable-linux-hw-accel: false`; hardware acceleration is available on that hosted runner. The API 35 AOSP ATD test task completed in 47 seconds.
 - Root output capture polls reader failures while the process runs. Ordinary IO failures terminate the child promptly and become typed `OutputReaderFailure`; fatal `Error` values are recorded by the reader thread and rethrown by the command thread after cleanup.
@@ -277,4 +277,13 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - The test writes PROPOSED→VALIDATING and PROPOSED→VALIDATING→RUNNING snapshots through Android `AtomicFile`, then creates a fresh repository instance against the same file to model a new process runtime.
 - Expected policy: pre-dispatch work becomes CANCELLED; possibly dispatched RUNNING work becomes NEEDS_ATTENTION with no automatic replay.
 - This is a real Android AtomicFile persistence/recovery test, but it is not an OS-level kill/relaunch test. Do not describe it as proving Android process-death behavior.
-- Exact-SHA Android CI #51493174323 passed. API 35 instrumentation #51493174426 was running at this checkpoint; it must complete before this new test is marked validated.
+- Exact-SHA Android CI #51493174323 passed. API 35 instrumentation #51493174426 passed the new test: six tests completed successfully (0 failed, 0 skipped); the emulator test task completed in 36 seconds.
+
+
+## 23. AtomicFile recovery instrumentation passed — 2026-12-24
+
+- Exact-SHA Android CI #51493174323 passed for `cb1bed81ebd860de39ab5cf94e207abc6a332261`.
+- Exact-SHA API 35 AOSP ATD instrumentation #51493174426 passed all six tests (0 failed, 0 skipped); `connectedDebugAndroidTest` completed in 36 seconds.
+- The new AtomicFile test confirmed that a fresh repository instance reading the same app-private file recovers pre-dispatch work as CANCELLED and possibly dispatched RUNNING work as NEEDS_ATTENTION.
+- The hosted runner exposed `/dev/kvm` with rw permissions. This test run is a successful emulator validation, not an OS-level process kill/relaunch test and not a physical-device validation.
+- Next reliability gate: test process-death recovery through a controlled Android lifecycle harness if it can be made deterministic; otherwise preserve the current explicit limitation and prioritize adapter postcondition verification.
