@@ -14,6 +14,12 @@ internal object AppForegroundVerificationPolicy {
     fun canEnable(supported: Boolean, usageAccessGranted: Boolean): Boolean =
         supported && usageAccessGranted
 
+    fun shouldShowLaunchConfirmation(
+        launchWasPending: Boolean,
+        commandAvailable: Boolean,
+        confirmationAlreadyShown: Boolean
+    ): Boolean = launchWasPending && commandAvailable && !confirmationAlreadyShown
+
     fun shouldReportInterruptedLaunch(
         launchWasPending: Boolean,
         inMemoryCommandRestored: Boolean
