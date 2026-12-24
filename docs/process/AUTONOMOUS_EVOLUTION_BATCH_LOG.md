@@ -276,3 +276,14 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - **Disposition:** workflow behavior verified; no further build is needed for this documentation checkpoint. This does not validate force-push histories where an earlier code commit is hidden behind a latest documentation-only commit; that edge remains a known limitation of latest-commit-only filtering.
 - **Still pending:** OnePlus 9 Pro / crDroid Android 17 device validation and the integrated chat UI → AI review → authorization → real launch → foreground evidence → final feedback/process-recovery journey.
 - PR #1 remains open, Draft and unmerged. Passing Actions is not merge authorization.
+
+
+## First-use Usage Access prompt interruption recovery — 2026-12-25
+
+- **Problem:** the first-use Usage Access dialog holds its pending command and resolved app target only in Activity memory. If the Activity is recreated or the process dies while the dialog is open, the request is intentionally not replayed, but without an explicit recovery message the user may be left with a stale “checking” message.
+- **Change:** persist one boolean marker, `app_foreground_verification_prompt_pending`, synchronously before showing the dialog. Clear it on positive/negative/neutral/cancel exits. On next Activity creation, if still set, clear it and append a bilingual interruption notice: the request was interrupted, the app was not launched and the old request will not be replayed.
+- **Data boundary:** no command, app label, package name or executable proposal is persisted. No retry or replay mechanism was introduced.
+- **Candidate:** `caaf31177710f93a6248e731a0fce565c3c646ca`.
+- **Android CI #377** (run ID `51684603697`) and **Android Instrumentation #61** (run ID `51684603581`) both passed for the exact candidate SHA. CI included Lint, JVM tests, Debug build and APK/module artifact uploads; instrumentation ran on API 35 AOSP ATD and uploaded its report.
+- **Disposition:** `PREVENTION_CLOSED` for the missing interruption notice at the source level and automated validation level. Real-device Activity/process lifecycle behavior remains pending on OnePlus 9 Pro; do not claim that boundary closed.
+- PR #1 remains Draft and unmerged.

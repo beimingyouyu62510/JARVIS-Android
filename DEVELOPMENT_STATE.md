@@ -1,5 +1,25 @@
 # Authoritative current checkpoint — 2026-12-25
 
+## Latest continuation checkpoint — 2026-12-25 (after prompt-interruption fix)
+
+- **Latest product candidate:** `caaf31177710f93a6248e731a0fce565c3c646ca`.
+- **Android CI #377** (run ID `51684603697`): success for exact candidate SHA. Shell validation, KernelSU module metadata/ZIP layout, Android Lint, JVM unit tests, Debug build, APK upload and KernelSU module upload all passed. Release preparation/publication skipped as expected for a PR.
+- **Android Instrumentation #61** (run ID `51684603581`): success for the same exact SHA on API 35 AOSP ATD; instrumentation report upload passed.
+- New interruption behavior: `SettingsStore.appForegroundVerificationPromptPending` persists only a boolean marker, synchronously committed before the first-use Usage Access prompt is shown. The marker is cleared on positive/negative/neutral/cancel exits. If Activity/process recreation interrupts the dialog, the next Activity reports the interrupted request, confirms the app was not launched and says the old request will not be replayed.
+- **Privacy/execution boundary:** neither the pending command nor resolved app target is persisted; no automatic replay path was added. The marker is an interruption notice only.
+- Prior workflow safeguards remain validated: CI #375 (run ID `51684289871`) and Instrumentation #59 (run ID `51684289921`) passed their lightweight change-detection jobs for workflow-only HEAD `98699627...`, and skipped expensive jobs as intended.
+- **Physical-device boundary:** OnePlus 9 Pro / crDroid Android 17 validation remains pending.
+- **Integrated-flow boundary:** complete chat UI → review → authorization → actual launch → independent foreground evidence → user feedback and lifecycle recovery has not been proven end-to-end on the physical device.
+- **PR #1:** open, Draft and unmerged. No merge authorization is implied by green checks.
+
+## Immediate next actions
+
+1. Inspect the Activity recreation and process-death semantics around first-use consent and the separate system-settings handoff.
+2. Preserve the invariant: never persist or replay executable app-launch commands or resolved app targets.
+3. Validate the first app-launch vertical slice on OnePlus 9 Pro and record device evidence.
+4. Keep subsequent builds consolidated; documentation-only updates should use the lightweight workflow path.
+
+
 # Latest continuation checkpoint — 2026-12-25
 
 - **Latest branch HEAD:** `98699627d3c144bb06808d707308f823610e0615` (workflow-only changes).

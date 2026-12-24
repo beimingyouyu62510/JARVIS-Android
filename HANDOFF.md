@@ -4,38 +4,36 @@
 
 ## Live continuation state — 2026-12-25
 
-- **Repository:** `beimingyouyu62510/JARVIS-Android`.
-- **Branch:** `work/ai-transcript-process-recovery`.
-- **Latest branch HEAD:** `98699627d3c144bb06808d707308f823610e0615` (workflow-only changes after the validated product candidate).
-- **Validated product code candidate:** `e4aa93b1877f4267e6ae44278535eb67b29b4b90`.
-- **Android CI #373** (run ID `51683213533`): success for exact product candidate `e4aa93b...`.
-- **Android Instrumentation #57** (run ID `51683213517`): success for the same exact product candidate on API 35 AOSP ATD; instrumentation report upload succeeded.
-- **Instrumentation #55** (run ID `51683137165`): also passed for source-equivalent product commit `e8f55b7...`; later `e4aa93b` changed workflow filtering only.
-- **Workflow-only validation:** Android CI #375 (run ID `51684289871`) and Instrumentation #59 (run ID `51684289921`) both completed successfully for `98699627d3c144bb06808d707308f823610e0615`. Each lightweight `changes` job passed and its expensive `validate` / `instrumentation` job was skipped as intended.
-- **PR #1:** [Validate AI transcript process recovery](https://github.com/beimingyouyu62510/JARVIS-Android/pull/1), open, Draft and not merged. Passing checks do not imply merge approval.
-- **Device validation:** OnePlus 9 Pro / crDroid Android 17 remains pending; do not infer device behavior from emulator results.
-- **Product phase:** finish the first app-launch vertical slice. The full chat-to-platform-to-evidence-to-user-feedback journey is not yet proven. The ten-round engineering-efficiency foundation is complete; do not reopen it without a concrete bottleneck.
+- **Repository / branch:** `beimingyouyu62510/JARVIS-Android` / `work/ai-transcript-process-recovery`.
+- **Latest product candidate:** `caaf31177710f93a6248e731a0fce565c3c646ca`.
+- **Android CI #377** (run ID `51684603697`): **success** for exact candidate `caaf311...`. Shell and KernelSU module checks, Android Lint, JVM unit tests, Debug build, APK and KernelSU module uploads all passed; release publication was skipped as expected for a PR.
+- **Android Instrumentation #61** (run ID `51684603581`): **success** for exact same SHA on API 35 AOSP ATD; instrumentation report upload passed.
+- Previous app-launch candidate `e4aa93b...` also passed CI #373 and Instrumentation #57. Workflow-only HEAD `98699627...` passed lightweight-only checks #375 and #59, with expensive jobs skipped as intended.
+- **PR #1:** open, Draft, not merged. Keep Draft unless the user explicitly authorizes a merge.
+- **Device validation:** OnePlus 9 Pro / crDroid Android 17 remains pending. Emulator success is not physical-device evidence.
+- **End-to-end boundary:** the full chat UI → review → authorization → real Intent → foreground evidence → user feedback / process recovery journey is not yet validated as one integrated real-device flow.
 
-## Recent completed changes
+## Recent completed work
 
-- First-use Usage Access cancellation now explicitly tells the user that the operation was cancelled, the app was not launched and Usage Access permissions were not changed; it returns to the home view.
 - Exact installed-app preflight, in-memory target identity retention and package revalidation before dispatch remain in place.
-- CI and instrumentation change detectors now force full validation for PR actions other than `synchronize` and for manual dispatches. For subsequent synchronize commits, only the latest commit is inspected.
-- Expensive-job concurrency is scoped to the actual `validate` / `instrumentation` jobs, with `cancel-in-progress: false`. Workflow-only commits do not enter those concurrency groups and do not cancel or replace code validation.
-- Workflow-only configuration changes are excluded from the expensive-job relevance regex while remaining included in PR workflow path filters, so the lightweight detector itself is exercised.
+- First-use Usage Access cancellation now explicitly says the operation was cancelled, no app was launched and no permission changed.
+- A new persistent boolean `app_foreground_verification_prompt_pending` records only that the first-use consent dialog was open. It is synchronously committed before display, cleared on every explicit/cancel exit, and checked on Activity creation. If Activity/process recreation interrupts the prompt, JARVIS reports that the old request was interrupted, the app was not launched and the request will not be replayed.
+- The pending command and resolved app target are **not** persisted. This is an interruption notice, not an execution queue.
+- CI change detection forces full validation for PR actions other than `synchronize` and for manual dispatch. Subsequent synchronize commits inspect the latest commit.
+- Expensive-job concurrency is scoped to `validate` / `instrumentation`, with `cancel-in-progress: false`; docs/workflow-only commits do not cancel code validation.
 
 ## Next safe actions
 
-1. Trace the full chat → AI review → authorization → exact target resolution → Usage Access choice → Intent launch → foreground evidence → user feedback flow, especially task lifecycle state when preflight rejects a target.
-2. Add Activity-level tests for suppressing the Usage Access prompt on unknown/ambiguous targets only if stable and non-brittle.
-3. Plan and perform separate OnePlus 9 Pro / crDroid Android 17 validation; capture actual device evidence.
-4. Keep PR #1 Draft and unmerged. Do not make another build solely for documentation changes.
-5. Do not claim full end-to-end completion until real launch, independent foreground evidence and final user feedback are verified together.
+1. Continue reviewing lifecycle boundaries around the consent dialog and system-settings handoff; do not persist executable commands or app targets.
+2. Verify cancellation, Activity recreation, process death, permission denial and inconclusive foreground observation remain distinguishable and never replay actions.
+3. Plan and perform OnePlus 9 Pro / crDroid Android 17 validation, recording actual device evidence.
+4. Finish the first app-launch vertical slice before broadening to other tasks.
+5. Keep PR #1 Draft and unmerged. Documentation-only checkpoints do not need full builds.
 
 ## Source-of-truth rules
 
 - **Current implementation, blockers and validation:** [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md).
 - **Architecture contracts:** [ARCHITECTURE.md](ARCHITECTURE.md), actual source and relevant ADRs.
-- **Durable engineering rules:** [ENGINEERING_PLAYBOOK.md](ENGINEERING_PLAYBOOK.md) and existing strategy documents.
+- **Durable engineering rules:** [ENGINEERING_PLAYBOOK.md](ENGINEERING_PLAYBOOK.md).
 - **Process decisions and failure learning:** [Autonomous Evolution Batch Log](docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md).
-- Before code changes, fetch the live branch and verify its exact head SHA. Attribute every CI result to its actual event and exact head SHA. Validation and merge authorization are separate.
+- Before code changes, fetch the live branch and verify its exact head SHA. Attribute every validation result to its exact SHA. Validation and merge authorization are separate.
