@@ -1,0 +1,32 @@
+# Recovery review storage contract
+
+## Purpose
+
+Persist user review state separately from the durable execution lifecycle record. This layer is deliberately not connected to task dispatch, verification, authorization or retry.
+
+## Persisted schema
+
+Version 1 stores only:
+- task ID
+- one of `NOT_REVIEWED`, `REVIEWED_UNRESOLVED`, `USER_REPORTED_COMPLETED`, `USER_REPORTED_NOT_COMPLETED`
+- update timestamp
+
+It does not store arguments, conversation text, capability output, Root output, credentials, grants or authorization challenges.
+
+## Safety and storage guarantees
+
+- Review records are independent of `TaskRecoverySnapshot`; user reports cannot rewrite execution outcome.
+- Codec is versioned, strict UTF-8, duplicate-ID rejecting and bounded to 100 records / 16 KiB.
+- Android persistence uses `AtomicFile`, fsync and failed-write rollback.
+- Corruption and unknown task references fail closed; neither is interpreted as an empty history.
+- Repository writes are durable before in-memory publication.
+- Capacity is fail-closed. Existing review records are never silently evicted.
+- Review timestamps cannot move backwards.
+
+## Integration gate
+
+The current implementation is a standalone storage/model layer. It is not wired into `TaskRuntime` or the UI. Integration must provide a durable authoritative task-history ID set and solve cross-store retention: a reviewed record must not become orphaned merely because an execution snapshot is pruned. Do not weaken unknown-reference validation or silently discard review history to make integration pass.
+
+## Verification
+
+JVM tests cover codec and repository invariants. Android instrumentation tests cover AtomicFile round-trip, interrupted-write rollback and corruption preservation. CI and emulator/device status must be reported separately from these test definitions.

@@ -110,3 +110,12 @@ These rules govern the implemented read-only surface and the still-pending fresh
 - Reviewed items remain accessible in history; no silent deletion or hiding that could erase unresolved execution uncertainty.
 - Review storage requires its own schema version, bounded retention, atomic writes and fail-closed corruption handling. Do not expand the execution snapshot schema just for presentation state.
 - See [ADR-0014](docs/decisions/ADR-0014-separate-recovery-review-state.md). Implementation and tests remain pending.
+
+
+### Separate review-state storage — implementation checkpoint (2026-12-24)
+
+- Implemented a separate `RecoveryReviewRecord` model and four-state enum. Review records never modify task snapshots or trusted execution outcomes.
+- `RecoveryReviewRepository` requires the authoritative task-history ID set at initialization; unknown references fail closed. A write is persisted before it is published in memory.
+- The versioned codec is strict and bounded (100 records, 16 KiB), rejects duplicate IDs, malformed UTF-8 and unsupported versions. The Android AtomicFile store uses fsync and rollback semantics.
+- JVM coverage includes codec, unknown references, write failure, monotonic timestamps, immutable execution snapshot behavior and non-evicting bounded retention. Android instrumentation covers round-trip, interrupted-write rollback and corruption preservation.
+- This layer is not yet connected to `TaskRuntime` or the UI. Before integration, ensure review records remain attached to a durable retained task-history source when task snapshots are pruned. Do not treat a transient in-memory list as authoritative.

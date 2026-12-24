@@ -173,3 +173,13 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - The first read-only user surface is implemented: Home summary and an inspection-only detail dialog for unresolved `NEEDS_ATTENTION` records.
 - Remaining work: a safe user acknowledgement/resolution model and explicit fresh-task revalidation. Neither should mutate the old execution identity or replay the old action.
 - Exact-SHA fast CI #51563314420 for code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579` is queued; emulator and physical-device validation are pending.
+
+
+### Recovery review persistence — storage layer implemented; integration pending (2026-12-24)
+
+- A separate review-state codec/repository and Android AtomicFile store now exist. The original execution snapshot schema remains unchanged.
+- Review records contain only task ID, review state and timestamp; the store is bounded (100 records), versioned, atomic and corruption-fail-closed.
+- Unknown task references are rejected against an authoritative task-history ID set. Capacity fails closed rather than evicting review history.
+- JVM tests cover codec, validation, immutable execution evidence, write failure and retention; Android instrumentation covers AtomicFile round-trip, interrupted-write rollback and corruption preservation.
+- Remaining: integrate into process-owned runtime and Home UI, while solving cross-store retention so a reviewed item cannot become an orphan when execution snapshots are pruned. No user-facing acknowledgement controls are implemented yet.
+- Exact-SHA CI for this batch is pending; no emulator or physical-device validation has been run.

@@ -268,3 +268,14 @@
 - Existing read-only Home projection/detail is implemented at code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579`. Separate review storage, user acknowledgement UI and fresh-task revalidation remain unimplemented.
 - Exact-SHA Android CI #51563314420 is still `in_progress` at Gradle as last observed (updated_at 10:14:09Z UTC); no artifacts. This is not a green or red result. No API 35 emulator or physical OnePlus validation for this batch.
 - Next implementation gate: review-store model + JVM tests, then UI. Fresh revalidation must create a new task and repeat current validation and authorization; no old task replay.
+
+
+## Recovery review store — implemented storage layer (2026-12-24)
+
+- Added `RecoveryReviewState` and `RecoveryReviewRecord` as a separate review domain, with the four ADR-0014 states. It stores only task ID, state and timestamp; it has no execution arguments, output, grants or authorization material.
+- Added strict version-1 `RecoveryReviewCodec`, a 100-record/16-KiB bound, duplicate-ID rejection, strict UTF-8 decoding and malformed/unknown-version rejection.
+- Added `AtomicFileRecoveryReviewStore` using Android `AtomicFile`, including bounded reads, fsync and rollback on failed writes.
+- Added `RecoveryReviewRepository` with explicit authoritative known-task IDs, unknown-reference fail-closed behavior, monotonic timestamps, write-before-publish semantics and no silent eviction at capacity.
+- JVM tests cover empty/default state, all-state round trip, duplicate/unsupported/malformed payloads, unknown task references, failed writes, immutable execution snapshots and capacity. Android instrumentation covers AtomicFile round-trip, interrupted-write rollback and corrupt-file preservation.
+- **Not yet integrated:** `TaskRuntime`, Application startup, Home presentation and user acknowledgement UI do not use this store yet. Runtime integration must define how review records remain attached to retained task history across execution-snapshot pruning; do not simply initialize against a transient snapshot subset.
+- CI validation is pending for the new implementation SHA. No emulator or physical OnePlus validation has been run for this batch.

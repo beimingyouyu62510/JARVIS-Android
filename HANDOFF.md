@@ -402,3 +402,16 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Older CI #51560400042 was cancelled; #51563314420 is the relevant run. Documentation-only commits are excluded from Android CI path filters.
 - Next: implement and test the separate review metadata store (atomicity, corruption, duplicate/unknown task IDs, retention), then add explicit user choices and retain a review-history route. Only after that build fresh-task revalidation through current intent/validation/authorization. Never replay old dispatch.
 - No API 35 emulator or physical OnePlus 9 Pro validation has been run for the Home recovery UI batch.
+
+
+## 30. Recovery review store — implementation checkpoint (2026-12-24)
+
+- Added a separate versioned review metadata model and strict codec in `RecoveryReviewStorage.kt`; review state is not part of `TaskRecoverySnapshot`.
+- Added an app-private `AtomicFileRecoveryReviewStore` with bounded reads, atomic replacement, fsync and fail-closed corruption behavior.
+- Added `RecoveryReviewRepository`: initialization validates every stored task ID against the caller-supplied authoritative task-history ID set; unknown references fail closed. Writes are persisted before in-memory publication.
+- Review history is bounded to 100 records and capacity fails closed rather than silently evicting reviewed items. Only task ID, review state and update time are persisted.
+- Added JVM tests for codec/version/UTF-8 validation, duplicate IDs, unknown task references, timestamp monotonicity, write failure, immutable execution snapshots and retention. Added Android AtomicFile instrumentation coverage for round-trip, interrupted-write rollback and corruption preservation.
+- This is a storage/model layer only. It is not yet wired into `TaskRuntime` or the Home UI. The future integration must supply a durable known-task history set that does not orphan review records when task snapshots are pruned.
+- Android CI #51563314420 remained in progress at the last poll (Gradle step; last update 2026-12-24T10:14:09Z UTC). The next source push supersedes that stalled same-ref run; verify the new exact-SHA run before calling this batch green.
+- No API 35 emulator execution or physical OnePlus validation has been performed for this batch.
+- Next: poll the new exact-SHA fast CI. Then design runtime wiring with cross-store retention semantics before adding user-facing review controls. Never silently drop a reviewed record or rewrite execution outcome.
