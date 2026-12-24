@@ -540,3 +540,11 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Failures: public Activity override exposed an internal event type; TaskRuntime listener delegation methods were missing; trailing-lambda binding passed the planner lambda to the Executor parameter.
 - Fixed API visibility, added TaskRuntime listener methods, and used the named planner argument. The coordinator now releases its single-flight flag in a `finally` block around result publication.
 - Follow-up exact-SHA CI is required; no emulator result is claimed.
+
+
+## AI coordinator validation checkpoint (2026-12-24)
+
+- Exact-SHA fast Android CI #314 / run `51612187052` passed for `9a4b051c6136dd00f5b3488e089b371cfa0db7b7`, including lint, JVM tests, instrumentation-source compilation, Debug APK, Shell validation and KernelSU ZIP validation.
+- Exact-SHA API 35 AOSP ATD instrumentation #32 / run `51612658744` passed. Its downloaded XML report confirms 23 tests, 0 failures, 0 errors and 0 skipped. Coverage includes AI provider parser/Keystore (3), capability adapter (4), review AtomicFile (3), task snapshot AtomicFile (5), Root process/pipe (2), and TaskRuntime/recovery lifecycle (6).
+- The API 35 result does not prove real provider network behavior or OS process-death recovery. Physical OnePlus validation remains pending.
+- Follow-up static review found fatal planner `Error` could strand the process-local single-flight flag if the process survived. A `finally` release and regression test have been added; this follow-up SHA still needs fast CI.

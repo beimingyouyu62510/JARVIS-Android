@@ -695,3 +695,12 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Three compile defects were identified from the exact job log: (1) the public Activity override exposed an internal completion event type; (2) TaskRuntime had not exposed the listener attach/detach/dispatch methods used by MainActivity; (3) Kotlin trailing-lambda binding selected the final Executor parameter instead of the planner function.
 - Corrected the event/listener API visibility, added the TaskRuntime delegation methods, and passed the planner via the named `planner =` argument. Also ensure the in-flight gate is released in a `finally` block if result publication fails.
 - This correction is not validated until the next exact-SHA Android CI run completes. Do not dispatch emulator instrumentation before the corrected fast CI is green.
+
+
+## AI request lifecycle validation checkpoint (2026-12-24)
+
+- Exact-SHA Android CI #314 / run `51612187052` passed for `9a4b051c6136dd00f5b3488e089b371cfa0db7b7`: Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build, shell validation, KernelSU ZIP validation, and APK/module artifact uploads all succeeded.
+- Exact-SHA API 35 AOSP ATD Instrumentation #32 / run `51612658744` also passed. Downloaded and inspected the XML report: **23 tests, 0 failures, 0 errors, 0 skipped**. This includes 3 AI provider parser/Keystore tests, 4 Android capability adapter tests, 3 review-store AtomicFile tests, 5 task-snapshot AtomicFile tests, 2 Root process/pipe lifecycle tests, and 6 TaskRuntime lifecycle/recovery tests.
+- The AI planning coordinator JVM suite is included in the successful fast CI unit-test task; API 35 instrumentation does not claim to test real provider network requests or actual process death/restart.
+- A follow-up hardening issue was identified in source review: a fatal `Error` from the planner (as distinct from an ordinary `Exception`) could leave the in-process single-flight flag set if the process survived. A small follow-up now releases that flag in `finally` while allowing fatal errors to propagate, with a deterministic regression test. This follow-up needs its own exact-SHA fast CI; the already-passed #314/#32 results apply only to the prior SHA.
+- OnePlus 9 Pro / crDroid Android 17 / KernelSU Next physical-device validation remains pending.

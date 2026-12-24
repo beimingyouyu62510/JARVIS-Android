@@ -86,4 +86,22 @@ class AiPlanningCoordinatorTest {
         coordinator.acknowledge(accepted.requestId)
         assertTrue(coordinator.submit("open Settings") is AiPlanningSubmission.Accepted)
     }
+    @Test fun fatalPlannerErrorIsRethrownButDoesNotStrandSingleFlightGate() {
+        val executor = ManualExecutor()
+        val coordinator = AiPlanningCoordinator(
+            planner = { throw AssertionError("fatal planner failure") },
+            executor = executor
+        )
+
+        assertTrue(coordinator.submit("open Maps") is AiPlanningSubmission.Accepted)
+        try {
+            executor.runNext()
+            throw AssertionError("fatal planner error should propagate")
+        } catch (_: AssertionError) {
+            // Fatal errors are not converted into ordinary provider failures.
+        }
+
+        assertTrue(coordinator.submit("open Settings") is AiPlanningSubmission.Accepted)
+    }
+
 }

@@ -98,17 +98,19 @@ internal class AiPlanningCoordinator(
         val requestId = ++nextRequestId
         try {
             executor.execute {
-                val result = try {
-                    planner(userText)
-                } catch (_: Exception) {
-                    AiProviderResult.Failure(AiProviderResult.Reason.INVALID_RESPONSE)
-                }
-                synchronized(lock) {
-                    try {
-                        mailbox.publish(AiPlanningCompletion(requestId, userText, result))
-                    } finally {
-                        inFlight = false
+                try {
+                    val result = try {
+                        planner(userText)
+                    } catch (_: Exception) {
+                        AiProviderResult.Failure(AiProviderResult.Reason.INVALID_RESPONSE)
                     }
+                    synchronized(lock) {
+                        mailbox.publish(AiPlanningCompletion(requestId, userText, result))
+                    }
+                } finally {
+                    // Even a fatal planner/publication failure must not strand the
+                    // process-scoped single-flight gate if the process remains alive.
+                    synchronized(lock) { inFlight = false }
                 }
             }
         } catch (_: Exception) {

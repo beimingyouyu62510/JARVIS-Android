@@ -343,3 +343,11 @@ The first AI experience supports only a single proposed action: open Android Set
 
 - CI #313 identified three Kotlin integration errors in the first process-owned AI request batch: public override/internal event visibility mismatch, missing TaskRuntime listener delegates, and trailing-lambda binding to the wrong constructor parameter.
 - All three are corrected in the follow-up source. The result publication path also releases the in-flight gate in `finally`. Await exact-SHA CI before marking the lifecycle improvement validated.
+
+
+## Validation milestone — process-owned AI request lifecycle
+
+- Fast CI #314 passed on `9a4b051c6136dd00f5b3488e089b371cfa0db7b7`.
+- API 35 AOSP ATD Instrumentation #32 passed on the same SHA; inspected report: 23 tests, 0 failures, 0 errors, 0 skipped. AI provider parser/Keystore, capability adapter, AtomicFile persistence, Root process/pipe and TaskRuntime lifecycle suites all ran.
+- This is emulator evidence only; no real OpenAI network request, process-kill recovery, or OnePlus 9 Pro physical validation is claimed.
+- A follow-up hardening change releases the coordinator single-flight gate in `finally` if a fatal planner `Error` propagates while the process remains alive. A regression test is added; awaiting its own fast CI.
