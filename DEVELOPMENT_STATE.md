@@ -1,5 +1,21 @@
 # Development state
 
+> **Current authoritative checkpoint (2026-12-24):** live `main` HEAD is `c5018e81f2e42ed125367788e6de796d2c2faf28` (`Refine degraded startup status handling`). Exact-SHA Android CI [#51481364111](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51481364111) completed successfully, including lint, JVM tests, Debug APK build, KernelSU ZIP checks and artifact uploads. Always re-fetch HEAD and CI at session start.
+
+## Current runtime status — authoritative over older chronology below
+
+- `JarvisApplication` owns process-scoped `TaskRuntime`; task lifecycle, authorization, verification and the diagnostic worker are no longer Activity-scoped.
+- `TaskSnapshotRepository` is integrated with live lifecycle transitions. Durable writes precede in-memory publication; the RUNNING write-ahead record precedes platform side effects.
+- Startup recovery never replays potentially side-effecting work. Potentially dispatched work becomes `NEEDS_ATTENTION`.
+- Diagnostic work runs in `DiagnosticTaskRunner`; completion is delivered through a process mailbox with weak Activity listeners and acknowledgement after resumed-Activity presentation.
+- Snapshot initialization failure degrades the app safely: no empty-history substitution, no overwrite/reset, UI warning, and all capability execution is centrally blocked.
+- These behaviors have JVM regression coverage and the exact current HEAD is CI-verified. They are **not** Android instrumentation or physical-device verified.
+- Remaining immediate P1: enforce execution-evidence provenance at the adapter invocation boundary (typed invocation handle; reject stale/cross-task/cross-capability/cross-attempt results). Current Root runner still wraps raw results with the captured identity after execution.
+- Remaining platform validation: actual Android `AtomicFile` rollback/recovery, Activity recreation/background races, process death, Root execution on OnePlus 9 Pro / Android 17 / KernelSU Next.
+- Current Android test configuration has JUnit4 JVM tests only; no `androidTest` source set, AndroidX instrumentation runner or emulator workflow.
+- The older chronology below contains historical snapshots and may describe work as incomplete at the time it was written. Use this current checkpoint and HANDOFF.md for present status.
+
+
 This file is the compact handoff record for future development sessions. Always verify the live main HEAD and the CI run for that exact commit before making assumptions.
 
 ## Project contract

@@ -1,5 +1,10 @@
 # JARVIS Android — Project Audit
 
+> **Current status correction (2026-12-24):** This audit is a historical ledger and contains older findings below that were subsequently resolved. The current main HEAD is `c5018e81f2e42ed125367788e6de796d2c2faf28`; exact-SHA Android CI #51481364111 passed. The following earlier findings are resolved in current source: planner false-positive guard; live trusted-confidence policy; snapshot invariants/strict UTF-8; process-level task ownership; live persist-before-side-effect task snapshots; conservative non-replaying startup recovery; Activity-safe diagnostic completion mailbox; fail-closed handling of snapshot initialization failures. Do not interpret older unchecked boxes or statements such as “repository is not connected” as current status.
+
+> **Still open:** adapter-boundary execution-evidence provenance; Android instrumentation and real AtomicFile tests; target-device/background/process-death validation; remaining P2 release hardening. Current CI is lint + JVM tests + Debug APK + KernelSU packaging, not instrumentation or device validation.
+
+
 **Status: IN PROGRESS — first-pass architecture/product audit recorded; full audit not complete.**
 
 - Audit baseline: `main` at `c3524832ed357e4689196d035614d1298ca027e6`

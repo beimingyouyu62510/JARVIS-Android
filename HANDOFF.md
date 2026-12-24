@@ -7,14 +7,12 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
-- Verified HEAD: `5d0f2987d3057ca31c32f37de5ce7283f631ba49`
-- Commit: `Keep task busy until completion is acknowledged`
-- Android CI: [run #51480272422](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51480272422) — completed successfully for this exact SHA.
-- The preceding completion API visibility fix [run #51480235715](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51480235715) also completed successfully.
-- The first event-mailbox implementation commit `743c2f4d13f5f4c16ee9e07981fa3dcf9f3c02f9` had a Kotlin visibility compile failure; the public API visibility correction is in the passing follow-up commits. Treat the failure as historical, not current HEAD.
-- Previous lifecycle fix: [CI #235](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51479234795) passed for `6c5b466fa1a260d03de9d74764ae83ba46420923`.
-- Process-runtime and snapshot integration: [CI #233](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51478815223) passed for `063438a7f407ec167dfd6f73a2455b6e8c1a67cc`.
-- CI verifies configured lint, JVM tests, Debug APK build and KernelSU module packaging. It does **not** establish physical-device, ROM, Root-manager, battery, thermal, AtomicFile rollback or process-death validation.
+- Verified HEAD: `c5018e81f2e42ed125367788e6de796d2c2faf28`
+- Commit: `Refine degraded startup status handling`
+- Android CI: [run #51481364111](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51481364111) — completed successfully for this exact SHA; lint, JVM unit tests, Debug APK build, KernelSU ZIP validation and both artifact uploads succeeded.
+- Parent commit `1749e4d7f585020e12e81d67067b778e2354c282` is historical; the latest HEAD above is authoritative.
+- Process runtime, live snapshot persistence, acknowledgement-based Activity-safe completion delivery, and fail-closed storage initialization are implemented in source with JVM regression coverage.
+- CI does **not** establish real Android AtomicFile rollback behavior, Activity recreation/background races, process-death behavior on-device, Root-manager compatibility, battery/thermal behavior or target-ROM correctness.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
 **Mandatory freshness check:** Before any code edit, fetch `main` and confirm its HEAD. Fetch the workflow run associated with that exact SHA; never assume the checkpoint above is still current. If HEAD has moved, inspect the intervening commits and use the new state.
@@ -50,13 +48,13 @@
 ### Explicitly incomplete (do not describe as implemented)
 
 - Snapshot repository is wired into live task execution and process startup. New snapshots and lifecycle transitions are persisted before their in-memory publication; the RUNNING write-ahead boundary is committed before side effects.
-- Task coordinators, authorization/verification services and the diagnostic worker are owned by the Application process runtime, not recreated with each Activity. However, the worker's UI completion closures can still retain/reference an Activity; a lifecycle-safe event/result channel remains incomplete.
+- Task coordinators, authorization/verification services and the diagnostic worker are owned by the Application process runtime. Root diagnostic work is extracted into `DiagnosticTaskRunner`; an acknowledgement-based process mailbox uses weak Activity listeners and retains pending completion until a resumed Activity handles it.
 - Identity is immutable, checked against active task state and attached to verifier evidence, but remains in-memory and single-step (`step-1`). It is not a persisted multi-step execution record or cryptographic proof.
 - Execution confidence policy is integrated into the live authorization path: exact local grammar matches carry code-owned confidence, explicit UI actions carry explicit-origin confidence, canonical registry risk and consumed authorization feed the policy, and non-EXECUTE decisions never dispatch.
 - A dispatched execution failure is now recorded from either RUNNING or VERIFYING; it cannot leave a task stranded in VERIFYING.
 - No complete Accessibility observation, destination-state verification or multi-app task closure.
 - No AI provider, voice pipeline, custom wake-word engine or persistent user-memory engine.
-- No instrumentation/UI/emulator/device regression suite or signed production release pipeline is claimed.
+- No Android instrumentation/UI/emulator/device regression suite or signed production release pipeline is claimed.
 - OnePlus 9 Pro / crDroid / Android 17 / KernelSU Next real-device validation remains pending.
 
 When status is uncertain, inspect code and tests; do not promote a design document or TODO into an implementation claim.
@@ -80,13 +78,13 @@ Work in this dependency order. Finish and verify one coherent batch before start
 - [x] Keep grants, challenges, raw arguments, conversations and Root output out of snapshots.
 - [x] Restore state on startup without replay. Any task that may have dispatched becomes needs-attention/unknown until safely reconciled.
 - [x] Add JVM coverage for durable RUNNING boundary, persist-failure fail-closed behavior, dispatch/verification persistence and conservative process-restart recovery.
-- [ ] Replace Activity-capturing worker completion callbacks with a lifecycle-safe process event/result channel; test Activity recreation and stale UI completion.
-- [ ] Add instrumentation coverage for background execution and actual Android AtomicFile behavior; JVM tests do not replace these platform checks.
+- [x] Replace Activity-capturing worker completion callbacks with a lifecycle-safe process event/result channel; JVM mailbox tests cover listener replacement, pending retention and acknowledgement.
+- [ ] Add instrumentation coverage for Activity recreation/background delivery and actual Android AtomicFile behavior; JVM tests do not replace these platform checks.
 - Evaluate Service/WorkManager only if task duration/background execution requirements justify them; do not add infrastructure speculatively.
 
-### P2 — Evidence binding and platform validation
+### P1 — Execution evidence provenance and platform validation
 - Current verifier and lifecycle independently reject evidence whose immutable task/step/capability/attempt identity does not match the active attempt. The identity is currently captured before adapter dispatch and attached to the typed result by the trusted in-process caller.
-- Tighten adapter APIs so result provenance is produced at the invocation boundary rather than relying on callers to wrap raw results; retain stale/cross-attempt rejection tests.
+- Tighten adapter APIs so result provenance is produced at the invocation boundary rather than relying on callers to wrap raw results; retain stale/cross-attempt rejection tests. Current `DiagnosticTaskRunner` still constructs `RootDiagnostic(identity, rawResult)` after dispatch, so provenance is trusted in-process rather than enforced by an invocation handle.
 - Replace the placeholder single-step identity with real step/attempt records as multi-step orchestration is introduced.
 - Persist only the minimum safe provenance needed for recovery and audit.
 - Add Android AtomicFile, Activity recreation, process-background and target-device tests.
