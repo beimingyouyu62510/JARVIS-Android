@@ -816,3 +816,13 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Count meaningful analysis, process improvement, experiment or decision; short continuation messages do not count separately.
 - Work from existing authoritative process docs; avoid parallel paperwork, unmeasured claims and process bloat. Preserve all safety/test gates and the independent ~5-work-session CI batch cadence.
 - After Round 10, evaluate and prune the process, then return to the first real, independently verifiable daily-use task workflow.
+
+
+## Authoritative current checkpoint — 2026-12-25 (engineering-efficiency Round 4)
+
+- The current status authority is this latest checkpoint plus the active batch ledger; older checkpoint sections below are historical records and must not be interpreted as current HEAD or current validation status.
+- Latest verified main HEAD before this documentation update: `9f969b827f660e8cebf7676a9031fa4e6259a88b`.
+- Engineering-efficiency phase: Round 4/10 completed. The dependency-aware decomposition rules are in `docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md` §13; rationale is in `docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md`.
+- Current WIP remains one primary task, one genuinely independent secondary task and at most one bounded research item. Serial work on shared mutable interfaces; parallel work only after dependencies/contracts are clear.
+- No product code or CI workflow changed; no CI/build was triggered for this docs-only round.
+- Treat this checkpoint as current after the commit containing this update is verified. Historical entries below are retained for traceability.

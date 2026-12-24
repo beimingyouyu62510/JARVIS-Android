@@ -1054,3 +1054,13 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Current recommendation: park broad Accessibility automation, wake-word/always-on sensing, Windows expansion and unrelated polish. First address any verified blocker preventing trustworthy use of the existing narrow execution path; then choose one reversible everyday task with an independently observable postcondition.
 - No product code, CI workflow or validation policy was changed; no CI run was started.
 - Next round: improve task decomposition and dependency/WIP control without introducing another scoring framework.
+
+
+## Current continuation checkpoint — 2026-12-25 (engineering-efficiency Round 4)
+
+- Ten-round phase: Round 4/10 completed; see `docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md`.
+- Current status source: latest `DEVELOPMENT_STATE.md` checkpoint, with the batch ledger as the evidence record. Earlier checkpoint blocks in either file are historical.
+- Dependency-aware decomposition is defined in `docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md` §13: serial by default on shared mutable boundaries; parallelize independent outputs; agree on typed contracts before dependent implementation; prioritize the critical path; recombine work when coordination costs exceed independence.
+- Existing WIP limits are unchanged: one primary task, one genuinely independent secondary task, one bounded research item at most.
+- No product code, CI workflow or validation policy changed; no CI run was started.
+- Next round: review batch sizing and WIP using actual flow evidence, without adding a board or dashboard.

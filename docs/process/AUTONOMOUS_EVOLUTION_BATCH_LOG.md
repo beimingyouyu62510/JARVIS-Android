@@ -74,3 +74,18 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
 - Success criterion for the next batch: the primary task can be stated as a user outcome with explicit success/failure evidence before implementation begins. Evaluate after one batch; no numeric efficiency claim yet.
 - No product code or CI workflow changed; no build was triggered.
 - Round count: 3/10. Next round should examine task decomposition and dependency/WIP control using this gate, not add another scoring framework.
+
+
+## Round 4/10 — dependency-aware task decomposition — 2026-12-25
+
+- Reviewed the current WIP policy, batch exit criteria, operating protocol and live handoff/state documents.
+- Finding: WIP already limits active work, but the repository did not give a practical rule for deciding which work is truly independent, when an interface must be agreed first, or when parallel work should be recombined. This leaves room for hidden integration and merge costs.
+- Added a lightweight dependency-map rule to the existing efficiency policy: outcome/work package, prerequisite, safe parallel work, integration gate and acceptance evidence. No separate project board or dependency graph is required.
+- Ordering rules: serial by default on shared mutable boundaries; parallelize only independent outputs; freeze the smallest typed contract before dependent implementation; integrate once the contract is stable; prioritize the critical path; recombine work when coordination exceeds independence.
+- Applied to JARVIS: changes to MainActivity's same UI region, task-state model, capability contracts, permission policy or CI workflow should normally be one integrated work package. Independent architecture review, test-case design and bounded documentation work may run alongside implementation only when they do not alter the same unstable boundary.
+- Documentation consistency finding: the live DEVELOPMENT_STATE contains older checkpoint material while HANDOFF and the efficiency ledger contain later round records. This reinforces the need for one current checkpoint section in DEVELOPMENT_STATE and a handoff that points to it, rather than treating historical entries as current status.
+- Updated the current checkpoint references in DEVELOPMENT_STATE and HANDOFF to identify the authoritative live status and Round 4 outcome. Historical entries are retained as history, not silently rewritten.
+- Trade-off: a short dependency note may add minor planning overhead, but should reduce late interface changes and integration rework. If it becomes a formal graph/board or slows small tasks, revert to a few bullets or omit it.
+- Success signal: the next multi-package task can be ordered without discovering an avoidable shared-interface conflict at integration. No quantitative gain is claimed.
+- No product code, CI workflow, permission or validation policy changed; no build was triggered.
+- Round count: 4/10. Next round should evaluate batch sizing and WIP at the boundary, not add another planning artifact.

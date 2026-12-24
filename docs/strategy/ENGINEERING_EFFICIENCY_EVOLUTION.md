@@ -262,3 +262,25 @@ Every primary task must have a one-sentence user outcome and acceptance evidence
 Limit each batch to one primary outcome. A secondary task is allowed only if independent and does not delay or complicate the primary validation. If a task cannot be connected to a user outcome, a verified risk reduction or a concrete dependency, park it in the backlog.
 
 Re-evaluate priorities when evidence changes. A user-reported usability blocker, new security finding or failed validation can legitimately supersede the planned order; record why rather than preserving the plan mechanically.
+
+
+## 13. Task decomposition and dependency control
+
+Keep the existing WIP limit (§9.6): one primary task, one genuinely independent secondary task, and at most one bounded research item. Do not increase WIP to create the appearance of parallelism.
+
+Before splitting a multi-step task, write a small dependency map:
+- **Outcome / work package:** the user-visible result or bounded enabling deliverable.
+- **Depends on:** prerequisite decision, interface, code or evidence.
+- **Can run in parallel with:** only work that does not edit the same unstable boundary or require unfinished outputs.
+- **Integration gate:** what must be agreed or reviewed before dependent work starts.
+- **Acceptance evidence:** the test, observable postcondition or review that closes the package.
+
+Use these ordering rules:
+1. **Serial by default for shared mutable boundaries.** Changes to the same core file/region, public contract, task-state model, permission policy or workflow configuration are one integrated work package unless the interface is frozen first.
+2. **Parallelize independent outputs, not people or message streams.** Research, documentation review, test-case design and disjoint adapters may proceed in parallel when inputs and ownership are clear.
+3. **Contract before implementation.** When two packages need to integrate, agree on the smallest typed interface, state transitions and error semantics first; then implement against that contract.
+4. **Integrate early, validate at the batch boundary.** Bring dependent work together as soon as its contract is satisfied. Run focused checks during development; retain exact-SHA consolidated CI and device gates at the planned boundary, with earlier validation for blockers or risk.
+5. **One critical path.** Identify the longest dependency chain that determines delivery. Prioritize its blockers; do not let optional parallel work delay it.
+6. **Stop splitting when coordination costs exceed independence.** If packages repeatedly touch the same files, need each other's unfinished outputs, or create merge/review overhead, recombine them into one serial task.
+
+A dependency map can be a few bullets in the task brief or batch record; do not create a separate graph, board or tracker for routine work. At handoff, state what is complete, what is blocked, the exact dependency, and the next safe action. Do not label work "parallel" merely because it can be discussed at the same time.
