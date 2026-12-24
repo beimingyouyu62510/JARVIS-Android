@@ -45,6 +45,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     // Kept only in this Activity instance while the user visits system settings.
     // Never persisted or replayed after process death.
     private var pendingForegroundSetupCommand: LocalTaskCommand.InvokeCapability? = null
+    // Retained only with the in-memory command; never persisted across process death.
+    private var pendingForegroundSetupTarget: InstalledAppTarget? = null
     private var pendingForegroundSetupConfirmationShown = false
     private val voiceInputRequestCode = 8101
     private val runtime: TaskRuntime get() = (application as JarvisApplication).taskRuntime
@@ -790,7 +792,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
      * Declining verification does not block the separately approved app launch.
      */
     private fun showFirstUseForegroundVerificationPrompt(
-        command: LocalTaskCommand.InvokeCapability
+        command: LocalTaskCommand.InvokeCapability,
+        resolvedTarget: InstalledAppTarget
     ) {
         AlertDialog.Builder(this)
             .setTitle(SettingsStore.text("开启应用前台验证？", "Enable app foreground verification?"))
@@ -801,7 +804,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             .setNeutralButton(SettingsStore.text("取消本次操作", "Cancel this action"), null)
             .setNegativeButton(SettingsStore.text("继续，但不验证", "Continue without verification")) { _, _ ->
                 SettingsStore.appForegroundVerificationConsentChoiceRecorded = true
-                executeCapability(command, showStatusMessage = false)
+                executeCapability(command, showStatusMessage = false, expectedAppTarget = resolvedTarget)
             }
             .setPositiveButton(SettingsStore.text("启用并前往设置", "Enable and open settings")) { _, _ ->
                 SettingsStore.appForegroundVerificationConsentChoiceRecorded = true
@@ -810,12 +813,14 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     executeCapability(command, showStatusMessage = false)
                 } else {
                     pendingForegroundSetupCommand = command
+                    pendingForegroundSetupTarget = resolvedTarget
                     SettingsStore.appForegroundVerificationSetupPending = true
                     SettingsStore.appForegroundVerificationLaunchPending = true
                     try {
                         startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                     } catch (_: Exception) {
                         pendingForegroundSetupCommand = null
+                        pendingForegroundSetupTarget = null
                         SettingsStore.appForegroundVerificationSetupPending = false
                         SettingsStore.appForegroundVerificationLaunchPending = false
                         SettingsStore.appForegroundVerificationConsentChoiceRecorded = false
@@ -830,10 +835,42 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             .show()
     }
 
+    private fun reportAppResolutionFailure(result: AndroidCapabilityResult) {
+        val message = when (result) {
+            is AndroidCapabilityResult.AppNotFound -> SettingsStore.text(
+                "没有找到名称完全匹配的已安装应用：${result.requestedLabel}。未请求额外权限，也没有执行操作。",
+                "No installed app exactly matched “${result.requestedLabel}”. No additional permission was requested and nothing was launched."
+            )
+            AndroidCapabilityResult.AmbiguousAppName -> SettingsStore.text(
+                "这个应用名称对应多个已安装应用，无法安全确定目标。请提供更明确的名称；没有请求额外权限，也没有执行操作。",
+                "That app name matches multiple installed apps. Please clarify the target; no additional permission was requested and nothing was launched."
+            )
+            AndroidCapabilityResult.MissingLaunchIntent -> SettingsStore.text(
+                "找到了这个应用，但 Android 没有提供可用的启动入口。没有执行操作。",
+                "The app was found, but Android did not provide a launch entry point. Nothing was launched."
+            )
+            AndroidCapabilityResult.ResolvedTargetChanged -> SettingsStore.text(
+                "确认期间应用列表发生变化，原目标已无法确认。为避免打开另一个同名应用，本次已停止；请重新发出指令。",
+                "The app list changed while confirming the request. JARVIS stopped rather than opening a different app with the same name. Please issue the request again."
+            )
+            is AndroidCapabilityResult.Failed -> SettingsStore.text(
+                "检查应用时发生错误，操作已停止：${result.message}",
+                "App resolution failed and the action was stopped: ${result.message}"
+            )
+            else -> SettingsStore.text("应用未能安全解析，操作已停止。", "The app could not be safely resolved; the action was stopped.")
+        }
+        AppLogger.warn("app_launch_resolution_rejected", "App launch target was not uniquely resolved", mapOf(
+            "result" to result.javaClass.simpleName
+        ))
+        addChatMessage(false, message)
+        showHome()
+    }
+
     private fun executeCapability(
         command: LocalTaskCommand.InvokeCapability,
         explicitUserConfirmation: Boolean = false,
-        showStatusMessage: Boolean = true
+        showStatusMessage: Boolean = true,
+        expectedAppTarget: InstalledAppTarget? = null
     ) {
         if (showStatusMessage) addChatMessage(false, SettingsStore.text(
             "已识别任务：${command.definition.id}。正在进行本机能力、权限和任务状态检查；尚未确认执行成功。",
@@ -856,17 +893,28 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         platformAdapter.openSettings()
                     }
                 is CapabilityExecutionTarget.LaunchInstalledApp -> {
-                    if (AppForegroundVerificationPolicy.shouldPromptFirstUse(
-                            AppForegroundObserver.isSupported(),
-                            SettingsStore.appForegroundVerificationEnabled,
-                            SettingsStore.appForegroundVerificationConsentChoiceRecorded
-                        )
-                    ) {
-                        showFirstUseForegroundVerificationPrompt(command)
-                    } else {
-                        executeAuthorizedAndroidCapability(command, "app.launch") {
-                            platformAdapter.launchInstalledApp(target.label)
+                    when (val appResolution = platformAdapter.resolveInstalledApp(target.label)) {
+                        is InstalledAppResolution.Resolved -> {
+                            val resolvedTarget = appResolution.target
+                            if (expectedAppTarget != null && expectedAppTarget.packageName != resolvedTarget.packageName) {
+                                reportAppResolutionFailure(AndroidCapabilityResult.ResolvedTargetChanged)
+                            } else if (AppForegroundVerificationPolicy.shouldPromptFirstUse(
+                                    AppForegroundObserver.isSupported(),
+                                    SettingsStore.appForegroundVerificationEnabled,
+                                    SettingsStore.appForegroundVerificationConsentChoiceRecorded
+                                )
+                            ) {
+                                showFirstUseForegroundVerificationPrompt(command, resolvedTarget)
+                            } else {
+                                executeAuthorizedAndroidCapability(command, "app.launch") {
+                                    platformAdapter.launchResolvedApp(expectedAppTarget ?: resolvedTarget)
+                                }
+                            }
                         }
+                        InstalledAppResolution.NotFound -> reportAppResolutionFailure(AndroidCapabilityResult.AppNotFound(target.label))
+                        InstalledAppResolution.Ambiguous -> reportAppResolutionFailure(AndroidCapabilityResult.AmbiguousAppName)
+                        InstalledAppResolution.MissingLaunchIntent -> reportAppResolutionFailure(AndroidCapabilityResult.MissingLaunchIntent)
+                        is InstalledAppResolution.Failed -> reportAppResolutionFailure(AndroidCapabilityResult.Failed(appResolution.message, appResolution.exceptionType))
                     }
                 }
                 is CapabilityExecutionTarget.RunRootDiagnostic ->
@@ -1603,6 +1651,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             SettingsStore.appForegroundVerificationSetupPending = false
             val launchWasPending = SettingsStore.appForegroundVerificationLaunchPending
             val pendingCommand = pendingForegroundSetupCommand
+            val pendingTarget = pendingForegroundSetupTarget
             val supported = AppForegroundObserver.isSupported()
             val usageAccessGranted = supported &&
                 AppForegroundObserver.hasUsageAccess(applicationContext)
@@ -1653,6 +1702,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         ))
                         .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
                             pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
                             pendingForegroundSetupConfirmationShown = false
                             SettingsStore.appForegroundVerificationLaunchPending = false
                             addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
@@ -1661,7 +1711,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         .setPositiveButton(SettingsStore.text("继续打开", "Continue opening")) { _, _ ->
                             pendingForegroundSetupCommand = null
                             pendingForegroundSetupConfirmationShown = false
-                            executeCapability(commandToResume, showStatusMessage = false)
+                            executeCapability(commandToResume, showStatusMessage = false, expectedAppTarget = pendingTarget)
                             SettingsStore.appForegroundVerificationLaunchPending = false
                         }
                         .setOnCancelListener {
