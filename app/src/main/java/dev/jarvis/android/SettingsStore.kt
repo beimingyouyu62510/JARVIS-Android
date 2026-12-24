@@ -47,9 +47,13 @@ object SettingsStore {
         get() = ready() && prefs.getBoolean("app_foreground_verification_enabled", false)
         set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_enabled", value).apply() }
 
+    /**
+     * Durable handoff marker: persist before leaving the app for system settings so
+     * process death cannot silently lose the pending permission handoff.
+     */
     var appForegroundVerificationSetupPending: Boolean
         get() = ready() && prefs.getBoolean("app_foreground_verification_setup_pending", false)
-        set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_setup_pending", value).apply() }
+        set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_setup_pending", value).commit() }
 
     /**
      * Durable interruption marker only; the pending command and app target are never stored.
@@ -59,10 +63,10 @@ object SettingsStore {
         get() = ready() && prefs.getBoolean("app_foreground_verification_prompt_pending", false)
         set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_prompt_pending", value).commit() }
 
-    /** True only when an app-launch command is waiting across the system-settings visit. */
+    /** Durable interruption marker for an app-launch request waiting across system settings. */
     var appForegroundVerificationLaunchPending: Boolean
         get() = ready() && prefs.getBoolean("app_foreground_verification_launch_pending", false)
-        set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_launch_pending", value).apply() }
+        set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_launch_pending", value).commit() }
 
     /** True after the user has made an explicit first-use choice about foreground verification. */
     var appForegroundVerificationConsentChoiceRecorded: Boolean
