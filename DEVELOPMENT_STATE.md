@@ -799,3 +799,11 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Focused review of the live `MainActivity.kt` found a reproducible stale-placeholder path: `removePendingAiMessage()` removed the asynchronous AI pending indicator only when it was the last transcript item. A follow-up user message or other assistant notice appended before completion prevented cleanup.
 - Fix: extract the operation to UI-independent `ChatTranscriptMessages`, remove the most recent matching assistant placeholder from any transcript position, and add JVM regression tests for intervening messages, duplicate placeholders and non-matches.
 - This addresses one concrete UI state defect; it does not validate IME layout, Activity lifecycle delivery or physical-device behavior. Tests are authored but not yet executed; consolidated exact-SHA CI remains pending at batch boundary.
+
+
+## Autonomous evolution Batch 1 — code candidate checkpoint
+
+- Committed the asynchronous transcript placeholder fix and three focused JVM regression tests. Candidate code SHA: `1162485ce12ea5c2da5de559bfec2c80aa31a10e`.
+- Re-fetched the live source/test files after commit. The helper removes the most recent matching assistant placeholder regardless of newer transcript entries; tests cover intervening messages, duplicate placeholders and non-matching entries.
+- Reviewed `AiPlanningCoordinator` and its completion mailbox: pending results are retained until acknowledgement and redispatched to reattached listeners. Static review found no additional defect in that path; no runtime claim is made.
+- Regression tests have not yet run. Exact-SHA consolidated CI and physical OnePlus 9 Pro checks remain pending; Batch 1 remains ACTIVE.

@@ -30,5 +30,9 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
 - Current validation: static source review identified the defect and reviewed the proposed helper/test boundaries. Regression tests are added but have not yet been executed; no Android CI or physical-device validation has been triggered in this work session.
 - Focused review finding: `removePendingAiMessage()` only removed the pending AI placeholder when it was the final transcript item. If a follow-up message arrived before the original AI completion, the placeholder remained stale. The fix moves this operation into a UI-independent helper and adds tests for appended messages, duplicate placeholders and non-matching messages.
 - Unverified risks: current UI/IME and typography behavior on OnePlus 9 Pro; exact-SHA CI for the candidate after this fix; Activity-level lifecycle/rendering behavior.
+
+- Fix commit / current candidate code SHA: `1162485ce12ea5c2da5de559bfec2c80aa31a10e`. The helper and three JVM regression cases are present in the live tree; source files were re-fetched and their blob SHAs verified after commit.
+- Additional static review of `AiPlanningCoordinator` and its mailbox found that results remain pending until acknowledged, listeners are weakly held, and pending results are re-dispatched when the Activity reattaches/resumes. This supports the existing lifecycle-recovery design; it is not runtime proof.
+- Batch 1 remains ACTIVE. The regression tests have not been executed yet. The next validation gate is consolidated Android CI on the exact candidate SHA; physical OnePlus 9 Pro checks remain independent and pending.
 - Experiment decision: pending.
 - Next action: complete the focused source/test change, then continue a bounded review of completion delivery and viewport behavior. Run consolidated CI at the batch boundary and keep physical-device validation separate.

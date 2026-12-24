@@ -1017,3 +1017,10 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Added UI-independent `ChatTranscriptMessages.removePendingAssistantMessage` and JVM regression tests covering newer messages, duplicate placeholders and no-match behavior.
 - Tests are added but not yet executed. Do not claim the fix is CI-verified until consolidated Android CI runs against the exact candidate SHA. This change does not prove IME or physical-device behavior.
 - Continue with focused completion-delivery/scroll review; retain exact-SHA CI and OnePlus 9 Pro checks as separate validation gates.
+
+
+## Current continuation checkpoint — 2026-12-25 (Batch 1 candidate)
+
+- Live code candidate: `1162485ce12ea5c2da5de559bfec2c80aa31a10e`; includes the async transcript placeholder fix and three JVM regression tests.
+- Static review also checked the AI completion mailbox: results remain pending until acknowledgement and are redispatched on listener reattachment/resume. This is source-level evidence only.
+- The new tests have not been executed. Run consolidated Android CI against the exact candidate SHA at the batch boundary; keep OnePlus 9 Pro IME/font/scroll checks as a separate physical-device gate. Batch 1 remains ACTIVE.
