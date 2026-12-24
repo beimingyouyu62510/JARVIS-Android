@@ -30,6 +30,16 @@ object TaskRecoveryPresentation {
             }
             .toList()
 
+    /**
+     * Review metadata is scoped to the complete retained NEEDS_ATTENTION history,
+     * not the Home screen's intentionally truncated three-item projection.
+     */
+    internal fun reviewableTaskIds(snapshots: List<TaskRecoverySnapshot>): Set<String> =
+        snapshots.asSequence()
+            .filter { it.state == TaskState.NEEDS_ATTENTION }
+            .map { it.taskId }
+            .toSet()
+
     private fun capabilityLabels(capabilityId: String): Pair<String, String> =
         when (capabilityId) {
             "android.settings.open" -> "打开系统设置" to "Open Android Settings"
