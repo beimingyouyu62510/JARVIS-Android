@@ -44,3 +44,11 @@
 
 - Commit `3c3f7ea03857eee1b05969faecc1c49aab44cd02` clears the persisted prompt marker before ActivityScenario launch to isolate the lifecycle regression test from stale state.
 - Android CI #382 (`51686434565`) and Instrumentation #66 (`51686434548`) passed for the exact SHA. The uploaded API 35 report explicitly marks the prompt-interruption test passed; 31 tests, zero failures/errors/skips.
+
+
+## Latest Usage Access handoff durability fix
+
+- Commit `b104f354f0d927eaf873aa9a35591cdb25773d64` changes the two boolean-only system-settings handoff markers (`appForegroundVerificationSetupPending` and `appForegroundVerificationLaunchPending`) from asynchronous `apply()` to synchronous `commit()`, so recovery state is persisted before launching Android settings.
+- No executable command or app target is stored. The pending request is still never replayed after process loss.
+- Android CI #384 (`51687017102`) and Instrumentation #68 (`51687017051`) passed for the exact SHA. API 35 report: 31 tests, zero failures/errors/skips; all three relevant lifecycle/settings-handoff tests passed.
+- Abrupt process-kill timing and OnePlus 9 Pro / crDroid Android 17 remain pending.
