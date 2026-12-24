@@ -131,3 +131,12 @@ These rules govern the implemented read-only surface and the still-pending fresh
 - If review storage is corrupt/unavailable, keep the original recovery history intact and visible with an explicit "review history unavailable" state; disable acknowledgement mutations. Do not silently default to NOT_REVIEWED, reset the store, rewrite task snapshots or mark the whole task runtime unavailable solely because this secondary store failed.
 - Reviewed entries must remain accessible in history. User reports are never trusted verification and never initiate retry.
 - CI #51565383460 for code SHA `5609112d1987a33137ad6e76e2485f7bc62bb772` was in progress at Gradle validation at last check; no result/artifacts. No emulator or physical-device validation has been run.
+
+
+
+## Independent review history UI and runtime failure isolation — 2026-12-24
+
+- Recovery review metadata is now connected to the process-owned TaskRuntime and presented through an all-items history view. Users can record reviewed-unresolved or a clearly labelled self-reported outcome. These labels do not alter TaskRecoverySnapshot, trusted execution outcomes, authorization, or retry behavior.
+- Review storage is secondary to authoritative task history. If review metadata is corrupt/unavailable, the UI retains the read-only recovery records and disables review mutations; it must not silently display NOT_REVIEWED or reset corrupt bytes.
+- Exact-SHA fast CI #51581477424 for UI code SHA `2fafb6072dbf3ed8e242025344e6464ccf008ac7` passed. This was fast CI, not emulator execution.
+- Runtime-level Android instrumentation is being added for three boundaries: secondary-store corruption isolation, primary-history failure gating, and failed review-write non-publication. Run the manual API 35 instrumentation workflow before calling these runtime cases verified.

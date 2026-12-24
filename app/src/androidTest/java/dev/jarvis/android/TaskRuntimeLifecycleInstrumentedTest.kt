@@ -1,15 +1,21 @@
 package dev.jarvis.android
 
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class TaskRuntimeLifecycleInstrumentedTest {
@@ -65,4 +71,111 @@ class TaskRuntimeLifecycleInstrumentedTest {
             scenario.close()
         }
     }
+
+    private fun isolatedRuntimeContext(label: String): Pair<File, Context> {
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val root = File(base.cacheDir, "jarvis-review-runtime-$label").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val isolated = object : ContextWrapper(base) {
+            override fun getFilesDir(): File = root
+        }
+        return root to isolated
+    }
+
+    private fun attentionSnapshot() = TaskRecoverySnapshot(
+        taskId = "recovered-attention-task",
+        capabilityId = "device.report",
+        state = TaskState.NEEDS_ATTENTION,
+        outcome = TaskExecutionOutcome.NEEDS_ATTENTION,
+        revision = 2L,
+        createdAtMillis = 100L,
+        updatedAtMillis = 200L,
+        dispatchStartedAtMillis = 150L
+    )
+
+    @Test
+    fun corruptSecondaryReviewStoreDoesNotHideHealthyPrimaryHistory() {
+        val (root, context) = isolatedRuntimeContext("corrupt-secondary")
+        val snapshotFile = File(root, "task-recovery/snapshots.v1")
+        val reviewFile = File(root, "task-recovery/review.v1")
+        val snapshot = attentionSnapshot()
+        AtomicFileTaskSnapshotStore(snapshotFile).save(listOf(snapshot))
+        val corruptReviewBytes = "corrupt-review-metadata".toByteArray()
+        reviewFile.writeBytes(corruptReviewBytes)
+
+        val runtime = TaskRuntime(context)
+        try {
+            assertTrue(runtime.snapshotStorageReady)
+            assertFalse(runtime.recoveryReviewStorageReady)
+            assertEquals("IllegalArgumentException", runtime.recoveryReviewStorageFailure)
+            assertEquals(snapshot, runtime.snapshotRepository.all().single())
+            assertArrayEquals(corruptReviewBytes, reviewFile.readBytes())
+        } finally {
+            runtime.worker.shutdownNow()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun unavailablePrimaryHistoryDoesNotRewriteSecondaryReviewFile() {
+        val (root, context) = isolatedRuntimeContext("corrupt-primary")
+        val snapshotFile = File(root, "task-recovery/snapshots.v1")
+        val reviewFile = File(root, "task-recovery/review.v1")
+        snapshotFile.parentFile?.mkdirs()
+        snapshotFile.writeText("corrupt-primary-history")
+        val untouchedReviewBytes = "existing-review-bytes".toByteArray()
+        reviewFile.writeBytes(untouchedReviewBytes)
+
+        val runtime = TaskRuntime(context)
+        try {
+            assertFalse(runtime.snapshotStorageReady)
+            assertFalse(runtime.recoveryReviewStorageReady)
+            assertEquals("PrimaryTaskHistoryUnavailable", runtime.recoveryReviewStorageFailure)
+            assertArrayEquals(untouchedReviewBytes, reviewFile.readBytes())
+            assertThrows(IllegalStateException::class.java) {
+                runtime.snapshotRepository.all()
+            }
+        } finally {
+            runtime.worker.shutdownNow()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun failedReviewWriteLeavesAuthoritativeRecoverySnapshotUnchanged() {
+        val (root, context) = isolatedRuntimeContext("write-failure")
+        val snapshotFile = File(root, "task-recovery/snapshots.v1")
+        val reviewFile = File(root, "task-recovery/review.v1")
+        val snapshot = attentionSnapshot()
+        AtomicFileTaskSnapshotStore(snapshotFile).save(listOf(snapshot))
+
+        val runtime = TaskRuntime(context)
+        try {
+            assertTrue(runtime.snapshotStorageReady)
+            assertTrue(runtime.recoveryReviewStorageReady)
+            // Make AtomicFile's destination undeletable so its commit cannot replace it.
+            reviewFile.mkdirs()
+            File(reviewFile, "blocker").writeText("keep directory non-empty")
+
+            assertThrows(Exception::class.java) {
+                runtime.recordRecoveryReview(
+                    snapshot.taskId,
+                    RecoveryReviewState.USER_REPORTED_COMPLETED,
+                    nowMillis = 300L
+                )
+            }
+
+            assertEquals(snapshot, runtime.snapshotRepository.get(snapshot.taskId))
+            assertEquals(
+                RecoveryReviewState.NOT_REVIEWED,
+                runtime.recoveryReviewRepository.get(snapshot.taskId)
+            )
+        } finally {
+            runtime.worker.shutdownNow()
+            root.deleteRecursively()
+        }
+    }
+
 }

@@ -531,3 +531,11 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - Exact-SHA Android CI #51580336041 passed on the fix commit. Gradle reported `BUILD SUCCESSFUL in 57s`; the complete workflow took about 102 seconds. Lint, JVM unit tests, Android test-source compilation, Debug APK assembly and artifact uploads completed.
 - Added CI safety limits: validation job timeout 15 minutes and combined Gradle validation step timeout 10 minutes. The single Gradle invocation is retained to avoid repeated configuration/startup overhead; task progress remains visible in its log.
 - This closes the 2026-12-24 CI hang. It does not constitute emulator instrumentation or physical-device validation.
+
+
+
+#### Recovery review UI and runtime fault-isolation checkpoint — 2026-12-24
+
+- Exact-SHA Android CI #51581477424 for code SHA `2fafb6072dbf3ed8e242025344e6464ccf008ac7` completed successfully. The full fast workflow passed shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, Android instrumentation-source compilation, Debug APK build and both APK/module artifact uploads.
+- Added all-items recovery history and explicit user review/self-report actions backed only by the separate review metadata store. Original execution snapshots remain immutable; user reports are not verification and never initiate retry, adapter, or Root side effects.
+- Next validation batch adds Android runtime instrumentation for secondary review-store corruption, primary-history unavailability, and failed review writes. No emulator execution or physical-device validation is claimed until the matching exact-SHA instrumentation workflow completes.

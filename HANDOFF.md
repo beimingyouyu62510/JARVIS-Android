@@ -483,3 +483,14 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Review-store unavailability is shown explicitly and disables feedback actions while preserving the read-only history.
 - Runtime timestamp handling is monotonic and repository persistence remains write-before-publish. Failed writes are surfaced without changing the original recovery record.
 - Exact-SHA CI and emulator/device validation are pending for this batch.
+
+
+
+## Latest handoff — recovery review UI CI green; runtime instrumentation next (2026-12-24)
+
+- Verified current main HEAD before this checkpoint: `2fafb6072dbf3ed8e242025344e6464ccf008ac7`.
+- Exact-SHA Android CI run #51581477424 completed with conclusion `success`; all 21 job steps completed, including Gradle validation and both APK/KernelSU artifact uploads.
+- Recovery history UI now exposes all retained attention items and independent review state. User actions write only review metadata; execution snapshots and trusted outcomes remain unchanged.
+- Current batch adds Android instrumentation around actual `TaskRuntime` construction: corrupt secondary review data must not hide healthy primary history; corrupt/unavailable primary history must prevent review-store initialization; a failed review write must leave the authoritative task snapshot and published review state unchanged.
+- Validation boundary: fast CI compiles Android instrumentation sources but does not execute them. No API 35 emulator run or physical OnePlus 9 Pro validation has been performed for the new runtime fault-isolation cases.
+- Next: inspect exact-SHA fast CI result; after it passes, run the manual API 35 instrumentation workflow for this batch. Do not start fresh-task revalidation until these failure boundaries are exercised. Never replay a recovered task or restore stale authorization.

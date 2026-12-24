@@ -343,3 +343,13 @@
 - Review-store unavailability is shown explicitly and disables feedback actions while preserving the read-only history.
 - Runtime timestamp handling is monotonic and repository persistence remains write-before-publish. Failed writes are surfaced without changing the original recovery record.
 - Exact-SHA CI and emulator/device validation are pending for this batch.
+
+
+
+## Recovery review history UI — CI-verified implementation (2026-12-24)
+
+- Code SHA: `2fafb6072dbf3ed8e242025344e6464ccf008ac7`.
+- Exact-SHA Android CI #51581477424: success. Shell/KernelSU validation, Lint, JVM unit tests, instrumentation source compilation, Debug APK assembly and APK/KernelSU artifact uploads all completed successfully.
+- MainActivity provides all-items recovery history and separate user review labels/actions. Runtime persists review metadata independently; original execution snapshots remain immutable.
+- Secondary review storage unavailable state is explicit; mutations are disabled while primary read-only history remains accessible.
+- Next code batch: Android instrumentation for runtime-level failure isolation and failed review writes. These tests are source additions until a manual API 35 instrumentation workflow actually runs. No physical-device validation.
