@@ -1479,7 +1479,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         val sameProcess = state.getString("jarvis_process_session_id") == app.processSessionId
         if (sameProcess) {
             state.getLongArray("jarvis_presented_ai_proposal_ids")
-                ?.forEach(presentedAiProposalIds::add)
+                ?.forEach { presentedAiProposalIds.add(it) }
         }
         latestDiagnostic = state.getString("jarvis_latest_diagnostic") ?: latestDiagnostic
         val texts = state.getStringArrayList("jarvis_chat_texts") ?: return
