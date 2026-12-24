@@ -4,18 +4,18 @@ Updated: 2026-12-25
 
 ## Current code and validation boundary
 
-- **Main:** documentation-only checkpoint `004b253cd7ac21044f246c476865799fa0506da5`; the new app-launch consent code is not merged.
-- **Active product branch:** `work/ai-transcript-process-recovery`, candidate SHA `869754a2b418c14a7162620a433c2c531d94aa4b`.
+- **Main:** documentation-only checkpoint; the app-launch consent and transcript lifecycle candidate is not merged.
+- **Active product branch:** `work/ai-transcript-process-recovery`, candidate SHA `f8fb2b1e9309ddb7fead476e609df4717f19b30b`.
 - **Branch baseline:** `b7ced66d1f721c32a0b80ae1a0247caddcbce6be`.
 - **Validation:** candidate has not been built; no tests or CI have run for this SHA. Do not describe it as build-verified. OnePlus 9 Pro / crDroid Android 17 validation is also pending.
-- **Focused tests added:** eight `ChatTranscriptMessagesTest` cases (three existing plus five new) and three `AppForegroundVerificationPolicyTest` cases. Eleven tests are pending execution.
+- **Focused JVM coverage added but not executed:** eight `ChatTranscriptMessagesTest` cases, three `AppForegroundVerificationPolicyTest` cases, and three `AppLaunchExecutionPipelineTest` cases (14 total).
 - **Latest successful CI evidence from earlier code is not evidence for this candidate.** Validation must match the exact candidate SHA.
 
 ## Current product milestone
 
 Complete the first narrow real-world workflow: user asks JARVIS to open one specifically named installed app; JARVIS resolves the exact target, obtains explicit user review/authorization, dispatches only that app, then independently observes whether that exact package entered the foreground.
 
-Current implementation pieces include the local planner, app-target resolver, authorization broker, Android launch adapter, task lifecycle persistence, and API 35+ package-filtered foreground observer. Their complete chat-to-observation integration and target-device behavior remain unproven.
+The branch now has deterministic JVM integration coverage connecting the local planner/dispatcher, canonical capability routing, one-shot authorization, task lifecycle, typed Android launch result, and foreground-evidence verification. It covers verified success, dispatch without foreground evidence (NEEDS_ATTENTION), and ambiguous target failure. This is not yet a full chat/AI proposal/UI-to-platform end-to-end test, and it does not replace Android framework instrumentation or physical-device validation.
 
 ## Usage Access consent contract
 
@@ -35,14 +35,15 @@ Current implementation pieces include the local planner, app-target resolver, au
 - First-use Usage Access explanation and explicit choice flow.
 - Safe recovery when the user returns from system settings after Activity/process recreation; the old app-launch command is not replayed.
 - Pure policy helpers and regression tests for consent eligibility, permission prerequisites, and interrupted-launch reporting.
+- Three deterministic app-launch pipeline tests connecting planner/dispatcher → authorization → task completion/verification. These test the platform boundary with typed adapter results; they do not simulate Android framework behavior or cover the complete chat/AI UI path.
 
 ## Immediate next actions
 
-1. Finish static review of the complete branch diff and check for API/lifecycle edge cases.
-2. At the next coherent validation boundary, run the eleven focused JVM tests and consolidated Android CI against the exact branch SHA.
-3. If CI passes, run API 35 instrumentation for observer/permission behavior and separately validate on the OnePlus 9 Pro / crDroid Android 17 device.
-4. Complete an integration-level chat → proposal → review → authorization → app launch → foreground evidence test. Component tests alone are not end-to-end evidence.
-5. Merge only after exact-SHA validation and review; keep emulator and physical-device evidence separate.
+1. At the next coherent validation boundary, run all 14 focused JVM tests and consolidated Android CI against exact SHA `f8fb2b1e9309ddb7fead476e609df4717f19b30b`.
+2. If CI passes, run API 35 instrumentation for observer/permission behavior and add focused Activity lifecycle coverage for first-use consent, settings return, and process recreation.
+3. Complete the remaining chat → AI proposal → review → consent → authorization → platform dispatch → foreground evidence integration. Do not call the current JVM pipeline tests full end-to-end coverage.
+4. Validate separately on the OnePlus 9 Pro / crDroid Android 17 device; emulator and physical-device evidence must remain distinct.
+5. Merge only after exact-SHA validation and review.
 
 ## Safety and scope
 

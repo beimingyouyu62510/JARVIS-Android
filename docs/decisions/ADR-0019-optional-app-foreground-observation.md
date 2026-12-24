@@ -75,3 +75,12 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 - If Android settings cannot be opened, pending markers are cleared and the first-use prompt choice is not consumed, allowing a later retry.
 - Added three pure JVM policy tests for first-use prompt eligibility, permission prerequisites, and interrupted-command reporting. Together with the eight transcript tests, eleven focused tests are pending execution.
 - Static review only. No build, test, CI, merge, Android 15 instrumentation, or OnePlus device run has been performed for this candidate.
+
+
+## Deterministic launch-pipeline test checkpoint — 2026-12-25
+
+- Candidate SHA: `f8fb2b1e9309ddb7fead476e609df4717f19b30b` on `work/ai-transcript-process-recovery`; not merged or validated.
+- Added three JVM integration tests connecting local planning/dispatch, canonical capability routing, one-shot authorization, task lifecycle closure, typed Android launch results, and foreground verification.
+- Covered outcomes: matching foreground evidence → SUCCEEDED/VERIFIED; dispatch accepted without foreground evidence → NEEDS_ATTENTION; ambiguous app target → FAILED.
+- These tests inject typed adapter results. They do not execute Android Intent dispatch, query UsageEvents, exercise the chat/AI proposal UI, or replace API 35 instrumentation and OnePlus 9 Pro device testing.
+- The candidate now has 14 focused JVM tests pending execution. No build, test, CI, or device run has been performed for this SHA.
