@@ -619,3 +619,9 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - One capability per proposal for this first slice; multi-step plans and a live AI provider are not implemented yet.
 - JVM tests cover allowlisting, schema rejection, malformed fields and explicit review gating.
 - Next: add provider parsing/transport and a user-visible review flow; do not wire model output directly to execution.
+
+## AI proposal validation correction — 2026-12-24
+
+- Exact-SHA CI #51595124330 failed one new validator test: trimming the capability ID before checking control characters silently removed a trailing newline.
+- Corrected validation to reject the raw model-supplied ID rather than normalize it. AI output is treated as untrusted structured data; malformed values must be rejected, not repaired.
+- The validator suite includes a regression assertion for a newline-suffixed capability ID.

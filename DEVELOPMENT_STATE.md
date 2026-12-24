@@ -480,3 +480,9 @@
 - All arguments pass through `CapabilityRegistry.validate`. AI proposals require explicit user review before conversion to an executable command.
 - New JVM tests cover valid app launch, unknown/sensitive capability rejection, argument-schema rejection, malformed fields and review gating.
 - This is contract/validator code only: no network provider, settings UI, model call or Accessibility service is implemented in this commit.
+
+## AI proposal validator correction — 2026-12-24
+
+- CI #51595124330 exposed a validator defect: trimming a model-provided capability ID before checking control characters normalized malformed input.
+- The fix validates the raw capability ID, preserving strict rejection semantics. One regression test covers newline-suffixed IDs.
+- No production execution path was reached by the failed test; fix is confined to proposal validation.

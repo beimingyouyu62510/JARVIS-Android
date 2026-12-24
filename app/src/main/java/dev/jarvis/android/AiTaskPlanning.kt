@@ -68,7 +68,7 @@ internal object AiPlanValidator {
     )
 
     fun validate(proposal: AiCapabilityProposal): AiPlanValidationResult {
-        val capabilityId = proposal.capabilityId.trim()
+        val capabilityId = proposal.capabilityId
         if (capabilityId.isEmpty() || capabilityId.length > 64 ||
             capabilityId.any { it.isISOControl() }) {
             return AiPlanValidationResult.Rejected(
