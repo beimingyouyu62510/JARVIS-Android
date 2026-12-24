@@ -704,3 +704,11 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Safety: speech transcripts are drafts only and require explicit send; AI proposal approval remains a separate explicit user action and is revalidated by local capability/authorization/task lifecycle; no wake-word/background microphone service or new microphone permission is added.
 - The primary home screen is conversation-first; detailed diagnostics remain in Logs/diagnostic history rather than competing with the conversation.
 - Exact code SHA and CI status: pending commit. Physical-device voice/IME/accessibility checks remain open.
+
+
+## Home simplification and CI repair — 2026-12-25
+
+- User direction: Home should be simple and dedicated to intelligent interaction; improve the conversation UI's visual polish and ease of use.
+- Adopted product boundary: Home contains conversation and context-relevant task interaction only. Diagnostics, logs, settings and device/system details stay outside the Home content path.
+- CI #345 (51648135323) failed at Kotlin compilation, MainActivity.kt:598: local val text shadows the TextView.text property in the speech action. The correction is this.text = ...; this is a compile defect, not an SDK setup or Gradle performance issue.
+- The compile correction and this design/handoff update are being committed as a small repair batch. The broader visual simplification remains the next implementation batch and must be validated by exact-SHA CI and device review.

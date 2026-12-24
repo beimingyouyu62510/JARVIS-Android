@@ -595,7 +595,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         bubbleColumn.addView(text)
         if (!fromUser) {
             val speak = TextView(this).apply {
-                text = SettingsStore.text("▶ 朗读", "▶ Read aloud")
+                this.text = SettingsStore.text("▶ 朗读", "▶ Read aloud")
                 textSize = scaledTextSize(11f)
                 setTextColor(cyan)
                 gravity = Gravity.END or Gravity.CENTER_VERTICAL

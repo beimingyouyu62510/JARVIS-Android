@@ -905,3 +905,11 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Voice input delegates to Android system speech recognition and returns an editable draft; it never auto-submits. Assistant messages can be read aloud using Android TextToSpeech. Text remains the fallback. No direct microphone permission or always-on listener is added.
 - Code-bearing SHA for this work: pending commit/CI. Verify exact-SHA CI before installation. Physical OnePlus 9 Pro verification is still required.
 - Explicitly out of scope for this MVP: wake word, background recording, streaming speech, full-duplex interruption, persistent chat database, multi-step plan execution and Accessibility UI automation.
+
+
+## Home simplification direction — 2026-12-25
+
+- User clarified that Home should be simple and contain only intelligent interaction, with a more polished and convenient conversation interface.
+- Product rule: Home is the conversation surface, not a dashboard. Keep conversation, contextual task progress/approval/outcomes and the unified composer; move diagnostics, logs, settings and system details to their own destinations.
+- Next UI batch after repairing the current compile failure: review the actual Home view hierarchy, remove any remaining non-conversation dashboard/status/suggestion clutter, and refine typography, spacing, message bubbles, composer and empty state. Do not add unrelated cards.
+- Current blocking CI #345 failed at MainActivity.kt:598: the local val text: TextView shadows the TextView property in the speech action, so the assignment must be this.text = .... Exact-SHA fix and CI rerun are required before distributing an APK.

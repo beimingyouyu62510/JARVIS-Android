@@ -71,3 +71,13 @@
 - Capability dispatch adds a conversational progress update. Existing dispatch/verification outcomes and diagnostic completions remain assistant messages, including explicit wording when the destination action cannot be verified.
 - This is an interaction MVP, not a full voice agent: no wake word, continuous listening, streaming transcription, full-duplex interruption, persistent conversation database, or multi-step agent plan is included. These require separate lifecycle, privacy, battery and safety design.
 - Follow-up acceptance: keyboard/IME visibility, voice recognition cancellation/no-result/provider missing, transcript editing before send, TTS missing/unsupported locale, long responses, inline approval/cancel, Root task cancellation/completion, rotation/process recreation and accessibility font scaling.
+
+
+## Minimal conversation home — user direction, 2026-12-25
+
+- The Home tab is an intelligent interaction surface, not a system dashboard. Its primary content is the conversation transcript and contextual task interaction only.
+- Remove persistent system-health summaries, device-tool grids, diagnostic panels, redundant status cards and decorative content from the Home content path. Diagnostics, logs and settings remain in their dedicated destinations.
+- Keep the composer persistently accessible and visually integrated with the transcript. Text and voice entry are peers in one composer; voice recognition remains an editable draft before send.
+- Use a quiet hierarchy: compact JARVIS identity/status, readable conversation bubbles, inline approval/progress/result elements only when relevant, and a restrained empty state for a new conversation.
+- Polish spacing, typography, contrast, bubble width, icon consistency, touch targets and keyboard transitions. Preserve dark-first navy/glass surfaces and restrained cyan emphasis; avoid excessive glow, oversized hero areas and decorative cards.
+- Acceptance: on first launch the user can immediately understand where to speak/type; during an active conversation, no unrelated system information competes with messages or task feedback; long conversations keep the composer reachable.
