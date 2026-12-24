@@ -40,11 +40,14 @@ object LocalTaskPlanner {
         "如果", "假如", "假设", "要是", "万一", "如何", "怎么", "怎样", "教我",
         "what if", "suppose", "imagine", "how do i", "how to", "whether"
     )
-    private val unsafeAppTargetMarkers = listOf(
-        "并", "然后", "同时", "删除", "清除", "卸载", "安装", "修改", "发送", "发消息",
-        "and", "then", "delete", "remove", "uninstall", "install", "change", "send", "message"
-    )
     private val quoteMarkers = listOf('"', '\'', '“', '”', '‘', '’', '「', '」', '『', '』', '`')
+
+    // Detect compound actions as phrases, not arbitrary substrings in an app's display name.
+    // This permits legitimate names such as "Candy Crush" while rejecting "open WeChat and send a message".
+    private val unsafeCompoundAction = Regex(
+        "(?:并(?:且)?|然后|同时).*(?:删除|清除|卸载|安装|修改|发送|发消息)" +
+            "|\\b(?:and|then)\\b.*\\b(?:delete|remove|uninstall|install|change|send|message)\\b"
+    )
 
     fun plan(input: String): LocalTaskPlan {
         val text = normalize(input)
@@ -76,9 +79,9 @@ object LocalTaskPlanner {
             val rawTarget = command.removePrefix(appPrefix).trim()
             val target = rawTarget.removeSuffix(" 应用").removeSuffix(" app")
                 .removeSuffix("应用").trim()
-            if (target.length in 2..32 && !target.any { it.isWhitespace() } &&
+            if (target.length in 2..48 &&
                 target !in setOf("设置", "电池", "电池设置", "系统设置", "手机设置") &&
-                unsafeAppTargetMarkers.none(target::contains)) {
+                !unsafeCompoundAction.containsMatchIn(target)) {
                 return LocalTaskPlan(LocalTaskAction.OPEN_APP, "open_app", target, routeConfidence = 95)
             }
         }
@@ -97,8 +100,16 @@ object LocalTaskPlanner {
 
     private fun containsUnsafeContext(text: String): Boolean =
         quoteMarkers.any(text::contains) ||
-            negationMarkers.any { marker -> text.contains(marker) } ||
-            hypotheticalMarkers.any(text::contains)
+            negationMarkers.any { marker ->
+                if (marker.all { it.isAscii() }) Regex("(?<![a-z])" + Regex.escape(marker) + "(?![a-z])").containsMatchIn(text)
+                else text.contains(marker)
+            } ||
+            hypotheticalMarkers.any { marker ->
+                if (marker.all { it.isAscii() }) Regex("(?<![a-z])" + Regex.escape(marker) + "(?![a-z])").containsMatchIn(text)
+                else text.contains(marker)
+            }
+
+    private fun Char.isAscii(): Boolean = code < 128
 
     private fun matchesAny(text: String, vararg phrases: String): Boolean =
         phrases.any { text == it }
