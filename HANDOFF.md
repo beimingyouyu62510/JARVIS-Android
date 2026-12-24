@@ -967,3 +967,13 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Keep the roadmap phased. Do not expand the current implementation batch into wake-word, always-on sensing, broad Accessibility, proactive autonomy or cloud memory.
 - Immediate priority remains current Android execution reliability and UI/IME stability. A documented future capability is not an implemented or validated capability.
 - When considering an addition, require a concrete user scenario, measurable value, permission/data/resource cost, independent postcondition, failure/recovery plan and test strategy.
+
+
+## Current continuation checkpoint — 2026-12-25
+
+- The repository tree is restored and verified: 165 entries include the Android source tree, CI workflows, README and accepted agent architecture blueprint. The immediately preceding malformed documentation-only tree was corrected by restoring the complete source tree from the last complete code commit and reapplying the docs.
+- Toast-only speech-service notice fix passed exact-SHA Android CI #348 / run `51650055285` for code SHA `77614fa401d7a9bfd4c6160a545698567ef9afa4`.
+- Remaining UI defect: keyboard/IME layout on Android 15+ edge-to-edge. The composer must remain above the IME, secondary navigation may hide, and transcript must remain fully scrollable above the composer.
+- This batch adds native API 35+ system-bar/IME inset handling and retains the visible-frame fallback on API 26–34. It explicitly requests `ADJUST_RESIZE`; physical OnePlus 9 Pro verification remains required.
+- Android CI now runs automatically for PRs to main and is manually dispatched on main at the end of a consolidated work batch. Manual dispatch on main also publishes prerelease APK/module assets. Test coverage is unchanged.
+- Do not claim the IME fix is verified until exact-SHA CI and physical-device keyboard open/close checks are complete.

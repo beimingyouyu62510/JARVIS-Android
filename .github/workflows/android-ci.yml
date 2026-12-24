@@ -1,20 +1,8 @@
 name: Android CI
 
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - 'app/**'
-      - 'ksu-module/**'
-      - 'gradle/**'
-      - 'gradle.properties'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'scripts/**'
-      - '.github/workflows/android-ci.yml'
-      - '.github/workflows/android-instrumentation.yml'
+  # Validate proposed integration through PRs. Direct main updates are
+  # validated once per consolidated batch via workflow_dispatch.
   pull_request:
     branches: [ main ]
     paths:
@@ -150,7 +138,7 @@ jobs:
       # GitHub Actions artifacts are always ZIP-wrapped by GitHub. Publish
       # the installable files as individual GitHub Release assets as well.
       - name: Prepare direct-download release assets
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
           mkdir -p dist/release
@@ -158,7 +146,7 @@ jobs:
           cp dist/ksu/JARVIS-KSU-V0.1.1.zip "dist/release/JARVIS-KSU-V0.1.1.zip"
 
       - name: Publish direct-download build assets
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ci-${{ github.run_number }}-${{ github.run_attempt }}

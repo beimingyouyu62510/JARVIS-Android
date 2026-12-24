@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.speech.RecognizerIntent
@@ -15,6 +16,8 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -92,6 +95,12 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        // Android 15+ enforces edge-to-edge for targetSdk 35. The root view
+        // applies system-bar and IME insets so the composer stays above the keyboard.
+        if (Build.VERSION.SDK_INT >= 35) {
+            window.setDecorFitsSystemWindows(false)
+        }
 
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -131,16 +140,28 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         ).apply { setMargins(dp(12), dp(2), dp(12), dp(6)) })
         setContentView(root)
 
-        // A visible keyboard gets the full bottom edge: hide only the secondary
-        // tab bar, never the task composer. This avoids competing touch targets.
-        root.viewTreeObserver.addOnGlobalLayoutListener {
-            val visibleFrame = Rect()
-            root.getWindowVisibleDisplayFrame(visibleFrame)
-            val obscuredHeight = root.rootView.height - visibleFrame.bottom
-            val nowVisible = obscuredHeight > dp(180)
-            if (nowVisible != keyboardVisible) {
-                keyboardVisible = nowVisible
-                navigationBar.visibility = if (nowVisible) View.GONE else View.VISIBLE
+        // Hide only secondary navigation while the IME is visible. Keep the
+        // composer in the resized/inset-adjusted root at all times.
+        if (Build.VERSION.SDK_INT >= 35) {
+            root.setOnApplyWindowInsetsListener { view, insets ->
+                val systemBars = insets.getInsets(WindowInsets.Type.systemBars())
+                val ime = insets.getInsets(WindowInsets.Type.ime())
+                view.setPadding(
+                    systemBars.left,
+                    systemBars.top,
+                    systemBars.right,
+                    maxOf(systemBars.bottom, ime.bottom)
+                )
+                updateKeyboardVisibility(insets.isVisible(WindowInsets.Type.ime()))
+                insets
+            }
+            root.requestApplyInsets()
+        } else {
+            root.viewTreeObserver.addOnGlobalLayoutListener {
+                val visibleFrame = Rect()
+                root.getWindowVisibleDisplayFrame(visibleFrame)
+                val obscuredHeight = root.rootView.height - visibleFrame.bottom
+                updateKeyboardVisibility(obscuredHeight > dp(180))
             }
         }
         applyTheme()
@@ -148,6 +169,12 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         speechOutput = TextToSpeech(this) { status ->
             speechOutputReady = status == TextToSpeech.SUCCESS
         }
+    }
+
+    private fun updateKeyboardVisibility(visible: Boolean) {
+        if (keyboardVisible == visible) return
+        keyboardVisible = visible
+        navigationBar.visibility = if (visible) View.GONE else View.VISIBLE
     }
 
     private fun buildHeader(): View {

@@ -750,11 +750,8 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Do not claim these blueprint capabilities are implemented merely because they are documented.
 
 
-## Long-term agent architecture accepted — 2026-12-25
+## Android 15+ IME handling and consolidated CI — 2026-12-25
 
-- Accepted `docs/strategy/AGENT_ARCHITECTURE_BLUEPRINT.md` as the long-term product architecture.
-- The target is a closed-loop personal agent: understand → contextualize → plan → authorize → execute → verify → recover/report → learn.
-- The blueprint covers perception, local-first memory, bounded multi-step planning, a unified capability ecosystem, independent verification/recovery, configurable proactive intelligence, user takeover/learning and future Android/Windows/cloud providers.
-- This is an architectural direction, not authorization to implement every domain now. Current priority remains a reliable Android execution loop and the active UI stability batch.
-- Wake-word/always-on listening, continuous screen observation, broad Accessibility, high-impact autonomous actions and cloud memory sync remain deferred behind concrete value, consent, safety and verification gates.
-- Do not claim these blueprint capabilities are implemented merely because they are documented.
+- Current UI work adds native WindowInsets handling on API 35+ for system bars and IME, keeping the composer in the safe visible region and hiding only the secondary navigation bar while the keyboard is open. API 26–34 retain the legacy visible-frame fallback and manifest/runtime `adjustResize`.
+- Physical device verification remains pending; source changes do not prove the keyboard behavior is fixed.
+- CI now runs automatically for PRs to main and is manually dispatched on main at the end of a consolidated work batch. Validation steps are unchanged.
