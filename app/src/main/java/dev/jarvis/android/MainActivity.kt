@@ -356,7 +356,7 @@ class MainActivity : Activity() {
         val request = CapabilityRequest(capabilityId)
         when (val validation = CapabilityRegistry.validate(request)) {
             is CapabilityValidation.Accepted -> executeCapability(
-                LocalTaskCommand.InvokeCapability(validation.definition, validation.arguments)
+                LocalTaskCommand.InvokeCapability(validation.definition, validation.arguments, intentConfidence = 100)
             )
             is CapabilityValidation.Rejected -> {
                 AppLogger.warn("capability_request_rejected", "Direct UI capability request rejected", mapOf(

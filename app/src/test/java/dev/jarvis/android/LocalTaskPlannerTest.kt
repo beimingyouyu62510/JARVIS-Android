@@ -7,6 +7,7 @@ import org.junit.Test
 class LocalTaskPlannerTest {
     @Test fun recognizesSystemSettings() {
         assertEquals(LocalTaskAction.OPEN_SETTINGS, LocalTaskPlanner.plan("打开设置").action)
+        assertEquals(95, LocalTaskPlanner.plan("打开设置").routeConfidence)
     }
 
     @Test fun recognizesBatteryReport() {
@@ -87,6 +88,8 @@ class LocalTaskPlannerTest {
     }
 
     @Test fun emptyAndUnrelatedCommandsStayUnknown() {
+        assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("打开设置并删除数据").action)
+        assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("open settings and delete data").action)
         assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("   ").action)
         assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("帮我买一台手机").action)
     }

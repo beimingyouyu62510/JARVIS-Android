@@ -20,7 +20,7 @@ class AuthorizedTaskCoordinatorTest {
     private fun command(id: String, args: Map<String, String> = emptyMap()): LocalTaskCommand.InvokeCapability {
         val accepted = CapabilityRegistry.validate(CapabilityRequest(id, args))
             as CapabilityValidation.Accepted
-        return LocalTaskCommand.InvokeCapability(accepted.definition, accepted.arguments)
+        return LocalTaskCommand.InvokeCapability(accepted.definition, accepted.arguments, intentConfidence = 95)
     }
 
     @Test fun androidIntentTaskEntersRunningOnlyAfterGrantConsumption() {
@@ -124,4 +124,23 @@ class AuthorizedTaskCoordinatorTest {
 
         assertEquals(TaskState.RUNNING, result.task.state)
     }
+    @Test fun lowTrustedIntentConfidenceHandsOffWithoutEnteringRunning() {
+        val (lifecycle, coordinator) = setup()
+        val pending = lifecycle.createForAuthorization("android.settings.open")
+        val lowConfidence = command("android.settings.open").copy(intentConfidence = 40)
+
+        val result = coordinator.authorizeExisting(
+            pending.taskId,
+            lowConfidence,
+            requestEvidence = null,
+            confirmationEvidence = null,
+            consumeEvidence = null,
+            approveSensitiveAction = false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("EXECUTION_POLICY_HANDOFF_TO_USER", result.reason)
+        assertEquals(TaskState.AWAITING_USER, lifecycle.get(pending.taskId)?.state)
+        assertEquals(null, lifecycle.get(pending.taskId)?.executionIdentity)
+    }
+
 }

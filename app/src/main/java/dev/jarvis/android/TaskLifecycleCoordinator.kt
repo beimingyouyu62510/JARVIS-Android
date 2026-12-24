@@ -26,6 +26,9 @@ internal class TaskLifecycleCoordinator(
         orchestrator.applyDecision(taskId, ExecutionDecision.EXECUTE)
 
 
+    fun applyExecutionDecision(taskId: String, decision: ExecutionDecision): ManagedTask =
+        orchestrator.applyDecision(taskId, decision)
+
     fun cancel(taskId: String): ManagedTask = orchestrator.cancel(taskId)
 
     fun recordDispatched(taskId: String): ManagedTask = orchestrator.recordDispatched(taskId)

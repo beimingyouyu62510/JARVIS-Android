@@ -74,13 +74,15 @@ The planner uses substring matching. Phrases such as “不要打开设置” co
 
 **Required:** parse intent polarity and command boundaries conservatively; ambiguous, negated, quoted or hypothetical instructions must return UNKNOWN. Add Chinese and English regression tests before expanding the phrase catalogue.
 
-### P1 — Confidence/uncertainty policy is not connected to the live execution path
+### P1 — Confidence/uncertainty policy (resolved 2026-12-24)
 
 Files: `TaskExecutionCore.kt`, `AuthorizedTaskCoordinator.kt`, `ExecutionAuthorizationBroker.kt`
 
-`ExecutionPolicy` defines a confidence threshold and handoff behavior, but the live coordinator path shown in this audit requests/consumes authorization and enters RUNNING without calling that policy. The broker distinguishes READ_ONLY from other risks (confirmation), and Root preflight is checked, but the confidence/handoff model is not currently a live gate.
+This finding was valid in the earlier audited source but is now resolved in the live coordinator. The deterministic local planner assigns a code-owned route-confidence value only to exact recognized command forms; compound/ambiguous input remains UNKNOWN. Explicit UI entry points and explicitly confirmed log capture use distinct code-owned scores. The value is not read from user text or any model output.
 
-**Required:** decide which trusted component produces confidence and availability evidence; connect a single policy decision before grant consumption/dispatch. Never accept confidence supplied by an untrusted plan/model. Otherwise remove/defer unused scaffolding so docs do not imply a working policy.
+After the one-shot grant is consumed, `AuthorizedTaskCoordinator` evaluates `ExecutionPolicy` before returning Authorized to the platform caller. Risk comes from the canonical `CapabilityRegistry` definition; availability is rechecked; permission is considered granted only after successful one-shot consumption; sensitive approval comes from the explicit confirmation path; destructive actions remain disabled. A non-EXECUTE decision updates the task to AWAITING_USER/AWAITING_APPROVAL/BLOCKED and returns Rejected, so the caller cannot dispatch. Low-confidence regression coverage verifies no execution identity is issued.
+
+**Evidence:** exact command-boundary and confidence-propagation tests, low-confidence handoff test, sensitive approval test; rationale in [ADR-0004](docs/decisions/ADR-0004-live-trusted-execution-policy.md). This is a code-owned heuristic score for the current deterministic grammar, not a calibrated probability or an AI confidence score.
 
 ### P1 — Snapshot repository is not connected to task execution
 
@@ -373,7 +375,7 @@ No P0 issue was confirmed in this static audit. In particular, the reviewed impl
 | Priority | Remediation | Depends on | Acceptance evidence |
 |---|---|---|---|
 | P1 | Fix planner negation/quotation/conditional false positives; ambiguous input must be UNKNOWN | None | Chinese/English positive, negative, quoted and hypothetical regression suite |
-| P1 | Either wire ExecutionPolicy confidence/handoff into the real authorization path using trusted confidence, or remove/defer disconnected scaffolding | Trusted intent confidence source | End-to-end tests prove low confidence cannot dispatch and model cannot self-assert confidence |
+| P1 | [x] Wire ExecutionPolicy confidence/handoff into the live authorization path using code-owned exact-grammar confidence and canonical capability risk | Deterministic local grammar and explicit UI origin | Low-confidence task enters AWAITING_USER without identity/dispatch; model cannot self-assert confidence |
 | P1 | Strengthen snapshot state/outcome/dispatch invariants and legal transitions | State/outcome matrix design | Negative codec/repository tests; invalid initial RUNNING/SUCCEEDED snapshots rejected |
 | P1 | Move task/worker ownership out of Activity and define cancel/recreate/process-death behavior | Process-level owner design | Rotation/background/Activity destruction/process-death tests; no duplicate or orphaned work |
 | P1 | Bind verification evidence to task, step, capability and attempt identity | Task execution identity | Cross-task/cross-attempt evidence substitution tests rejected |
@@ -392,9 +394,9 @@ No P0 issue was confirmed in this static audit. In particular, the reviewed impl
 - [x] P1 planner false-positive guard: commit `958a891`, exact-SHA CI #222 success.
 - [x] P1 Root invocation isolation and bounded streaming: commit `15e4569`, exact-SHA CI #223 success.
 - [x] P1 snapshot repository/codec state-outcome invariants, legal transition enforcement, write-once dispatch boundary and strict UTF-8: implementation submitted in this batch; exact-SHA CI result pending.
-- [ ] P1 verifier evidence identity (task/step/capability/attempt).
+- [x] P1 verifier evidence identity (task/step/capability/attempt); current implementation is in-memory and single-step.
 - [ ] P1 process-level task/worker owner and live persistence integration.
-- [ ] P1 trusted confidence policy integration or explicit deferral/removal.
+- [x] P1 trusted confidence policy integrated into live authorization path; see ADR-0004.
 
 The snapshot contract now requires new tasks to begin as PROPOSED/NONE, validates state/outcome pairs, permits only legal state transitions, requires exactly one revision increment, and prevents dispatch-boundary evidence from being removed or rewritten. RUNNING, VERIFYING and SUCCEEDED require durable dispatch-boundary metadata. UTF-8 decoding rejects malformed sequences. The live repository is still not connected to task execution; this batch hardens the contract but does not claim durable runtime task history.
 
@@ -402,7 +404,7 @@ The snapshot contract now requires new tasks to begin as PROPOSED/NONE, validate
 
 The project is **architecturally promising but not yet ready for autonomous multi-step actions or public stable release**. The strongest foundation is the code-owned capability allowlist, one-shot authorization, fixed read-only Root scripts and honest distinction between dispatch and verified completion. The largest risk is that persistence, task lifecycle and confidence policy exist partly as separate foundations rather than one enforced end-to-end runtime contract.
 
-Recommended next development batch, after this audit: address the P1 planner and Root executor defects first, then snapshot invariants and verifier identity; only after those tests pass should process-level task persistence be connected. Do not add AI, Accessibility or autonomous write capabilities ahead of this work.
+Recommended next development batch: move task/worker ownership to a process-level runtime and connect the hardened snapshot repository to live execution with persist-before-side-effect and non-replaying crash recovery. Do not add AI, Accessibility or autonomous write capabilities ahead of this work.
 
 The static repository audit is complete. Physical-device validation, real AtomicFile rollback behavior, module lifecycle, signer continuity and battery/thermal measurements remain explicitly unverified and are release gates, not assumed successes.
 

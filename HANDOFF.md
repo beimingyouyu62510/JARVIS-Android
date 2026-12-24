@@ -41,14 +41,14 @@
 - Immutable in-memory `TaskExecutionIdentity(taskId, stepId, capabilityId, attemptId)`, checked by verifier and lifecycle coordinator.
 - Snapshot codec/repository/storage foundation with PROPOSED-only creation, legal transitions, state/outcome consistency, write-once dispatch evidence and strict UTF-8 decoding.
 - Pure Kotlin crash-recovery policy that does not replay potentially side-effecting operations.
-- Planner guards against common negation/quotation/conditional false positives.
+- Planner guards against common negation/quotation/conditional false positives; exact phrase boundaries now feed code-owned route confidence into the live execution policy.
 
 ### Explicitly incomplete (do not describe as implemented)
 
 - Snapshot repository is not yet wired into live task execution or process startup.
 - Task coordinator and worker ownership are not yet moved out of Activity scope.
 - Identity is in-memory and single-step (`step-1`); it is not yet a persisted multi-step execution record or cryptographic proof.
-- Execution confidence policy still needs a trusted, code-owned source and verified integration into the live execution path.
+- Execution confidence policy is now integrated into the live authorization path: exact local grammar matches carry code-owned confidence, explicit UI actions carry explicit-origin confidence, canonical registry risk and consumed authorization feed the policy, and non-EXECUTE decisions never dispatch.
 - No complete Accessibility observation, destination-state verification or multi-app task closure.
 - No AI provider, voice pipeline, custom wake-word engine or persistent user-memory engine.
 - No instrumentation/UI/emulator/device regression suite or signed production release pipeline is claimed.
@@ -60,11 +60,13 @@ When status is uncertain, inspect code and tests; do not promote a design docume
 
 Work in this dependency order. Finish and verify one coherent batch before starting the next.
 
-### P0 — Freshness and confidence-policy decision
-- Re-check the live `ExecutionPolicy`, planner outputs and actual execution call path.
-- Establish a trusted confidence/evidence source owned by code, not by user text, model output or a self-asserted plan field.
-- Integrate the policy into the real dispatch path with tests for clear commands, ambiguous requests, negation and handoff; or remove/defer unused scaffolding with an ADR if no trustworthy signal exists yet.
-- No dispatch on uncertainty.
+### Completed — Trusted confidence policy in the live execution path
+- Exact local command grammar matches receive a code-owned route-confidence score; ambiguous/compound requests remain UNKNOWN.
+- The model/user text cannot set its own confidence field. Direct capability UI actions and explicitly confirmed system-log capture use distinct code-owned explicit-origin scores.
+- After the one-shot authorization grant is consumed, the live coordinator evaluates `ExecutionPolicy` using the canonical registry risk, trusted confidence, capability availability, confirmed permission and explicit approval.
+- Any non-EXECUTE decision transitions to confirmation, user handoff or blocked state before the platform side effect. Low-confidence handoff carries no execution identity and cannot dispatch.
+- Regression tests cover exact command boundaries, confidence propagation, low-confidence handoff and sensitive-action approval.
+- See [ADR-0004](docs/decisions/ADR-0004-live-trusted-execution-policy.md).
 
 ### P1 — Process-level task ownership and durable task closure
 - Introduce a small process-level runtime owner; Activity recreation must not destroy a running task or its worker.

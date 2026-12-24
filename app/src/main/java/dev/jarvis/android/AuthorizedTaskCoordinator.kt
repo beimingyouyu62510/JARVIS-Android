@@ -90,6 +90,25 @@ internal class AuthorizedTaskCoordinator(
                 }
                 return reject(taskId, reason)
             }
+            val canonicalDefinition = CapabilityRegistry.find(command.definition.id)
+                ?: return reject(taskId, "UNKNOWN_CAPABILITY")
+            val policyDecision = ExecutionPolicy.decide(
+                ExecutionContext(
+                    risk = canonicalDefinition.risk,
+                    confidence = command.intentConfidence,
+                    capabilityAvailable = true,
+                    permissionGranted = true,
+                    userApproved = approveSensitiveAction,
+                    destructiveActionsEnabled = false
+                )
+            )
+            if (policyDecision != ExecutionDecision.EXECUTE) {
+                lifecycle.applyExecutionDecision(taskId, policyDecision)
+                return AuthorizedTaskStartResult.Rejected(
+                    taskId,
+                    "EXECUTION_POLICY_${policyDecision.name}"
+                )
+            }
             val running = lifecycle.beginAuthorizedExecution(taskId)
             return AuthorizedTaskStartResult.Authorized(running, consumed.target)
         } catch (e: Exception) {

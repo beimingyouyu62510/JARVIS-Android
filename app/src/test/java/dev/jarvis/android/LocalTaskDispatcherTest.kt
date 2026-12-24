@@ -11,6 +11,7 @@ class LocalTaskDispatcherTest {
         command as LocalTaskCommand.InvokeCapability
         assertEquals("android.settings.open", command.definition.id)
         assertEquals(CapabilityRoute.ANDROID_SETTINGS_INTENT, command.definition.route)
+        assertEquals(95, command.intentConfidence)
     }
 
     @Test fun routesInstalledAppByValidatedRequestedName() {
@@ -44,6 +45,7 @@ class LocalTaskDispatcherTest {
         command as LocalTaskCommand.InvokeCapability
         assertEquals("system.logcat.capture", command.definition.id)
         assertEquals(CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC, command.definition.route)
+        assertEquals(100, command.intentConfidence)
     }
 
     @Test fun refusesUnknownOrMalformedPlans() {

@@ -7,7 +7,9 @@ package dev.jarvis.android
 sealed class LocalTaskCommand {
     data class InvokeCapability(
         val definition: CapabilityDefinition,
-        val arguments: Map<String, String>
+        val arguments: Map<String, String>,
+        /** Trusted score emitted by the deterministic planner or explicit UI entry point. */
+        internal val intentConfidence: Int = 0
     ) : LocalTaskCommand()
 
     object Unsupported : LocalTaskCommand()
@@ -45,7 +47,8 @@ object LocalTaskDispatcher {
             is CapabilityValidation.Rejected -> LocalTaskCommand.Unsupported
             is CapabilityValidation.Accepted -> LocalTaskCommand.InvokeCapability(
                 definition = validation.definition,
-                arguments = validation.arguments
+                arguments = validation.arguments,
+                intentConfidence = if (plan.action == LocalTaskAction.CAPTURE_SYSTEM_LOG && approval == DispatchApproval.EXPLICIT_USER_CONFIRMATION) 100 else plan.routeConfidence
             )
         }
     }

@@ -2,7 +2,7 @@ package dev.jarvis.android
 
 /**
  * Conservative, deterministic local intent router used before an AI provider is connected.
- * Only explicit, affirmative command prefixes map to typed actions. Unknown or unsafe-to-interpret
+ * Only exact, explicit affirmative command forms map to typed actions. Unknown or unsafe-to-interpret
  * language is never executed.
  */
 enum class LocalTaskAction {
@@ -15,11 +15,15 @@ enum class LocalTaskAction {
     UNKNOWN
 }
 
-data class LocalTaskPlan(
+data class LocalTaskPlan internal constructor(
     val action: LocalTaskAction,
     val displayName: String,
-    val target: String? = null
-)
+    val target: String? = null,
+    /** Code-owned confidence from an exact local grammar match; never supplied by a model. */
+    internal val routeConfidence: Int = 0
+) {
+    init { require(routeConfidence in 0..100) }
+}
 
 object LocalTaskPlanner {
     private val politePrefixes = listOf(
@@ -45,22 +49,22 @@ object LocalTaskPlanner {
 
         val command = stripPolitePrefix(text)
         val action = when {
-            startsWithAny(command, "打开系统设置", "打开手机设置", "打开设置", "进入设置",
+            matchesAny(command, "打开系统设置", "打开手机设置", "打开设置", "进入设置",
                 "系统设置", "手机设置", "open settings", "go to settings", "android settings") ->
                 LocalTaskAction.OPEN_SETTINGS
-            startsWithAny(command, "检查root", "检查 root", "查看root", "查看 root",
+            matchesAny(command, "检查root", "检查 root", "查看root", "查看 root",
                 "root状态", "root 状态", "root检测", "root 检测", "root权限", "root 权限",
                 "root status", "check root") -> LocalTaskAction.ROOT_CHECK
-            startsWithAny(command, "查看模块", "列出模块", "检查模块", "查看kernelsu", "查看 kernelsu", "查看 kernel su", "kernelsu模块",
+            matchesAny(command, "查看模块", "列出模块", "检查模块", "查看kernelsu", "查看 kernelsu", "查看 kernelsu 模块", "查看 kernel su", "查看 kernel su 模块", "kernelsu模块",
                 "kernelsu 模块", "kernel su 模块", "kernel su modules", "kernelsu modules",
                 "list modules", "show modules") -> LocalTaskAction.MODULE_CHECK
-            startsWithAny(command, "电池信息", "电池健康", "电池情况", "电池报告", "查看电池",
-                "设备报告", "设备信息", "手机信息", "手机型号", "查看设备", "查看手机", "battery information",
+            matchesAny(command, "电池信息", "电池健康", "电池情况", "电池报告", "查看电池", "查看电池信息",
+                "设备报告", "设备信息", "手机信息", "手机型号", "查看设备", "查看设备报告", "查看设备信息", "查看手机", "查看手机信息", "查看手机型号", "battery information",
                 "battery health", "battery report", "device report", "device information") ->
                 LocalTaskAction.DEVICE_REPORT
             else -> LocalTaskAction.UNKNOWN
         }
-        if (action != LocalTaskAction.UNKNOWN) return LocalTaskPlan(action, action.name.lowercase())
+        if (action != LocalTaskAction.UNKNOWN) return LocalTaskPlan(action, action.name.lowercase(), routeConfidence = 95)
 
         val appPrefix = listOf("打开", "启动", "open ")
             .firstOrNull { command.startsWith(it) }
@@ -69,7 +73,7 @@ object LocalTaskPlanner {
                 .removeSuffix("应用").removeSuffix("app").trim()
             if (target.length in 2..32 && !target.any { it.isWhitespace() } &&
                 target !in setOf("设置", "电池", "电池设置", "系统设置", "手机设置")) {
-                return LocalTaskPlan(LocalTaskAction.OPEN_APP, "open_app", target)
+                return LocalTaskPlan(LocalTaskAction.OPEN_APP, "open_app", target, routeConfidence = 95)
             }
         }
         return unknown()
@@ -90,8 +94,8 @@ object LocalTaskPlanner {
             negationMarkers.any { marker -> text.contains(marker) } ||
             hypotheticalMarkers.any(text::contains)
 
-    private fun startsWithAny(text: String, vararg phrases: String): Boolean =
-        phrases.any(text::startsWith)
+    private fun matchesAny(text: String, vararg phrases: String): Boolean =
+        phrases.any { text == it }
 
     private fun unknown(name: String = "unknown") =
         LocalTaskPlan(LocalTaskAction.UNKNOWN, name)

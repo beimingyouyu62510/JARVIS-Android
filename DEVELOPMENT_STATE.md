@@ -115,3 +115,8 @@ A dedicated [HANDOFF.md](HANDOFF.md) is the operational entry point for every de
 The checkpoint recorded when this handoff was authored is `a3e1d52e3a5b559b441f68f0405257f0fb8787a2`; Android CI run #228 completed successfully for that exact SHA. HANDOFF.md requires rechecking live main and exact-SHA CI at the start of every later session. This CI result is not physical-device validation.
 
 For current operational status, HANDOFF.md supersedes older chronology/status bullets in this file when they conflict. This file remains the technical development log and history; PRODUCT_GAPS.md remains the authoritative product roadmap.
+
+
+## Trusted execution policy connected (2026-12-24)
+
+The deterministic planner now emits code-owned confidence only for exact recognized command forms; compound or ambiguous requests remain UNKNOWN. Explicit UI entry points and explicitly confirmed log capture use separate code-owned confidence values. The dispatcher carries this internal assessment to the authorization coordinator. After one-shot grant consumption and before any platform side effect, the coordinator evaluates ExecutionPolicy using canonical CapabilityRegistry risk, capability availability, consumed permission and explicit approval. Non-EXECUTE decisions do not dispatch; low confidence moves the task to AWAITING_USER without an execution identity. Regression tests cover exact boundaries, confidence propagation, low-confidence handoff and sensitive approval. Design rationale: [ADR-0004](docs/decisions/ADR-0004-live-trusted-execution-policy.md). Exact-SHA CI result is recorded after this commit's workflow completes.
