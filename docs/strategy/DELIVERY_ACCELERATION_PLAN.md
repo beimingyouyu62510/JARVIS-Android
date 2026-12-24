@@ -20,6 +20,18 @@ The first narrow execution slice is now implemented in the codebase and has CI +
 **Immediate next milestone:** validate this already-implemented slice on OnePlus 9 Pro / crDroid Android 17 / KernelSU Next. Do not build a new generic Accessibility service or expand infrastructure before this gate. The production Accessibility workflow catalog remains empty. A semantic in-app workflow requires a user-selected target app, one reversible action and an independent postcondition.
 
 
+## UI polish before the next device-validation batch — 2026-12-25
+
+The user has reprioritized the next work batch: deliver a coherent JARVIS visual identity before continuing the physical-device feature-validation checklist.
+
+- Adopt a Liquid Glass-inspired Android treatment: layered translucent surfaces, cool edge highlights, restrained depth and floating navigation.
+- Preserve the existing JARVIS dark-first navy / technology-cyan identity, optional light theme, system language and concise local-first UX.
+- Refresh the adaptive launcher icon around a centered J monogram and orbital motif.
+- Avoid adding UI dependencies, continuous animation, screenshot blur or API-31-only rendering paths. Keep minSdk 26 and accessibility/readability.
+- Design and acceptance criteria: [UI design system](UI_DESIGN_SYSTEM.md).
+- Gate: exact-SHA CI first, then OnePlus 9 Pro visual review. This milestone does not replace the pending Root/Usage Access/KernelSU physical-device functional checks.
+
+
 ## Why the sequence is changing
 
 The project has invested in durable task state, authorization, Root isolation, verification boundaries and recovery. Those foundations are valuable, but continuing to expand infrastructure before delivering visible intelligence would delay the product indefinitely.

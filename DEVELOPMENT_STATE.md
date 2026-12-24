@@ -1,3 +1,12 @@
+## UI polish implementation — 2026-12-25
+
+- User requested UI and launcher-icon polish before the next feature-validation batch, using iOS Liquid Glass as a visual reference.
+- MainActivity now uses a dark/light atmospheric gradient canvas, translucent gradient glass surfaces with fine borders, floating header and bottom navigation, and consistent glass styling for cards, chat, composer, quick actions and controls.
+- Launcher icon foreground is a centered J monogram/orbit/glint, with a separate gradient adaptive-icon background. This corrects the previous foreground artwork that included a full-bleed background inside the adaptive foreground layer.
+- No new dependencies, permissions, services, background work or API-31-only blur. API 26 compatibility is retained by using gradients/alpha/strokes rather than backdrop blur.
+- Design spec: [docs/strategy/UI_DESIGN_SYSTEM.md](docs/strategy/UI_DESIGN_SYSTEM.md).
+- Status: implementation committed; build/lint and visual appearance remain unverified until CI and OnePlus 9 Pro review. No claim of Liquid Glass hardware blur.
+
 ## Latest verified checkpoint — 2026-12-25
 
 - Latest code-bearing SHA `f87cc78696fec015b8c5f20471fdb290414f6f34` passed exact-SHA Android CI Run #338 (`51635534416`): Shell validation, KernelSU module ZIP validation, Android Lint, JVM tests, Debug APK build, and APK/module artifact uploads all succeeded.

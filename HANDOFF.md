@@ -1,3 +1,14 @@
+## UI polish milestone — 2026-12-25
+
+- User reprioritized the next work batch: polish the app UI and launcher icon before resuming the physical-device feature-validation gate.
+- Visual direction: iOS Liquid Glass as inspiration, not a literal iOS clone. Preserve JARVIS dark-first navy + technology-cyan identity, system language, optional light theme and local-first simplicity.
+- Implement translucent gradient glass surfaces, subtle borders, floating header/navigation, consistent cards/chat/composer/buttons, and a redesigned adaptive J monogram icon. No new UI dependency and no API-31-only blur; minSdk 26 remains supported.
+- Design specification: `docs/strategy/UI_DESIGN_SYSTEM.md`.
+- Current status: source/resources/docs prepared in this commit; wait for exact-SHA Android CI before calling it build-verified. Physical-device visual review remains pending.
+- Next: inspect CI, then request OnePlus 9 Pro visual feedback after a build artifact is available. Verify dark/light themes, font scale, keyboard, scrolling and launcher masks. Do not resume Accessibility work as part of visual polish.
+
+---
+
 ## Continuation checkpoint — 2026-12-25 (re-baselined first vertical slice)
 
 - Live `main` HEAD when this note was written: `e1013aa41bb5575760cb6a41c786e496352a13ec`. The latest code-bearing SHA remains `f87cc78696fec015b8c5f20471fdb290414f6f34`; commits after it are documentation-only. No new CI run is implied by this note.

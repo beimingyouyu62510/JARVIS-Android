@@ -44,9 +44,9 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private val handledCompletionIds = mutableSetOf<String>()
     private val handledAiPlanningIds = mutableSetOf<Long>()
 
-    private val bg: Int get() = if (SettingsStore.theme == "light") Color.rgb(242,247,250) else Color.rgb(7,15,29)
+    private val bg: Int get() = if (SettingsStore.theme == "light") Color.rgb(235,243,249) else Color.rgb(5,12,25)
     private val panel: Int get() = if (SettingsStore.theme == "light") Color.WHITE else Color.rgb(15,29,49)
-    private val panel2: Int get() = if (SettingsStore.theme == "light") Color.rgb(225,237,244) else Color.rgb(20,39,62)
+    private val panel2: Int get() = if (SettingsStore.theme == "light") Color.rgb(230,241,248) else Color.rgb(20,39,62)
     private val cyan: Int get() = when(SettingsStore.accent) { "blue" -> Color.rgb(75,145,255); "purple" -> Color.rgb(174,120,255); "green" -> Color.rgb(70,205,145); else -> Color.rgb(77,205,238) }
     private val white: Int get() = if (SettingsStore.theme == "light") Color.rgb(24,39,51) else Color.rgb(230,241,250)
     private val muted: Int get() = if (SettingsStore.theme == "light") Color.rgb(91,112,127) else Color.rgb(139,163,186)
@@ -79,9 +79,9 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bg)
+            background = screenBackground()
         }
-        root.addView(buildHeader())
+        root.addView(buildHeader(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(8), dp(12), dp(4)) })
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
@@ -94,7 +94,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
-        root.addView(buildNavigation())
+        root.addView(buildNavigation(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(4), dp(12), dp(8)) })
         setContentView(root)
         applyTheme()
         showHome()
@@ -105,7 +105,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
-            setBackgroundColor(bg)
+            background = glassBackground(22)
+            elevation = dp(3).toFloat()
         }
         val mark = ImageView(this).apply {
             setImageResource(R.drawable.ic_jarvis_mark)
@@ -146,7 +147,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         if (pending.isEmpty()) return
 
         val recoveryCard = card().apply {
-            background = roundedBackground(panel, 16)
+            background = glassBackground(18)
             setPadding(dp(14), dp(13), dp(14), dp(13))
         }
         recoveryCard.addView(label(
@@ -285,11 +286,12 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(8), dp(8), dp(8), dp(8))
-            setBackgroundColor(panel)
+            background = glassBackground(24)
+            elevation = dp(12).toFloat()
         }
-        nav.addView(navButton(SettingsStore.text("⌂  首页","⌂  HOME"), "home"), LinearLayout.LayoutParams(0, dp(48), 1f))
-        nav.addView(navButton(SettingsStore.text("≋  日志","≋  LOGS"), "logs"), LinearLayout.LayoutParams(0, dp(48), 1f))
-        nav.addView(navButton(SettingsStore.text("⚙  设置","⚙  SETTINGS"), "settings"), LinearLayout.LayoutParams(0, dp(48), 1f))
+        nav.addView(navButton(SettingsStore.text("⌂  首页","⌂  HOME"), "home"), LinearLayout.LayoutParams(0, dp(50), 1f))
+        nav.addView(navButton(SettingsStore.text("◷  日志","◷  LOGS"), "logs"), LinearLayout.LayoutParams(0, dp(50), 1f))
+        nav.addView(navButton(SettingsStore.text("⚙  设置","⚙  SETTINGS"), "settings"), LinearLayout.LayoutParams(0, dp(50), 1f))
         return nav
     }
 
@@ -297,8 +299,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         this.text = text
         textSize = 11f
         isAllCaps = false
-        setTextColor(if (currentTab == tab) cyan else muted)
-        setBackgroundColor(Color.TRANSPARENT)
+        setTextColor(if (currentTab == tab) white else muted)
+        background = if (currentTab == tab) glassBackground(16, accented = true) else roundedBackground(Color.TRANSPARENT, 16)
         setOnClickListener {
             currentTab = tab
             when(tab) { "home" -> showHome(); "logs" -> showLogs(); else -> showSettings() }
@@ -319,7 +321,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         content.addView(space(16))
 
         val statusCard = card().apply {
-            background = roundedBackground(panel, 18)
+            background = glassBackground(20)
             setPadding(dp(15), dp(14), dp(15), dp(14))
         }
         statusCard.addView(label(SettingsStore.text("系统概况", "SYSTEM OVERVIEW"), 9f, muted, true))
@@ -360,7 +362,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         val conversation = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = roundedBackground(panel, 18)
+            background = glassBackground(20)
         }
         if (chatMessages.isEmpty()) {
             addChatBubble(conversation, false, SettingsStore.text(
@@ -395,7 +397,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(6), dp(7), dp(6))
-            background = roundedBackground(panel2, 18, cyan)
+            background = glassBackground(20, accented = true)
         }
         val input = EditText(this).apply {
             hint = SettingsStore.text("输入任务，例如：打开设置", "Type a task, e.g. open settings")
@@ -450,7 +452,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         content.addView(space(18))
 
         val toolsCard = card().apply {
-            background = roundedBackground(panel, 18)
+            background = glassBackground(20)
             setPadding(dp(14), dp(13), dp(14), dp(13))
         }
         toolsCard.addView(label(SettingsStore.text("设备工具", "DEVICE TOOLS"), 9f, muted, true))
@@ -464,7 +466,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         content.addView(space(12))
 
         val resultCard = card().apply {
-            background = roundedBackground(panel2, 16)
+            background = glassBackground(18)
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         resultCard.addView(label(SettingsStore.text("最近检测结果", "LATEST DIAGNOSTIC"), 9f, muted, true))
@@ -490,10 +492,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             textSize = 12f * SettingsStore.fontScale / 100f
             setTextColor(if (fromUser) Color.WHITE else white)
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = roundedBackground(
-                if (fromUser) Color.rgb(20, 91, 130) else panel2,
-                15
-            )
+            background = if (fromUser) glassBackground(16, accented = true) else glassBackground(16)
             maxWidth = dp(300)
             setTextIsSelectable(true)
         }
@@ -507,7 +506,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             textSize = 10f * SettingsStore.fontScale / 100f
             gravity = Gravity.CENTER
             setTextColor(cyan)
-            background = roundedBackground(panel2, 13)
+            background = glassBackground(14)
             setPadding(dp(5), 0, dp(5), 0)
             setOnClickListener { action() }
         }
@@ -941,7 +940,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             setTextColor(white)
             typeface = Typeface.MONOSPACE
             setPadding(dp(12), dp(14), dp(12), dp(14))
-            setBackgroundColor(panel2)
+            background = glassBackground(16)
             setTextIsSelectable(true)
         }
         content.addView(logText, LinearLayout.LayoutParams(
@@ -1128,7 +1127,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             AppLogger.info("setting_changed","Preference updated",mapOf("key" to key,"value" to values[which])); dialog.dismiss(); applyTheme(); showSettings()
         }.setNegativeButton(SettingsStore.text("取消","Cancel"),null).show()
     }
-    private fun applyTheme() { window.statusBarColor=bg; window.navigationBarColor=bg; window.decorView.systemUiVisibility=if(SettingsStore.theme=="light") View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0; root.setBackgroundColor(bg); content.setBackgroundColor(bg); root.getChildAt(0)?.setBackgroundColor(bg); root.getChildAt(2)?.setBackgroundColor(panel) }
+    private fun applyTheme() { window.statusBarColor=bg; window.navigationBarColor=bg; window.decorView.systemUiVisibility=if(SettingsStore.theme=="light") View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0; root.background=screenBackground(); content.setBackgroundColor(Color.TRANSPARENT); root.getChildAt(0)?.background=glassBackground(22); root.getChildAt(2)?.background=glassBackground(24) }
 
     private fun addDiagnosticButton(title: String, capabilityId: String) {
         val button = actionButton(title) { requestCapability(capabilityId) }
@@ -1261,6 +1260,28 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         startActivity(Intent.createChooser(intent, SettingsStore.text("分享 JARVIS 日志","Share JARVIS logs")))
     }
 
+    /** Translucent surfaces inspired by Liquid Glass. Uses a safe fallback on API 26–30. */
+    private fun glassBackground(radius: Int, accented: Boolean = false): GradientDrawable {
+        val light = SettingsStore.theme == "light"
+        val top = if (light) Color.argb(232, 255, 255, 255) else Color.argb(218, 34, 57, 80)
+        val bottom = if (light) Color.argb(205, 238, 247, 252) else Color.argb(188, 10, 25, 43)
+        val outline = if (accented) Color.argb(150, 93, 222, 255) else Color.argb(66, 218, 240, 255)
+        return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(top, bottom)).apply {
+            cornerRadius = dp(radius).toFloat()
+            setStroke(dp(1), outline)
+        }
+    }
+
+    private fun screenBackground(): GradientDrawable {
+        return if (SettingsStore.theme == "light") {
+            GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(226, 240, 249), Color.rgb(244, 249, 252), Color.rgb(219, 235, 246)))
+        } else {
+            GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(5, 12, 25), Color.rgb(9, 25, 43), Color.rgb(7, 15, 31)))
+        }
+    }
+
     private fun roundedBackground(color: Int, radius: Int, strokeColor: Int = Color.TRANSPARENT): GradientDrawable =
         GradientDrawable().apply {
             setColor(color)
@@ -1271,7 +1292,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(14), dp(14), dp(14))
-        background = roundedBackground(panel, 16)
+        background = glassBackground(18)
     }
 
     private fun statusLine(name: String, value: String, valueColor: Int): View {
@@ -1286,7 +1307,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         textSize = 11f * SettingsStore.fontScale / 100f
         isAllCaps = false
         setTextColor(cyan)
-        background = roundedBackground(panel2, 12)
+        background = glassBackground(13)
         setPadding(dp(12), dp(8), dp(12), dp(8))
         setOnClickListener { action() }
     }
@@ -1296,7 +1317,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         textSize = 10f * SettingsStore.fontScale / 100f
         isAllCaps = false
         setTextColor(cyan)
-        background = roundedBackground(panel2, 11)
+        background = glassBackground(12)
         setPadding(dp(8), dp(6), dp(8), dp(6))
         setOnClickListener { action() }
     }

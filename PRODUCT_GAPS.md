@@ -1,3 +1,9 @@
+## UI/UX gaps — 2026-12-25
+
+- [P2] First Liquid Glass-inspired visual pass is implemented, but still requires exact-SHA CI and physical-device review for clipping, contrast, font scaling, keyboard, scrolling and adaptive icon masks.
+- [P2] Current UI remains a programmatic single-Activity view hierarchy; future component extraction should be incremental and driven by confirmed UX needs, not a large framework migration.
+- Do not add a UI library solely for blur. The minSdk 26 baseline and low overhead take priority over expensive visual effects.
+
 ## Latest verified checkpoint — 2026-12-25
 
 - Latest code SHA `f87cc78696fec015b8c5f20471fdb290414f6f34` passed exact-SHA Android CI Run #338 (`51635534416`), including Lint, JVM tests, Debug APK build, KernelSU ZIP validation, and artifact uploads.
