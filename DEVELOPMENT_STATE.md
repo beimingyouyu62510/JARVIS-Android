@@ -116,3 +116,11 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Android Instrumentation #64 (run ID `51685521401`) passed for the same exact SHA on API 35 AOSP ATD. The uploaded report artifact `android-instrumentation-results-51685521401` explicitly records the named ActivityScenario test as **PASSED**; the run executed 31 instrumentation tests.
 - Disposition: `PREVENTION_CLOSED` for the Activity-recreation regression on the API 35 emulator. This is not evidence of actual process-kill recovery or OnePlus 9 Pro behavior; physical-device lifecycle validation and the full chat-to-launch-to-verification journey remain pending.
 - PR #1 remains open, Draft and unmerged. Documentation updates do not authorize merge.
+
+
+## Lifecycle regression test isolation follow-up — 2026-12-25
+
+- Follow-up test-only commit: `3c3f7ea03857eee1b05969faecc1c49aab44cd02`. The prompt-interruption ActivityScenario test now clears the persisted marker before launching MainActivity, preventing stale preference state from a prior interrupted test from contaminating setup.
+- Android CI #382 (run ID `51686434565`) passed for the exact SHA.
+- Android Instrumentation #66 (run ID `51686434548`) passed for the exact SHA on API 35 AOSP ATD; report artifact `android-instrumentation-results-51686434548` explicitly marks the regression test **passed**. Instrumentation suite: 31 tests, zero failures/errors/skips.
+- Regression status remains `PREVENTION_CLOSED` for Activity recreation on the emulator. This follow-up improves test isolation; it does not add evidence for process-kill behavior or OnePlus 9 Pro.
