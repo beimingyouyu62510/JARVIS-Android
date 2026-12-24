@@ -46,7 +46,7 @@ class TaskVerificationCoordinatorTest {
 
     @Test fun androidIntentAcceptanceIsNeverReportedAsVerified() {
         val settings = invocation("android.settings.open").completeAndroidIntent(AndroidCapabilityResult.SettingsDispatched)!!
-        val app = invocation("app.launch").completeAndroidIntent(AndroidCapabilityResult.AppLaunchDispatched("WeChat", "com.tencent.mm"))!!
+        val app = invocation("app.launch").completeAndroidIntent(AndroidCapabilityResult.AppLaunchDispatched("WeChat", "com.tencent.mm", 1_000L))!!
         assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(settings))
         assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(app))
     }
