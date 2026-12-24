@@ -20,11 +20,15 @@ class AndroidCapabilityAdapterInstrumentedTest {
             scenario.onActivity { activity ->
                 var dispatched: Intent? = null
                 val adapter = AndroidCapabilityAdapter(activity) { intent -> dispatched = intent }
+                val installedAppLabel = activity.applicationInfo
+                    .loadLabel(activity.packageManager)
+                    .toString()
 
-                val result = adapter.launchInstalledApp("JARVIS Android")
+                val result = adapter.launchInstalledApp(installedAppLabel)
 
                 assertTrue(result is AndroidCapabilityResult.AppLaunchDispatched)
                 result as AndroidCapabilityResult.AppLaunchDispatched
+                assertEquals(installedAppLabel, result.label)
                 assertEquals(activity.packageName, result.packageName)
                 assertEquals(activity.packageName, dispatched?.component?.packageName)
                 assertEquals(Intent.ACTION_MAIN, dispatched?.action)
@@ -80,13 +84,16 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 val rejectingAdapter = AndroidCapabilityAdapter(activity) {
                     throw IllegalStateException("dispatch rejected")
                 }
+                val installedAppLabel = activity.applicationInfo
+                    .loadLabel(activity.packageManager)
+                    .toString()
 
                 val settings = rejectingAdapter.openSettings()
                 assertTrue(settings is AndroidCapabilityResult.Failed)
                 settings as AndroidCapabilityResult.Failed
                 assertEquals("IllegalStateException", settings.exceptionType)
 
-                val app = rejectingAdapter.launchInstalledApp("JARVIS Android")
+                val app = rejectingAdapter.launchInstalledApp(installedAppLabel)
                 assertTrue(app is AndroidCapabilityResult.Failed)
                 app as AndroidCapabilityResult.Failed
                 assertEquals("IllegalStateException", app.exceptionType)
