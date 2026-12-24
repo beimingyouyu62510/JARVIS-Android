@@ -752,6 +752,6 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 
 ## Android 15+ IME handling and consolidated CI — 2026-12-25
 
-- Current UI work adds native WindowInsets handling on API 35+ for system bars and IME, keeping the composer in the safe visible region and hiding only the secondary navigation bar while the keyboard is open. API 26–34 retain the legacy visible-frame fallback and manifest/runtime `adjustResize`.
+- Current UI work adds native WindowInsets handling on API 35+ for system bars, display-cutout safe areas and IME, keeping the composer in the safe visible region and hiding only the secondary navigation bar while the keyboard is open. API 26–34 retain the legacy visible-frame fallback and manifest/runtime `adjustResize`.
 - Physical device verification remains pending; source changes do not prove the keyboard behavior is fixed.
 - CI now runs automatically for PRs to main and is manually dispatched on main at the end of a consolidated work batch. Validation steps are unchanged.

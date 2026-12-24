@@ -144,13 +144,15 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         // composer in the resized/inset-adjusted root at all times.
         if (Build.VERSION.SDK_INT >= 35) {
             root.setOnApplyWindowInsetsListener { view, insets ->
-                val systemBars = insets.getInsets(WindowInsets.Type.systemBars())
+                val safeDrawing = insets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+                )
                 val ime = insets.getInsets(WindowInsets.Type.ime())
                 view.setPadding(
-                    systemBars.left,
-                    systemBars.top,
-                    systemBars.right,
-                    maxOf(systemBars.bottom, ime.bottom)
+                    safeDrawing.left,
+                    safeDrawing.top,
+                    safeDrawing.right,
+                    maxOf(safeDrawing.bottom, ime.bottom)
                 )
                 updateKeyboardVisibility(insets.isVisible(WindowInsets.Type.ime()))
                 insets
