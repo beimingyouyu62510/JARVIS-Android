@@ -810,7 +810,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 SettingsStore.appForegroundVerificationConsentChoiceRecorded = true
                 if (AppForegroundObserver.hasUsageAccess(applicationContext)) {
                     SettingsStore.appForegroundVerificationEnabled = true
-                    executeCapability(command, showStatusMessage = false)
+                    executeCapability(
+                        command,
+                        showStatusMessage = false,
+                        expectedAppTarget = resolvedTarget
+                    )
                 } else {
                     pendingForegroundSetupCommand = command
                     pendingForegroundSetupTarget = resolvedTarget
