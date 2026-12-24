@@ -1064,3 +1064,14 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Existing WIP limits are unchanged: one primary task, one genuinely independent secondary task, one bounded research item at most.
 - No product code, CI workflow or validation policy changed; no CI run was started.
 - Next round: review batch sizing and WIP using actual flow evidence, without adding a board or dashboard.
+
+
+## Current continuation checkpoint — 2026-12-25 (engineering-efficiency Round 5)
+
+- Ten-round phase: Round 5/10 completed; see `docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md`.
+- Current status authority: latest checkpoint in `DEVELOPMENT_STATE.md`; process decisions/evidence: batch ledger.
+- Batch sizing: one coherent primary outcome and its integration boundary; approximately five meaningful work sessions is a soft guide, not a quota.
+- Validation: immediate focused checks after localized changes; consolidated full Android CI on exact candidate SHA when the batch is integrated and reviewed; risk-triggered validation before dependent work for security, permissions, Root/Accessibility, persistence/recovery, privacy, release and destructive-operation risks.
+- Preserve test depth and separate CI evidence from physical-device evidence. Do not combine unrelated work merely to share a build.
+- No product code, workflow configuration, tests or permissions changed; no CI run was started.
+- Next round: evidence quality and confidence labels.

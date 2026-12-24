@@ -247,3 +247,16 @@ The current priority is a bounded **10-round engineering-efficiency foundation p
 For each round, select one concrete efficiency question or friction point, inspect existing evidence and authoritative docs, then either make the smallest useful improvement or record why no change is warranted. The ten-round scope may cover strategy/prioritization, task decomposition, WIP, batch design, CI/validation, evidence quality, handoff, reusable knowledge, failure diagnosis, and automation/retrospective. Do not force ten new mechanisms: some rounds should simplify, test or reject ideas.
 
 At the end of Round 10, evaluate actual outcomes and process overhead, prune unused/duplicated mechanisms, then return to the product roadmap. The first product milestone is one real, reversible, independently verifiable daily-use task on the target phone. Existing safety gates and early-validation exceptions remain unchanged. This ten-dialogue phase does not change the separate approximately five-work-session code/CI batch cadence.
+
+
+## 14. Batch sizing and validation timing
+
+The default approximately five-meaningful-work-session cadence is a soft planning guide, not a quota. A batch is defined by one coherent primary outcome and its integration boundary.
+
+- **Immediate focused checks:** run the narrowest relevant static check or targeted test after a localized change. This is feedback, not a substitute for full CI.
+- **Consolidated validation:** run full Android CI on the exact candidate SHA when the primary outcome is integrated, dependencies are stable, focused checks pass and the aggregate diff is reviewed. If the batch is ready earlier, validate earlier; do not wait just to reach five sessions.
+- **Risk-triggered validation:** permission/authorization, Root, Accessibility, task persistence/recovery, privacy/retention, signing/publication, destructive behavior, or a confidence-blocking failure must receive focused validation before dependent work continues. Do not defer it for cadence.
+- Do not combine unrelated work solely to share a build. Do not split an integrated or safety-critical change merely to meet the cadence.
+- At handoff, state whether the batch is ready, blocked or intentionally accumulating; include candidate SHA, focused checks, full-CI status and outstanding device-only evidence.
+
+No test depth is removed. Any efficiency claim requires comparable batch evidence.

@@ -826,3 +826,12 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Current WIP remains one primary task, one genuinely independent secondary task and at most one bounded research item. Serial work on shared mutable interfaces; parallel work only after dependencies/contracts are clear.
 - No product code or CI workflow changed; no CI/build was triggered for this docs-only round.
 - Treat this checkpoint as current after the commit containing this update is verified. Historical entries below are retained for traceability.
+
+
+## Authoritative current checkpoint — 2026-12-25 (engineering-efficiency Round 5)
+
+- Latest verified main HEAD before this documentation update: `d6cfb401d370b5ecdb6c4477586d14ea51fbdf5b`.
+- Engineering-efficiency phase: Round 5/10 completed. Batch sizing and three-level validation timing are defined in `docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md` §14 and `docs/strategy/AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md` §14; evidence and rationale are in the batch ledger.
+- The approximately five-meaningful-work-session cadence remains a soft guide. Batch readiness depends on one coherent outcome and stable integration boundary. Immediate focused checks, exact-SHA consolidated CI and risk-triggered early validation are distinct layers.
+- No product code, CI workflow, test depth or permission boundary changed; no CI/build was triggered for this docs-only round.
+- Historical checkpoint entries below are retained for traceability, not current-state authority.

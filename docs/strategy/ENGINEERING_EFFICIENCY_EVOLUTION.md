@@ -284,3 +284,24 @@ Use these ordering rules:
 6. **Stop splitting when coordination costs exceed independence.** If packages repeatedly touch the same files, need each other's unfinished outputs, or create merge/review overhead, recombine them into one serial task.
 
 A dependency map can be a few bullets in the task brief or batch record; do not create a separate graph, board or tracker for routine work. At handoff, state what is complete, what is blocked, the exact dependency, and the next safe action. Do not label work "parallel" merely because it can be discussed at the same time.
+
+
+## 14. Batch sizing and validation timing
+
+Size a batch around one coherent outcome and its dependency boundary, not a target number of commits. The default cadence remains approximately five meaningful work sessions, but it is a planning guide—not a quota or a reason to delay a ready integration.
+
+Use three validation levels:
+1. **Immediate focused checks:** after a localized change, run the narrowest relevant deterministic check (for example, targeted JVM tests, static validation, diff review or documentation/link checks). These checks do not replace full CI.
+2. **Consolidated batch validation:** when the primary outcome is integrated, dependencies are stable, focused checks pass and the aggregate diff is reviewed, run the existing full Android CI against the exact candidate SHA. Do not wait for five sessions if the coherent batch is already ready; do not force a build at five sessions if the work is still an incomplete, safely separable investigation.
+3. **Risk-triggered validation:** do not defer focused or required validation for changes involving authorization, permission boundaries, Root, Accessibility, task persistence/recovery, privacy/retention, release/signing/publication, destructive behavior, or a failure that blocks confidence in the active path. Validate the affected boundary before continuing dependent work; perform full integration validation when the affected batch is ready.
+
+Batch close conditions:
+- one primary user outcome is integrated (or the batch is explicitly closed as blocked/rejected);
+- dependency contracts and changed interfaces are stable;
+- focused checks and aggregate diff review are complete;
+- exact candidate SHA and CI evidence are recorded, or the reason validation is pending is explicit;
+- device-only evidence is separately identified and never inferred from CI.
+
+Keep unrelated changes out of a batch merely to amortize a build. Combine changes only when they share the same outcome, dependency chain or integration boundary. If a batch grows beyond the approximate five-session guide, split only at a stable interface or record why a single integrated outcome requires more work. Never split a safety-critical change merely to meet the cadence.
+
+The aim is to reduce redundant full builds while catching local defects early. Preserve the existing tests and validation depth; do not claim savings until comparable batches provide evidence.

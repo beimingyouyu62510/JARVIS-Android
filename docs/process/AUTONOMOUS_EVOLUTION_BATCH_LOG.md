@@ -89,3 +89,16 @@ Record only evidence that changes a decision. Unknown values stay explicitly unk
 - Success signal: the next multi-package task can be ordered without discovering an avoidable shared-interface conflict at integration. No quantitative gain is claimed.
 - No product code, CI workflow, permission or validation policy changed; no build was triggered.
 - Round count: 4/10. Next round should evaluate batch sizing and WIP at the boundary, not add another planning artifact.
+
+
+## Round 5/10 — batch sizing and validation timing — 2026-12-25
+
+- Reviewed the live engineering policy, operating protocol, batch ledger and Android CI workflow.
+- Finding: the repository already has an approximately five-meaningful-work-session consolidated-CI cadence, focused-check expectations, exact-SHA validation and early-validation exceptions. The gap was not the absence of a cadence; it was insufficient guidance for deciding when a coherent batch is ready and which checks must happen immediately.
+- Clarified batch sizing: define a batch by one coherent primary outcome and its dependency/integration boundary. The approximately five-session cadence is a soft planning guide, not a quota. Validate earlier when a coherent batch is ready; do not force an incomplete investigation into a build just because the count was reached.
+- Defined three validation levels: immediate focused checks after localized changes; full consolidated Android CI on the exact candidate SHA at batch integration; and risk-triggered validation before dependent work continues for authorization, permissions, Root, Accessibility, persistence/recovery, privacy/retention, release/signing/publication, destructive behavior or confidence-blocking failures.
+- Added guardrails: never combine unrelated work solely to amortize a build, never split a safety-critical change to satisfy cadence, and keep physical-device evidence separate from CI evidence.
+- Existing Android CI currently performs lint, JVM unit tests, instrumentation-source compilation and Debug APK assembly, plus KernelSU ZIP validation and manual-dispatch release assets. No workflow configuration was changed. The previously noted concurrent manual-dispatch cancellation edge remains deferred.
+- Trade-off: focused checks add small local effort but provide earlier feedback; full CI remains consolidated. No tests were removed and no efficiency gain is claimed without comparable batch evidence.
+- No product code, CI workflow, permissions or validation depth changed; no build/CI run was triggered for this docs-only round.
+- Round count: 5/10. Next round should focus on evidence quality and confidence labels, avoiding duplicate reporting.
