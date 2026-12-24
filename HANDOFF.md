@@ -7,7 +7,7 @@
 - Fix in this batch: project pending items from the authoritative current snapshot repository; allow the review repository to register a task only after TaskRuntime confirms its persisted snapshot is currently `NEEDS_ATTENTION`; keep review data separate from execution outcome.
 - Added JVM coverage for current-session presentation and dynamic review registration, plus API 35 instrumentation for writing a current-session self-report and recovering it after a fresh runtime is created.
 - User-reported completion remains separate review metadata; the authoritative task snapshot must remain `NEEDS_ATTENTION`. No retry, grant restoration, adapter or Root side effect is introduced.
-- Validation is pending exact-SHA fast CI and manual API 35 instrumentation.
+- Exact-SHA fast CI #51590325821 passed; manual API 35 instrumentation remains pending.
 
 
 ## Current engineering checkpoint — Android destination observation review (2026-12-24)
@@ -559,3 +559,15 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Fast CI run #51585785227 completed successfully: lint, JVM tests, Android instrumentation-source compilation, Debug APK build, Shell validation, KernelSU ZIP validation and artifacts all passed.
 - No `workflow_dispatch` instrumentation run exists yet for this SHA. The new Android process/pipe tests therefore remain compile-verified but not emulator-executed.
 - Required next action: manually run [Android Instrumentation](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-instrumentation.yml) on `main`. Do not claim this batch fully validated until `connectedDebugAndroidTest` passes.
+
+
+## Validation checkpoint — live unresolved-task review (2026-12-24)
+
+- Code HEAD: `97c89581cd7f2dc11f705802c7bbd4c3e637de20` (`Fix live unresolved task review projection`).
+- Exact-SHA Android CI run #51590325821 completed successfully. Shell validation, KernelSU ZIP validation, Android Lint, JVM tests, instrumentation-source compilation, Debug APK build and artifact uploads all passed.
+- The code batch fixes the stale Home projection: unresolved tasks are now derived from the current authoritative snapshot repository, including tasks that become `NEEDS_ATTENTION` during the current process.
+- Review registration is permitted only after TaskRuntime confirms the retained snapshot is currently `NEEDS_ATTENTION`. Review metadata remains separate from the immutable execution snapshot; user self-report does not verify, retry, restore grants or trigger platform/Root work.
+- Added JVM coverage for current-session projection and API 35 instrumentation source for current-session review persistence across fresh TaskRuntime construction.
+- **Manual API 35 instrumentation is still pending** for this code tree; no matching `workflow_dispatch` run exists yet. Fast CI compiles the instrumentation source but does not execute it.
+- Physical OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains pending.
+- Next: run the manual API 35 suite for this checkpoint, then inspect launched-app user handoff and cancellation semantics without broadening permissions.
