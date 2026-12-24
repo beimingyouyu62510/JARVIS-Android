@@ -216,6 +216,15 @@ class TaskSnapshotRepositoryTest {
         assertNull(repository.get("new"))
     }
 
+    @Test fun capacityMayEvictOnlyUnstartedProposedSnapshotsAsWellAsTerminalHistory() {
+        val repository = TaskSnapshotRepository(MemoryStore(), maxSnapshots = 1)
+        repository.initialize()
+        repository.put(snapshot("orphan-proposed"))
+        repository.put(snapshot("new-proposed"))
+        assertNull(repository.get("orphan-proposed"))
+        assertEquals(TaskState.PROPOSED, repository.get("new-proposed")?.state)
+    }
+
     @Test fun repeatedInitializeDoesNotRecoverTheSameTaskTwice() {
         val store = MemoryStore(listOf(snapshot("running", TaskState.RUNNING, dispatchAt = 100L)))
         val repository = TaskSnapshotRepository(store, nowMillis = { 300L })

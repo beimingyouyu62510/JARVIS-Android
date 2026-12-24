@@ -51,7 +51,7 @@ internal class TaskSnapshotRepository(
         val previous = snapshots[snapshot.taskId]
         if (previous == null) {
             TaskSnapshotInvariants.validateInitial(snapshot)
-            check(snapshots.size < maxSnapshots || hasEvictableTerminal()) {
+            check(snapshots.size < maxSnapshots || hasEvictableSnapshot()) {
                 "Task snapshot capacity reached; active tasks cannot be evicted"
             }
         } else {
@@ -60,11 +60,11 @@ internal class TaskSnapshotRepository(
 
         val candidate = LinkedHashMap(snapshots)
         if (previous == null && candidate.size >= maxSnapshots) {
-            val oldestTerminal = candidate.values
-                .filter { it.state in terminalStates }
+            val oldestEvictable = candidate.values
+                .filter(::isEvictable)
                 .minByOrNull { it.updatedAtMillis }
                 ?: throw IllegalStateException("Task snapshot capacity reached; active tasks cannot be evicted")
-            candidate.remove(oldestTerminal.taskId)
+            candidate.remove(oldestEvictable.taskId)
         }
         candidate[snapshot.taskId] = snapshot
         store.save(candidate.values.toList())
@@ -84,8 +84,15 @@ internal class TaskSnapshotRepository(
         return snapshots[taskId]
     }
 
-    private fun hasEvictableTerminal(): Boolean =
-        snapshots.values.any { it.state in terminalStates }
+    private fun hasEvictableSnapshot(): Boolean =
+        snapshots.values.any(::isEvictable)
+
+    /**
+     * PROPOSED has no dispatch evidence and cannot represent a side effect. It can
+     * be evicted like terminal history if a creation attempt failed mid-transition.
+     */
+    private fun isEvictable(snapshot: TaskRecoverySnapshot): Boolean =
+        snapshot.state in terminalStates || snapshot.state == TaskState.PROPOSED
 
     private companion object {
         val terminalStates = setOf(

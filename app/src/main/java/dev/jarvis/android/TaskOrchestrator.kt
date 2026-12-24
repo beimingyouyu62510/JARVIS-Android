@@ -38,6 +38,18 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
 
     @Synchronized fun get(taskId: String): ManagedTask? = tasks[taskId]
 
+    /**
+     * Removes only a task that never left PROPOSED. This is used when the next
+     * durable creation transition fails; no platform side effect can have started.
+     */
+    @Synchronized
+    fun removeUnstarted(taskId: String): Boolean {
+        val current = tasks[taskId] ?: return false
+        if (current.state != TaskState.PROPOSED || current.executionIdentity != null) return false
+        tasks.remove(taskId)
+        return true
+    }
+
     @Synchronized
     fun beginValidation(taskId: String): ManagedTask {
         val current = requireTask(taskId)

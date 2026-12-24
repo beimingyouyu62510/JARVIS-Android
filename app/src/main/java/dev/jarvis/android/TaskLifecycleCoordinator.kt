@@ -33,7 +33,14 @@ internal class TaskLifecycleCoordinator(
         val taskId = "task-${nowMillis()}-${sequence.incrementAndGet()}"
         persistInitial(taskId, capabilityId)
         orchestrator.create(taskId, capabilityId)
-        persistTransition(taskId, TaskState.VALIDATING, TaskExecutionOutcome.NONE)
+        try {
+            persistTransition(taskId, TaskState.VALIDATING, TaskExecutionOutcome.NONE)
+        } catch (failure: Exception) {
+            // The durable PROPOSED record is safe to recover/evict, but this failed
+            // creation must not occupy an in-memory active-task slot indefinitely.
+            orchestrator.removeUnstarted(taskId)
+            throw failure
+        }
         return orchestrator.beginValidation(taskId)
     }
 

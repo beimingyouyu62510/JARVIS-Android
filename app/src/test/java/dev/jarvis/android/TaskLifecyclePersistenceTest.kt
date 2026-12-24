@@ -129,6 +129,34 @@ class TaskLifecyclePersistenceTest {
         assertEquals(fault, lifecycle.runtimeFault(pending.taskId))
     }
 
+    @Test fun failedValidatingTransitionRemovesOrphanFromMemoryAndAllowsSafeEviction() {
+        val store = MemoryStore()
+        val repository = TaskSnapshotRepository(store, maxSnapshots = 1, nowMillis = { 100L })
+        repository.initialize()
+        val orchestrator = TaskOrchestrator(maxRetainedTasks = 1)
+        val lifecycle = TaskLifecycleCoordinator(
+            orchestrator = orchestrator,
+            nowMillis = { 100L },
+            repository = repository
+        )
+        store.failOnWrite = 2 // PROPOSED succeeds; VALIDATING fails.
+
+        assertThrows(IllegalStateException::class.java) {
+            lifecycle.createForAuthorization("root.status")
+        }
+
+        val orphan = store.records.single()
+        assertEquals(TaskState.PROPOSED, orphan.state)
+        assertNull(orchestrator.get(orphan.taskId))
+        assertEquals(TaskState.PROPOSED, repository.get(orphan.taskId)?.state)
+
+        store.failOnWrite = null
+        val next = lifecycle.createForAuthorization("root.status")
+        assertEquals(TaskState.VALIDATING, next.state)
+        assertNull(repository.get(orphan.taskId))
+        assertEquals(TaskState.VALIDATING, repository.get(next.taskId)?.state)
+    }
+
     @Test fun failedInitialSnapshotWriteDoesNotCreateAnInMemoryTask() {
         val store = MemoryStore()
         val repository = TaskSnapshotRepository(store)
