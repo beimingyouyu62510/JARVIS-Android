@@ -922,3 +922,20 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Home now uses a compact empty-state greeting followed by the assistant's short interaction guidance; existing and new messages render directly on the transcript canvas rather than inside a nested glass panel.
 - Retained only conditional safety/interaction elements: unsafe task-history warning, unresolved task review, pending AI approval and cancellation while a task is active. These appear only when relevant.
 - Diagnostics, logs and settings remain in their own tabs. The bottom composer remains persistent and separate from the transcript scroll area.
+
+
+## Conversation UI feedback and device-validation follow-up — 2026-12-25
+
+- Exact-SHA Android CI #347 / run `51648776864` passed for `0509cc7390c27776e862c18629237dbba659a34b`. The run completed lint, JVM unit tests, instrumentation-source compilation, Debug APK build, KernelSU ZIP validation and direct-download Release publication.
+- Screenshot review identified repeated Text-to-Speech-unavailable notices being appended as ordinary assistant chat messages. Changed unavailable speech-recognition / speech-playback feedback to short Toast notices; transient device-service availability must not pollute or duplicate the conversation transcript.
+- The same screenshots show the composer disappearing behind the IME in one state and the transcript being obscured by the composer in another. Manifest already requests `adjustResize`; this is not considered fixed by source inspection. Next batch must reproduce and address IME/window-inset sizing and transcript bottom-padding/scroll behavior on API 35+ and the OnePlus 9 Pro.
+- CI success is build/test evidence only. Keyboard behavior, font scaling, long messages and actual TTS/recognition availability remain physical-device validation items.
+
+
+## Immediate next actions
+
+1. Verify the Toast-only speech feedback patch with exact-SHA Android CI.
+2. Investigate Android 15+ edge-to-edge / IME insets against the current `adjustResize` layout. Keep the composer visible above the keyboard and hide only the secondary navigation bar.
+3. Ensure the transcript scroll viewport ends above the composer and the final message can be fully scrolled into view with the keyboard both open and closed.
+4. Add/adjust focused tests where feasible; then request a short OnePlus 9 Pro validation pass for keyboard open/close, long multi-line messages, TTS unavailable and speech-recognition unavailable states.
+5. Keep the home conversation-only. Do not reintroduce dashboard cards or persistent diagnostic notices.

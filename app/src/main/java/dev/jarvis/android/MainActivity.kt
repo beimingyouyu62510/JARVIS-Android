@@ -23,6 +23,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -388,20 +389,27 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         try {
             startActivityForResult(intent, voiceInputRequestCode)
         } catch (_: Exception) {
-            addChatMessage(false, SettingsStore.text(
-                "当前设备没有可用的语音识别服务。你仍然可以使用文字输入。",
-                "No speech recognition service is available. You can continue using text input."
-            ))
-            showHome()
+            Toast.makeText(
+                this,
+                SettingsStore.text(
+                    "当前设备没有可用的语音识别服务，仍可使用文字输入。",
+                    "Speech recognition is unavailable. You can still type a message."
+                ),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
     private fun speakAssistantMessage(message: String) {
         if (!speechOutputReady) {
-            addChatMessage(false, SettingsStore.text(
-                "当前设备的语音朗读服务尚未就绪；文字回复仍然可用。",
-                "Text-to-speech is not ready on this device. The written reply is still available."
-            ))
+            Toast.makeText(
+                this,
+                SettingsStore.text(
+                    "语音朗读暂不可用，文字回复仍然可用。",
+                    "Speech playback is unavailable; the written reply is still available."
+                ),
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
         speechOutput?.language = if (SettingsStore.isChinese()) Locale.SIMPLIFIED_CHINESE else Locale.getDefault()

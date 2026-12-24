@@ -721,3 +721,11 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Empty state now contains a brief greeting and one-line instruction; active conversations use the available transcript area directly.
 - Conditional safety and task controls remain available only when applicable (storage safety warning, unresolved task review, AI proposal confirmation, active task cancellation).
 - Pending exact-SHA CI and physical OnePlus 9 Pro visual review; do not describe the visual result as device-verified yet.
+
+
+## Conversation UI feedback and device-validation follow-up — 2026-12-25
+
+- Exact-SHA Android CI #347 / run `51648776864` passed for `0509cc7390c27776e862c18629237dbba659a34b`. The run completed lint, JVM unit tests, instrumentation-source compilation, Debug APK build, KernelSU ZIP validation and direct-download Release publication.
+- Screenshot review identified repeated Text-to-Speech-unavailable notices being appended as ordinary assistant chat messages. Changed unavailable speech-recognition / speech-playback feedback to short Toast notices; transient device-service availability must not pollute or duplicate the conversation transcript.
+- The same screenshots show the composer disappearing behind the IME in one state and the transcript being obscured by the composer in another. Manifest already requests `adjustResize`; this is not considered fixed by source inspection. Next batch must reproduce and address IME/window-inset sizing and transcript bottom-padding/scroll behavior on API 35+ and the OnePlus 9 Pro.
+- CI success is build/test evidence only. Keyboard behavior, font scaling, long messages and actual TTS/recognition availability remain physical-device validation items.
