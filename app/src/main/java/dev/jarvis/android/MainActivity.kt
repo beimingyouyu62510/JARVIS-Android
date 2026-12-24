@@ -1597,10 +1597,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             SettingsStore.appForegroundVerificationLaunchPending = false
             val pendingCommand = pendingForegroundSetupCommand
             pendingForegroundSetupCommand = null
-            val granted = AppForegroundVerificationPolicy.canEnable(
-                AppForegroundObserver.isSupported(),
+            val supported = AppForegroundObserver.isSupported()
+            val usageAccessGranted = supported &&
                 AppForegroundObserver.hasUsageAccess(applicationContext)
-            )
+            val granted = AppForegroundVerificationPolicy.canEnable(supported, usageAccessGranted)
             if (granted) {
                 SettingsStore.appForegroundVerificationEnabled = true
                 SettingsStore.appForegroundVerificationConsentPromptShown = true
