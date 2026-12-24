@@ -807,3 +807,12 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Re-fetched the live source/test files after commit. The helper removes the most recent matching assistant placeholder regardless of newer transcript entries; tests cover intervening messages, duplicate placeholders and non-matching entries.
 - Reviewed `AiPlanningCoordinator` and its completion mailbox: pending results are retained until acknowledgement and redispatched to reattached listeners. Static review found no additional defect in that path; no runtime claim is made.
 - Regression tests have not yet run. Exact-SHA consolidated CI and physical OnePlus 9 Pro checks remain pending; Batch 1 remains ACTIVE.
+
+
+## Ten-round engineering-efficiency foundation phase — 2026-12-25
+
+- User approved a bounded 10-round substantive dialogue phase to strengthen engineering-efficiency mechanisms before resuming the next product-capability milestone.
+- Round 1/10: project status/gap/strength/weakness assessment and phase decision; see [Project Status and Gap Assessment](docs/strategy/PROJECT_STATUS_AND_GAP_ASSESSMENT_2026-12-25.md).
+- Count meaningful analysis, process improvement, experiment or decision; short continuation messages do not count separately.
+- Work from existing authoritative process docs; avoid parallel paperwork, unmeasured claims and process bloat. Preserve all safety/test gates and the independent ~5-work-session CI batch cadence.
+- After Round 10, evaluate and prune the process, then return to the first real, independently verifiable daily-use task workflow.

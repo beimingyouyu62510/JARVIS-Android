@@ -1024,3 +1024,14 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Live code candidate: `1162485ce12ea5c2da5de559bfec2c80aa31a10e`; includes the async transcript placeholder fix and three JVM regression tests.
 - Static review also checked the AI completion mailbox: results remain pending until acknowledgement and are redispatched on listener reattachment/resume. This is source-level evidence only.
 - The new tests have not been executed. Run consolidated Android CI against the exact candidate SHA at the batch boundary; keep OnePlus 9 Pro IME/font/scroll checks as a separate physical-device gate. Batch 1 remains ACTIVE.
+
+
+## Current continuation checkpoint — 2026-12-25 (10-round engineering-efficiency phase)
+
+- User-approved priority: complete 10 substantive dialogue/work rounds focused on strengthening engineering efficiency before returning to the next product-capability milestone.
+- Round 1/10 completed: project inventory, gap analysis, strengths/weaknesses and phase agreement. Assessment: [PROJECT_STATUS_AND_GAP_ASSESSMENT_2026-12-25.md](docs/strategy/PROJECT_STATUS_AND_GAP_ASSESSMENT_2026-12-25.md).
+- Count substantive analysis, useful process changes/experiments or consequential decisions; do not count short “continue” messages separately.
+- Focus areas: prioritization, decomposition/acceptance, WIP and batch control, CI/validation, evidence, handoff, knowledge reuse, failure diagnosis, automation selection and retrospective. A round may simplify or reject ideas; do not force a new mechanism every time.
+- Keep the existing ~5 meaningful work-session code/CI batch cadence separate from the 10 dialogue rounds. No CI/build is triggered merely by these documentation updates.
+- After Round 10: review evidence and overhead, remove process bloat, then resume the first end-to-end real daily-use task on the target phone.
+- No product code changed in this documentation update.
