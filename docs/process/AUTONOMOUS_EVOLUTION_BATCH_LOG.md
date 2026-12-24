@@ -308,3 +308,13 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Android Instrumentation #66 (run ID `51686434548`) passed for the exact SHA on API 35 AOSP ATD. The uploaded report explicitly marks `recreatedActivityReportsPendingFirstUsePromptAsInterruptedWithoutReplayingIt` as passed; 31 instrumentation tests, zero failures, errors or skips.
 - **Disposition:** test isolation follow-up validated. Activity-recreation prevention remains `PREVENTION_CLOSED` on emulator only; real process-kill and OnePlus 9 Pro behavior remain pending.
 - PR #1 remains open, Draft and unmerged.
+
+
+## Usage Access settings-handoff durability correction — 2026-12-25
+
+- Review found that the two boolean recovery markers for the system-settings handoff used asynchronous SharedPreferences `apply()` immediately before starting Android settings. If Android terminated the process before the queued write reached disk, the return path could lose the interruption state.
+- Changed only `appForegroundVerificationSetupPending` and `appForegroundVerificationLaunchPending` to synchronous `commit()`. This is a tiny boolean-only write and completes before the external settings handoff. No command, app label or package identity is persisted.
+- Candidate `b104f354f0d927eaf873aa9a35591cdb25773d64`: Android CI #384 (run ID `51687017102`) passed; Instrumentation #68 (run ID `51687017051`) passed on API 35 AOSP ATD.
+- Artifact `android-instrumentation-results-51687017051`: 31 tests, zero failures/errors/skips. First-use prompt interruption, settings-handoff interruption and settings-only return tests all passed.
+- **Disposition:** code-level handoff marker durability correction validated. Actual process-kill boundary behavior and OnePlus 9 Pro validation remain pending.
+- PR #1 remains open, Draft and unmerged.
