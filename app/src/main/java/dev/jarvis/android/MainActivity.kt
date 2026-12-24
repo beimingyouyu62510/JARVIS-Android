@@ -116,12 +116,21 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         brand.addView(label("JARVIS", 19f, white, true))
         brand.addView(label("PERSONAL AI  •  V0.5.0", 9f, muted, true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val storageReady = runtime.snapshotStorageReady
+        val statusColor = if (storageReady) green else Color.rgb(225, 155, 65)
         val status = TextView(this).apply {
-            text = SettingsStore.text("● 本地核心就绪", "● LOCAL CORE READY")
+            text = if (storageReady) SettingsStore.text("● 本地核心就绪", "● LOCAL CORE READY")
+                else SettingsStore.text("● 核心受限", "● CORE LIMITED")
             textSize = 9f
-            setTextColor(green)
+            setTextColor(statusColor)
             setPadding(dp(10), dp(7), dp(10), dp(7))
-            background = roundedBackground(if (SettingsStore.theme == "light") Color.rgb(226, 246, 239) else Color.rgb(13, 48, 48), 24)
+            background = roundedBackground(
+                if (storageReady) {
+                    if (SettingsStore.theme == "light") Color.rgb(226, 246, 239) else Color.rgb(13, 48, 48)
+                } else {
+                    if (SettingsStore.theme == "light") Color.rgb(255, 239, 218) else Color.rgb(75, 48, 24)
+                }, 24
+            )
         }
         header.addView(status)
         return header

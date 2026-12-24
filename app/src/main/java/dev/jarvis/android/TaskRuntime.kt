@@ -14,7 +14,12 @@ internal class TaskRuntime(context: Context) {
     val snapshotRepository = TaskSnapshotRepository(
         AtomicFileTaskSnapshotStore(File(context.filesDir, "task-recovery/snapshots.v1"))
     )
-    private val initialization = runCatching { snapshotRepository.initialize() }
+    private val initialization: Result<List<TaskRecoveryResult>> = try {
+        Result.success(snapshotRepository.initialize())
+    } catch (failure: Exception) {
+        // Do not swallow VM-fatal Errors; ordinary storage/format failures degrade safely.
+        Result.failure(failure)
+    }
     val recoveryResults: List<TaskRecoveryResult> = initialization.getOrDefault(emptyList())
     val snapshotStorageReady: Boolean = initialization.isSuccess
     val snapshotStorageFailure: String? = initialization.exceptionOrNull()?.javaClass?.simpleName
