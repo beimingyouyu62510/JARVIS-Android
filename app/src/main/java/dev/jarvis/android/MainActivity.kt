@@ -1717,6 +1717,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         }
                         .setOnCancelListener {
                             pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
                             pendingForegroundSetupConfirmationShown = false
                             SettingsStore.appForegroundVerificationLaunchPending = false
                             addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
@@ -1739,6 +1740,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         }
                         .setPositiveButton(SettingsStore.text("继续打开（不验证）", "Open without verification")) { _, _ ->
                             pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
                             pendingForegroundSetupConfirmationShown = false
                             executeCapability(commandToResume, showStatusMessage = false, expectedAppTarget = pendingTarget)
                             SettingsStore.appForegroundVerificationLaunchPending = false
