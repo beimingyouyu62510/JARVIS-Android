@@ -768,6 +768,23 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             SettingsStore.appForegroundVerificationEnabled &&
             AppForegroundObserver.hasUsageAccess(applicationContext)
         ) {
+            // The app launch has already been dispatched. Persist VERIFYING before
+            // waiting for the optional foreground event so process death cannot leave
+            // a known-dispatched task durably labelled RUNNING.
+            val dispatchRecorded = try {
+                taskCoordinator.recordDispatched(taskId)
+                true
+            } catch (_: Exception) {
+                false
+            }
+            if (!dispatchRecorded) {
+                // Let the completion handler make one bounded closure attempt and
+                // report a durable-write failure rather than starting an observer
+                // whose evidence could not be committed to the task lifecycle.
+                finishAndroidCapabilityTask(taskId, capabilityId, invocation, result)
+                return
+            }
+
             Thread({
                 val observation = try {
                     AppForegroundObserver(
@@ -787,7 +804,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         result.copy(foregroundObservedAtMillis = observation.timestampMillis)
                     is AppForegroundObservation.Unavailable -> result
                 }
-                finishAndroidCapabilityTask(taskId, capabilityId, invocation, observedResult)
+                finishAndroidCapabilityTask(
+                    taskId, capabilityId, invocation, observedResult,
+                    dispatchAlreadyRecorded = true
+                )
             }, "jarvis-app-foreground-observer").apply { isDaemon = true }.start()
             return
         }
@@ -799,11 +819,12 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         taskId: String,
         capabilityId: String,
         invocation: AuthorizedExecutionHandle,
-        result: AndroidCapabilityResult
+        result: AndroidCapabilityResult,
+        dispatchAlreadyRecorded: Boolean = false
     ) {
         val completion = AndroidCapabilityTaskCompletionHandler(
             taskCoordinator, verificationCoordinator
-        ).complete(taskId, invocation, result)
+        ).complete(taskId, invocation, result, dispatchAlreadyRecorded)
         val closureFailureNotice = if (completion.failureType != null) {
             val fault = completion.runtimeFault
             AppLogger.error("android_task_lifecycle_closure_failed", "Android task result could not be durably committed", mapOf(

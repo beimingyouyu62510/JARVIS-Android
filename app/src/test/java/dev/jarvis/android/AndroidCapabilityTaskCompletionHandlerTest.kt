@@ -72,6 +72,31 @@ class AndroidCapabilityTaskCompletionHandlerTest {
         assertEquals(TaskState.VERIFYING, f.lifecycle.get(f.task.taskId)?.state)
     }
 
+
+    @Test fun preRecordedDispatchCanBeVerifiedWithoutRecordingDispatchTwice() {
+        val f = fixture()
+        f.lifecycle.recordDispatched(f.task.taskId)
+        val writesAfterDispatch = f.store.writes
+
+        val completion = AndroidCapabilityTaskCompletionHandler(
+            f.lifecycle, TaskVerificationCoordinator()
+        ).complete(
+            f.task.taskId,
+            f.invocation,
+            AndroidCapabilityResult.AppLaunchDispatched(
+                label = "Example",
+                packageName = "com.example.app",
+                dispatchStartedAtMillis = 100L
+            ),
+            dispatchAlreadyRecorded = true
+        )
+
+        assertNull(completion.failureType)
+        assertEquals(TaskState.NEEDS_ATTENTION, completion.task?.state)
+        assertEquals(writesAfterDispatch + 1, f.store.writes)
+        assertEquals(TaskState.NEEDS_ATTENTION, f.repository.get(f.task.taskId)?.state)
+    }
+
     @Test fun acceptedIntentRemainsNeedsAttentionWhenVerificationIsNotObservable() {
         val f = fixture()
         val completion = AndroidCapabilityTaskCompletionHandler(
