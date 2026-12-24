@@ -287,3 +287,14 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - **Android CI #377** (run ID `51684603697`) and **Android Instrumentation #61** (run ID `51684603581`) both passed for the exact candidate SHA. CI included Lint, JVM tests, Debug build and APK/module artifact uploads; instrumentation ran on API 35 AOSP ATD and uploaded its report.
 - **Disposition:** `CORRECTED_PENDING`. The implementation is present and the exact candidate passed CI/instrumentation, but there is no dedicated regression test yet that recreates the Activity while this dialog is open and asserts the interruption notice. Real-device Activity/process lifecycle behavior also remains pending on OnePlus 9 Pro.
 - PR #1 remains Draft and unmerged.
+
+
+## First-use Usage Access prompt interruption regression verified — 2026-12-25
+
+- Added dedicated ActivityScenario regression coverage: `TaskRuntimeLifecycleInstrumentedTest.recreatedActivityReportsPendingFirstUsePromptAsInterruptedWithoutReplayingIt`. It recreates the Activity while the boolean-only prompt marker is pending, then asserts the marker is cleared and an interruption message is surfaced; no executable command or target is replayed.
+- Exact product/test candidate: `8887b154d5e5a549f118a03d58298d73f791aff8`.
+- Android CI #380 (run ID `51685521434`) passed for this exact SHA.
+- Android Instrumentation #64 (run ID `51685521401`) passed for the same SHA on API 35 AOSP ATD. The 31-test report artifact explicitly records the new ActivityScenario test as **PASSED**.
+- **Disposition:** `PREVENTION_CLOSED` for the Activity-recreation regression on the emulator. This does not establish true process-kill recovery or physical OnePlus 9 Pro behavior; both remain separate validation items.
+- No Root, Accessibility, permission scope, executable-command persistence, background sensing or autonomous execution authority was added.
+- PR #1 remains open, Draft and unmerged. Green checks do not authorize merge.
