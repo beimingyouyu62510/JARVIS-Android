@@ -2,15 +2,13 @@
 
 ## Current code and validation
 
-- **Last fully validated candidate:** `c48b1203e57b5a3455b29584d852d54866ad9b77` (Android CI #358 and Android Instrumentation #42 both succeeded).
-- **Current unvalidated candidate:** `4fd4c19f5d08e20ec372518ac96904e181c901c1`; app-target preflight and package revalidation are implemented but still require exact-SHA CI/instrumentation.
-- **PR #1:** open, draft, mergeable and not merged. This branch is a review candidate, not the production baseline.
-- **Android CI #358** (`51678529184`): **success** for the exact code candidate. Lint, JVM tests, debug build, AndroidTest Kotlin compilation and artifact uploads completed.
-- **Android Instrumentation #42** (`51678529061`): **success** for exact code SHA `c48b1203e57b5a3455b29584d852d54866ad9b77`.
-- **Previous integrated candidate:** Android Instrumentation #39 succeeded for `a80f2315449446d891e5198f6ebb3ae7cf3513de`. It does not test the later multi-word planner change.
-- **Device boundary:** no OnePlus 9 Pro runtime result is claimed. Emulator success does not replace device validation.
-- **Current planner change:** deterministic local app-launch parsing now accepts multi-word launcher labels and uses word-boundary compound-action checks to avoid rejecting ordinary names such as “Candy Crush”. Regression cases cover multi-word labels and explicit compound requests. This does not introduce app-name guessing or expand execution authority.
-- **Full end-to-end boundary:** the app-launch workflow is not yet proven as a complete user-visible end-to-end flow. JVM integration tests exercise the typed planning/dispatch/authorization/completion/verification/lifecycle chain with controlled adapter outcomes. Adapter instrumentation checks Android intent construction, but does not yet prove the real chat UI, first-use Usage Access consent, Intent dispatch, UsageEvents observation and final user feedback together on a device.
+- **Validated product candidate:** `4cbab67969818f7f2b3a4e57238e794e55b59c0f`.
+- **PR #1:** open, Draft, not merged. Validation success does not authorize merging; keep it in Draft.
+- **Android CI #367** (run ID `51680678052`): **success** for the exact candidate SHA. The `validate` job passed shell checks, KernelSU module metadata/ZIP layout validation, Android Lint, JVM unit tests, Debug build and APK/module artifact uploads. Release-publication steps were skipped as expected for this PR event.
+- **Android Instrumentation #51** (run ID `51680677961`): **success** for the exact candidate SHA. API 35 AOSP ATD emulator instrumentation tests and report upload completed successfully.
+- These are separate, independently completed workflow results; neither is inferred from the other.
+- **Device boundary:** no OnePlus 9 Pro / crDroid Android 17 runtime result is claimed. Emulator success does not replace physical-device validation.
+- **End-to-end boundary:** the app-launch path is not yet proven as a complete user-visible flow from chat UI through AI review, authorization, real Intent dispatch, UsageEvents evidence, final UI feedback and process recovery. The JVM pipeline tests and API 35 adapter instrumentation cover bounded portions, not the entire real-device journey.
 
 ## Product priority
 
@@ -36,11 +34,11 @@ Confirmed strengths:
 Confirmed maintainability concern:
 - `MainActivity.kt` is approximately 1,750 lines and mixes view construction/presentation with AI review, task-flow coordination, Usage Access setup, execution callbacks and recovery presentation. This is a cohesion risk, not proof of a current runtime defect. Prefer extracting one cohesive use-case coordinator around the app-launch vertical slice rather than a broad rewrite.
 
-Confirmed flow-ordering discrepancy — corrected in the current candidate, pending validation:
+Confirmed flow-ordering discrepancy — corrected and validated on the current candidate:
 - `MainActivity.executeCapability()` now performs non-dispatching exact installed-app resolution before the first-use Usage Access prompt. Unknown, ambiguous, missing-launch-intent and resolver-failure results stop without requesting Usage Access.
 - The resolved `(label, packageName)` identity is held only alongside the in-memory command during consent/settings handoff; it is never persisted. Immediately before dispatch, the adapter resolves again and refuses to launch if the package identity changed.
 - Both “continue without verification” and “return from settings and continue” paths carry the original target identity into the final dispatch check. Consent exit paths clear the in-memory target.
-- API 35 instrumentation coverage verifies preflight does not dispatch and a mismatched package identity is rejected without dispatch. Exact-SHA validation of this candidate remains pending.
+- API 35 instrumentation coverage verifies preflight does not dispatch and a mismatched package identity is rejected without dispatch. Exact-SHA Android CI #367 and Instrumentation #51 both passed for the current candidate.
 
 Open audit questions:
 - Clarify capability-risk semantics for low-risk navigation such as `app.launch`; the current registry labels it `READ_ONLY`. Do not change policy behavior until the intended meaning and confirmation contract are reconciled.
@@ -58,9 +56,9 @@ Open audit questions:
 
 ## Immediate next actions
 
-1. Run consolidated Android CI and API 35 instrumentation against the exact current candidate; inspect failing reports before changing code.
-2. Add an Activity-level regression proving unknown/ambiguous app targets do not show the first-use Usage Access prompt, if this can be tested without brittle UI coupling.
-3. Complete the real chat → AI review → authorization → Intent → foreground evidence → user feedback integration audit.
-4. Validate separately on OnePlus 9 Pro / crDroid Android 17; emulator evidence is not device evidence.
+1. Trace the complete chat UI → AI review → authorization → exact target resolution → Usage Access choice → launch → foreground evidence → final chat result path, including task lifecycle state on preflight failures.
+2. Add Activity-level regression coverage for suppressing the first-use Usage Access prompt on unknown/ambiguous targets only if it can be tested robustly without brittle UI coupling.
+3. Validate the actual flow separately on OnePlus 9 Pro / crDroid Android 17; capture device evidence rather than inferring it from emulator runs.
+4. Keep PR #1 Draft and unmerged. Do not make another build solely for documentation changes.
 
 Do not restart the completed engineering-efficiency phase. Product delivery remains the priority.
