@@ -71,4 +71,65 @@ class AtomicFileTaskSnapshotStoreInstrumentedTest {
 
         assertArrayEquals(corrupt, file.readBytes())
     }
+
+    @Test
+    fun atomicFileRecoveryAfterRuntimeRecreationNeverReplaysPossiblyDispatchedWork() {
+        val firstRuntimeRepository = TaskSnapshotRepository(store, nowMillis = { 100L })
+        firstRuntimeRepository.initialize()
+
+        var proposed = snapshot("task-before-dispatch")
+        firstRuntimeRepository.put(proposed)
+        proposed = proposed.copy(
+            state = TaskState.VALIDATING,
+            revision = 1L,
+            updatedAtMillis = 101L
+        )
+        firstRuntimeRepository.put(proposed)
+
+        var running = snapshot("task-maybe-dispatched")
+        firstRuntimeRepository.put(running)
+        running = running.copy(
+            state = TaskState.VALIDATING,
+            revision = 1L,
+            updatedAtMillis = 101L
+        )
+        firstRuntimeRepository.put(running)
+        running = running.copy(
+            state = TaskState.RUNNING,
+            revision = 2L,
+            updatedAtMillis = 102L,
+            dispatchStartedAtMillis = 102L
+        )
+        firstRuntimeRepository.put(running)
+
+        // A new repository instance models a fresh process runtime reading the
+        // same app-private AtomicFile after the old runtime is gone.
+        val restartedRepository = TaskSnapshotRepository(
+            AtomicFileTaskSnapshotStore(file),
+            nowMillis = { 200L }
+        )
+        val recovered = restartedRepository.initialize().associateBy { it.snapshot.taskId }
+
+        assertEquals(
+            TaskRecoveryDisposition.CANCELLED_BEFORE_DISPATCH,
+            recovered["task-before-dispatch"]?.disposition
+        )
+        assertEquals(
+            TaskState.CANCELLED,
+            restartedRepository.get("task-before-dispatch")?.state
+        )
+        assertEquals(
+            TaskRecoveryDisposition.REQUIRES_ATTENTION,
+            recovered["task-maybe-dispatched"]?.disposition
+        )
+        assertEquals(
+            TaskState.NEEDS_ATTENTION,
+            restartedRepository.get("task-maybe-dispatched")?.state
+        )
+        assertEquals(
+            TaskExecutionOutcome.NEEDS_ATTENTION,
+            restartedRepository.get("task-maybe-dispatched")?.outcome
+        )
+    }
+
 }
