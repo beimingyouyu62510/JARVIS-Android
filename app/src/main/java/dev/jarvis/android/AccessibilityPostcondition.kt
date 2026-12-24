@@ -8,13 +8,17 @@ internal enum class AccessibilityDispatchOutcome {
     UNKNOWN
 }
 
-/** One claimed UI action receipt; contains no UI text, screenshots or node data. */
+/**
+ * Receipt created only by a successful one-shot claim. Its expected postcondition comes
+ * from the immutable workflow definition copied into the claimed ticket.
+ */
 internal class AccessibilityActionReceipt internal constructor(
     val identity: TaskExecutionIdentity,
     val workflowId: String,
     val targetPackage: String,
     val appVersionCode: Long,
     val operationId: String,
+    val expectedPostconditionId: String,
     val dispatchStartedAtElapsedMillis: Long,
     val outcome: AccessibilityDispatchOutcome
 ) {
@@ -24,6 +28,7 @@ internal class AccessibilityActionReceipt internal constructor(
         postconditionId: String,
         observedAtElapsedMillis: Long
     ): AccessibilityPostconditionObservation? {
+        if (postconditionId.isBlank() || observedAtElapsedMillis < 0L) return null
         if (!observationRecorded.compareAndSet(false, true)) return null
         return AccessibilityPostconditionObservation(this, postconditionId, observedAtElapsedMillis)
     }
@@ -35,17 +40,8 @@ internal class AccessibilityPostconditionObservation internal constructor(
     val observedAtElapsedMillis: Long
 )
 
-internal data class AccessibilityPostconditionSpec(
-    val workflowId: String,
-    val targetPackage: String,
-    val appVersionCode: Long,
-    val operationId: String,
-    val expectedPostconditionId: String
-)
-
 internal interface AccessibilityPostconditionVerifier {
     fun verify(
-        spec: AccessibilityPostconditionSpec,
         receipt: AccessibilityActionReceipt,
         observation: AccessibilityPostconditionObservation?
     ): TaskVerificationResult
@@ -54,15 +50,14 @@ internal interface AccessibilityPostconditionVerifier {
 /** Dispatch success alone can never satisfy a registered postcondition. */
 internal class StrictAccessibilityPostconditionVerifier : AccessibilityPostconditionVerifier {
     override fun verify(
-        spec: AccessibilityPostconditionSpec,
         receipt: AccessibilityActionReceipt,
         observation: AccessibilityPostconditionObservation?
     ): TaskVerificationResult {
-        if (spec.workflowId != receipt.workflowId ||
-            spec.targetPackage != receipt.targetPackage ||
-            spec.appVersionCode != receipt.appVersionCode ||
-            spec.operationId != receipt.operationId ||
-            spec.expectedPostconditionId.isBlank() ||
+        if (receipt.identity.taskId.isBlank() || receipt.identity.stepId.isBlank() ||
+            receipt.identity.attemptId.isBlank() || receipt.identity.capabilityId.isBlank() ||
+            receipt.workflowId.isBlank() || receipt.targetPackage.isBlank() ||
+            receipt.appVersionCode <= 0L || receipt.operationId.isBlank() ||
+            receipt.expectedPostconditionId.isBlank() ||
             receipt.dispatchStartedAtElapsedMillis < 0L
         ) return TaskVerificationResult.FAILED
 
@@ -77,7 +72,7 @@ internal class StrictAccessibilityPostconditionVerifier : AccessibilityPostcondi
             observation.observedAtElapsedMillis < receipt.dispatchStartedAtElapsedMillis
         ) return TaskVerificationResult.FAILED
 
-        return if (observation.postconditionId == spec.expectedPostconditionId) {
+        return if (observation.postconditionId == receipt.expectedPostconditionId) {
             TaskVerificationResult.VERIFIED
         } else {
             TaskVerificationResult.NEEDS_ATTENTION

@@ -37,6 +37,7 @@ internal class AccessibilityActionTicket internal constructor(
     val appVersionCode: Long,
     val workflowId: String,
     val operationId: String,
+    val expectedPostconditionId: String,
     internal val nonce: String
 )
 
@@ -57,7 +58,28 @@ internal sealed class AccessibilityTicketResult {
 }
 
 internal sealed class AccessibilityActionClaim {
-    object Authorized : AccessibilityActionClaim()
+    class Authorized internal constructor(val ticket: AccessibilityActionTicket) : AccessibilityActionClaim() {
+        private val receiptCreated = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        /** A claim can produce exactly one receipt; its expected state is ticket-bound. */
+        fun createReceipt(
+            dispatchStartedAtElapsedMillis: Long,
+            outcome: AccessibilityDispatchOutcome
+        ): AccessibilityActionReceipt? {
+            if (dispatchStartedAtElapsedMillis < 0L) return null
+            if (!receiptCreated.compareAndSet(false, true)) return null
+            return AccessibilityActionReceipt(
+                identity = ticket.identity,
+                workflowId = ticket.workflowId,
+                targetPackage = ticket.targetPackage,
+                appVersionCode = ticket.appVersionCode,
+                operationId = ticket.operationId,
+                expectedPostconditionId = ticket.expectedPostconditionId,
+                dispatchStartedAtElapsedMillis = dispatchStartedAtElapsedMillis,
+                outcome = outcome
+            )
+        }
+    }
     data class Rejected(val reason: Reason) : AccessibilityActionClaim()
     enum class Reason {
         NO_ACTIVE_SESSION, SESSION_MISMATCH, EXPIRED, TASK_MISMATCH,
@@ -159,6 +181,8 @@ internal class AccessibilitySessionRegistry(
             appVersionCode = appVersionCode,
             workflowId = workflowId,
             operationId = operationId,
+            expectedPostconditionId = session.postconditionIdsByOperation[operationId]
+                ?: return rejectedTicket(AccessibilityTicketResult.Reason.OPERATION_NOT_ALLOWED),
             nonce = handle.nonce
         )
         session.pendingTicket = ticket
@@ -194,7 +218,7 @@ internal class AccessibilitySessionRegistry(
         }
         session.pendingTicket = null
         session.actionsClaimed += 1
-        return AccessibilityActionClaim.Authorized
+        return AccessibilityActionClaim.Authorized(ticket)
     }
 
     @Synchronized

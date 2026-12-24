@@ -103,7 +103,7 @@ class AccessibilitySessionRegistryTest {
     @Test fun ticketIsSingleUseAndActionBudgetIsEnforced() {
         val handle = open()
         val issued = ticket(handle) as AccessibilityTicketResult.Issued
-        assertEquals(AccessibilityActionClaim.Authorized, registry.claimActionTicket(issued.ticket))
+        assertTrue(registry.claimActionTicket(issued.ticket) is AccessibilityActionClaim.Authorized)
         assertEquals(AccessibilityActionClaim.Reason.INVALID_OR_REPLAYED_TICKET,
             (registry.claimActionTicket(issued.ticket) as AccessibilityActionClaim.Rejected).reason)
         assertEquals(AccessibilityTicketResult.Reason.ACTION_BUDGET_EXHAUSTED,
@@ -136,12 +136,12 @@ class AccessibilitySessionRegistryTest {
             handle, identity, twoActionDefinition.targetPackage, twoActionDefinition.appVersionCode,
             twoActionDefinition.workflowId, "focus_search"
         ) as AccessibilityTicketResult.Issued
-        assertEquals(AccessibilityActionClaim.Authorized, twoActionRegistry.claimActionTicket(first.ticket))
+        assertTrue(twoActionRegistry.claimActionTicket(first.ticket) is AccessibilityActionClaim.Authorized)
         val second = twoActionRegistry.issueActionTicket(
             handle, identity, twoActionDefinition.targetPackage, twoActionDefinition.appVersionCode,
             twoActionDefinition.workflowId, "submit_search"
         ) as AccessibilityTicketResult.Issued
-        assertEquals(AccessibilityActionClaim.Authorized, twoActionRegistry.claimActionTicket(second.ticket))
+        assertTrue(twoActionRegistry.claimActionTicket(second.ticket) is AccessibilityActionClaim.Authorized)
         assertEquals(AccessibilityTicketResult.Reason.ACTION_BUDGET_EXHAUSTED,
             (twoActionRegistry.issueActionTicket(
                 handle, identity, twoActionDefinition.targetPackage, twoActionDefinition.appVersionCode,
@@ -217,7 +217,8 @@ class AccessibilitySessionRegistryTest {
         val forged = AccessibilityActionTicket(
             ticketId = original.ticketId, sessionId = original.sessionId, identity = original.identity,
             targetPackage = original.targetPackage, appVersionCode = original.appVersionCode,
-            workflowId = original.workflowId, operationId = "submit_search", nonce = original.nonce
+            workflowId = original.workflowId, operationId = "submit_search",
+            expectedPostconditionId = "search_field_focused", nonce = original.nonce
         )
         assertEquals(AccessibilityActionClaim.Reason.SESSION_MISMATCH,
             (expandedRegistry.claimActionTicket(forged) as AccessibilityActionClaim.Rejected).reason)
