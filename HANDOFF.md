@@ -7,7 +7,7 @@
 
 ## Authoritative live checkpoint — 2026-12-24
 
-- Live `main` HEAD: `7f89c2ba7ef7f4208d8e323199d6d140eec83623` (documentation-only handoff/state refresh); latest code SHA: `35e1acb6aa03bc5895716470db84a955931ca19b` (`Test Root invocation cancellation boundaries`).
+- Latest code SHA: `35e1acb6aa03bc5895716470db84a955931ca19b` (`Test Root invocation cancellation boundaries`). Subsequent commits only refresh handoff/development-state/product-gap documentation; always fetch live `main` before editing.
 - Root direct-process termination and output-reader close/join are isolated in `RootProcessLifecycle`; JVM coverage includes graceful exit, force escalation, bounded non-exit, already-exited process, pipe-close reader completion and reader join timeout.
 - Added explicit `RootInvocationGate` tests for cancellation before process attachment, cancellation after attachment, and cancellation after detachment. These verify the late-attach cleanup and prevent cancellation from touching a detached/completed process.
 - Exact-SHA Android CI #51560400042 for this HEAD is **pending**; previous run #51558021690 for parent SHA `cb8051ef...` was still in progress at last check. Do not treat either as green until the current HEAD run completes.
