@@ -46,8 +46,8 @@ jobs:
             exit 0
           fi
           changed_files="$(git diff --no-renames --name-only HEAD^ HEAD)"
-          printf 'Latest commit files:\\n%s\\n' "$changed_files"
-          if printf '%s\\n' "$changed_files" | grep -Eq '^(app/|build\\.gradle(\\.kts)?$|settings\\.gradle(\\.kts)?$|gradle/|gradle\\.properties$|gradlew(\\.bat)?$|\\.github/workflows/android-instrumentation\\.yml$)'; then
+          printf '%s\n' "$changed_files"
+          if printf '%s\n' "$changed_files" | grep -Eq '^(app/|build[.]gradle([.]kts)?$|settings[.]gradle([.]kts)?$|gradle/|gradle[.]properties$|gradlew([.]bat)?$|[.]github/workflows/android-instrumentation[.]yml$)'; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
