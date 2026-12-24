@@ -99,3 +99,10 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 - Candidate SHA advanced to `b9e1ce0dce79c94b0d40141b8fa071de84246510`.
 - The post-settings confirmation callbacks now capture a checked non-null command before invoking the capability executor. This corrects a Kotlin nullability mismatch found by source inspection.
 - No build or test has run for this correction; it does not change the consent, permission, execution, or replay safety contract.
+
+
+## Latest exact-SHA validation — 2026-12-25
+
+- Android CI #350 (`51668395541`) passed on `b9e1ce0dce79c94b0d40141b8fa071de84246510`; this covered lint, JVM tests, Debug build, AndroidTest compilation and generated artifacts.
+- API 35 instrumentation #35 (`51668594041`) ran 29 tests: 27 passed, 2 failed in `AndroidCapabilityAdapterInstrumentedTest`. Both were caused by the tests hard-coding `JARVIS Android` instead of reading the actual installed app label `JARVIS`; no product resolver behavior was changed.
+- The test fixture was corrected in candidate `50856fa3115ce3c3236ed451ad29bf716444575e` to use `activity.applicationInfo.loadLabel(activity.packageManager)`. This correction has not yet been rerun. OnePlus 9 Pro / crDroid Android 17 validation remains required.
