@@ -7,19 +7,19 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
+- Current `main` HEAD: `61b57c4ec87915a8e8b69b97576128a0eeadb68f` (workflow/report-retention and documentation update).
 - Latest code-bearing checkpoint: `a5daa767ea3127c72f6dae5d942ac7e77ff1e076` (`Test fail-closed runtime startup on corrupt task history`).
-- Exact-SHA Android CI #51493723893 passed, including Android Lint, JVM unit tests, Debug APK build, shell validation and KernelSU module validation/artifacts.
-- Exact-SHA API 35 AOSP ATD instrumentation #51493723906 passed all seven tests (0 failed, 0 skipped); `connectedDebugAndroidTest` completed in 36 seconds.
-- The seven Android tests cover AtomicFile round-trip, interrupted-write rollback, corruption preservation, fresh-repository recovery, Activity recreation identity, stopped/resumed completion delivery, and actual `TaskRuntime` startup with corrupt durable history.
-- The corrupt-history runtime test confirms `snapshotStorageReady=false`, original file bytes remain unchanged, and repository reads remain unavailable rather than substituting empty history.
-- Previous code checkpoint `cb1bed81ebd860de39ab5cf94e207abc6a332261` passed six API 35 tests; the new seventh test passed on the latest code checkpoint.
-- Hosted runner logs confirm `/dev/kvm` exists with rw permissions; the emulator workflow reports hardware acceleration enabled. This is emulator validation, not a physical-device or OS process-kill/relaunch result.
-- Android CI workflow commit `a00e0d73c83b14d43953d1e792d5ede73efc3f3b` adds build-relevant path filters and same-ref concurrency cancellation to avoid wasting CI on docs-only changes.
-- Android Intent lifecycle closure is isolated in `AndroidCapabilityTaskCompletionHandler`; persistence failures are contained and surfaced as warnings instead of escaping the UI thread. Three JVM tests cover dispatch/verification write failures and accepted-but-unobservable Intent outcomes.
-- Root output capture polls reader failures while the process runs. Ordinary IO failures terminate the child promptly and become typed `OutputReaderFailure`; fatal `Error` values are recorded by the reader thread and rethrown by the command thread after cleanup.
-- Failed task creation after a durable `PROPOSED` write removes only the unstarted in-memory task. A durable `PROPOSED` record is safe to evict under capacity pressure because it has no dispatch evidence; active tasks remain non-evictable.
-- Durable snapshot capacity eviction follows insertion order, matching the in-memory orchestrator's terminal-history eviction order; a timestamp-inversion regression test covers this contract.
-- Physical OnePlus 9 Pro / Android 17 / KernelSU Next validation, Root-manager compatibility, battery/thermal behavior and real OS process-death behavior remain pending.
+- Exact-SHA Android CI #51494276415 passed on `61b57c4...`: Android Lint, JVM unit tests, Debug APK compilation, shell validation, KernelSU module validation, and both APK/module artifact uploads.
+- Exact-SHA API 35 AOSP ATD instrumentation #51494276450 passed on `61b57c4...`: seven tests, 0 failed, 0 skipped; Gradle reported `BUILD SUCCESSFUL` and the test task completed in 38 seconds.
+- The emulator run completed the report-upload step. Artifact `android-instrumentation-results-51494276450` (ID `17730693463`) is retained until 2027-01-07.
+- Android CI artifacts: Debug APK `jarvis-android-apk-v0.5.0` (ID `17729773445`, 949,944 bytes) and KernelSU module ZIP `jarvis-ksu-module-v0.1.1` (ID `17730397299`, 1,373 bytes), both retained until 2027-01-07. These are CI artifacts, not device-installation proof.
+- Seven Android instrumentation cases cover AtomicFile round-trip, interrupted-write rollback, corruption preservation, fresh-repository recovery, Activity recreation identity, stopped/resumed completion delivery, and actual `TaskRuntime` startup with corrupt durable history.
+- Corrupt-history startup confirms `snapshotStorageReady=false`, original bytes remain unchanged and repository reads stay unavailable rather than substituting empty history.
+- Hosted runner KVM setup succeeded. Emulator success does not prove OS-level process kill/relaunch or physical-device behavior.
+- Android Intent dispatch remains deliberately unverified: `startActivity()` acceptance only yields `NEEDS_ATTENTION`, never `VERIFIED`. No destination read-back observer is implemented yet (ADR-0009).
+- Root output capture polls reader failures while the process runs. Ordinary IO failures terminate the child promptly and become typed `OutputReaderFailure`; fatal `Error` values are rethrown by the command thread after cleanup. Process-tree termination on all OEM Root implementations still needs device validation.
+- Failed task creation after a durable `PROPOSED` write removes only the unstarted in-memory task. Durable `PROPOSED` snapshots are safely evictable; active tasks remain protected. Durable and in-memory eviction use the same insertion order.
+- Physical OnePlus 9 Pro / Android 17 / KernelSU Next validation, Root-manager compatibility, battery/thermal behavior, and real OS process-death behavior remain pending.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
 **Mandatory freshness check:** Before any code edit, fetch `main` and confirm its HEAD. Fetch the workflow run associated with that exact SHA; never assume the checkpoint above is still current. If HEAD has moved, inspect the intervening commits and use the new state.
@@ -297,3 +297,12 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 passed. All seven emulator tests passed (0 failed, 0 skipped); the instrumentation task completed in 36 seconds.
 - This closes the tested Android startup fail-closed path. It does not prove OS process kill/relaunch, OEM storage behavior or target-device compatibility.
 - CI workflow efficiency update: `a00e0d73c83b14d43953d1e792d5ede73efc3f3b` adds build-relevant paths and concurrency cancellation to Android CI. Documentation-only commits no longer trigger the Android build.
+
+
+## 25. Main-branch CI and artifact retention verified — 2026-12-24
+
+- Current `main` HEAD `61b57c4ec87915a8e8b69b97576128a0eeadb68f` passed Android CI #51494276415 and API 35 instrumentation #51494276450.
+- Android CI passed Lint, JVM tests, Debug APK build, shell checks, KernelSU module checks and artifact uploads.
+- Instrumentation passed seven tests (0 failed, 0 skipped) in 38 seconds; test report artifact ID `17730693463` is retained until 2027-01-07.
+- APK artifact ID `17729773445` and KernelSU module artifact ID `17730397299` are retained until 2027-01-07.
+- The next product boundary is Android destination verification. Do not upgrade Intent dispatch to success without observable destination-state evidence; see ADR-0009.

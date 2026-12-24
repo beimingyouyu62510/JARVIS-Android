@@ -117,3 +117,12 @@ A task creation may durably write PROPOSED and then fail while persisting VALIDA
 Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 passed for code checkpoint `a5daa767ea3127c72f6dae5d942ac7e77ff1e076`. Seven emulator tests passed (0 failed, 0 skipped). The new startup test confirms a corrupt AtomicFile leaves `TaskRuntime.snapshotStorageReady=false`, preserves the original bytes and keeps the repository unavailable. This is not an OS-level process kill/relaunch or physical-device test.
 
 Android CI now filters out documentation-only commits and cancels superseded same-ref builds. The instrumentation workflow continues to run only for Android source, tests, build configuration or its own workflow changes.
+
+
+### Latest main verification and artifact status — 2026-12-24
+
+Current `main` HEAD `61b57c4ec87915a8e8b69b97576128a0eeadb68f` passed Android CI #51494276415 and API 35 AOSP ATD instrumentation #51494276450. Seven instrumentation tests passed (0 failed, 0 skipped) in 38 seconds. CI uploaded the V0.5.0 Debug APK (artifact `17729773445`), V0.1.1 KernelSU module ZIP (artifact `17730397299`) and instrumentation reports (artifact `17730693463`); these artifacts expire 2027-01-07. Successful packaging is not proof of installation or Root/module compatibility on the target phone.
+
+Android Intent dispatch remains intentionally `NEEDS_ATTENTION`: the current adapter sees only that Android accepted the launch request. Do not report `VERIFIED` until a trusted observer can read back the destination state. The next implementation decision must weigh least-privilege observation against adding sensitive Accessibility/Usage Access permissions. See ADR-0009.
+
+Outstanding device gates remain: OnePlus 9 Pro / Android 17 / KernelSU Next compatibility, Root authorization, module lifecycle, battery/thermal behavior, and genuine OS process-death/relaunch recovery.

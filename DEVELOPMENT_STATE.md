@@ -1,6 +1,6 @@
 # Development state
 
-> **Checkpoint (2026-12-24):** latest code-bearing checkpoint is `a5daa767ea3127c72f6dae5d942ac7e77ff1e076`. Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 both passed; all seven emulator tests passed (0 failed, 0 skipped). The latest test verifies actual TaskRuntime startup fails closed on corrupt AtomicFile history without overwriting it. Fetch live `main` and exact-SHA runs before every new edit.
+> **Checkpoint (2026-12-24):** current `main` HEAD is `61b57c4ec87915a8e8b69b97576128a0eeadb68f`; latest code-bearing checkpoint is `a5daa767ea3127c72f6dae5d942ac7e77ff1e076`. Exact-SHA Android CI #51494276415 and API 35 instrumentation #51494276450 both passed. The emulator completed seven tests (0 failed, 0 skipped) in 38 seconds and uploaded its report. CI also uploaded the V0.5.0 Debug APK and V0.1.1 KernelSU module ZIP. Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
 
@@ -139,3 +139,11 @@
 - It verifies `snapshotStorageReady=false`, the corrupt bytes are not overwritten, and the snapshot repository remains unavailable rather than appearing empty.
 - Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 passed; all seven emulator tests passed (0 failed, 0 skipped).
 - Android CI now uses build-relevant path filters and same-ref concurrency cancellation; documentation-only updates do not trigger full Android builds.
+
+
+### Latest workflow/artifact verification — 2026-12-24
+
+- Current `main` workflow/document checkpoint `61b57c4ec87915a8e8b69b97576128a0eeadb68f`: Android CI #51494276415 passed; API 35 instrumentation #51494276450 passed seven tests (0 failed, 0 skipped) in 38 seconds.
+- Instrumentation report artifact ID `17730693463`; APK artifact ID `17729773445`; KernelSU module ZIP artifact ID `17730397299`. All expire 2027-01-07.
+- This verifies hosted CI packaging and API 35 emulator tests only. It does not establish installation, Root authorization or module lifecycle on the OnePlus 9 Pro.
+- Android Intent acceptance intentionally remains `NEEDS_ATTENTION` until a trustworthy destination observer exists; do not infer success from `startActivity()` returning normally.

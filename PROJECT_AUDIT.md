@@ -1,6 +1,6 @@
 # JARVIS Android — Project Audit
 
-> **Current status correction (2026-12-24):** Current code-bearing checkpoint is `a5daa767ea3127c72f6dae5d942ac7e77ff1e076`. Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 passed all seven tests (0 failed, 0 skipped), including fresh-repository recovery and actual TaskRuntime fail-closed startup on corrupt AtomicFile history. Previous code checkpoint `25315a647440f57d565957fd03d09ad02cb589ca` passed CI and five API 35 emulator tests (0 failed, 0 skipped); the log confirms KVM hardware acceleration was enabled. Physical-device, actual OS process-death and long-run Root validation remain separate and pending.
+> **Current status correction (2026-12-24):** Current `main` HEAD `61b57c4ec87915a8e8b69b97576128a0eeadb68f` passed Android CI #51494276415 and API 35 instrumentation #51494276450. The emulator completed seven tests (0 failed, 0 skipped) in 38 seconds and its report artifact was uploaded. Latest code-bearing checkpoint `a5daa767ea3127c72f6dae5d942ac7e77ff1e076` includes fail-closed TaskRuntime startup on corrupt AtomicFile history. CI also uploaded the V0.5.0 Debug APK and V0.1.1 KernelSU ZIP. Physical-device, actual OS process-death and long-run Root validation remain separate and pending.
 
 > **Still open:** OnePlus 9 Pro / Android 17 / KernelSU Next validation; actual Root authorization and module behavior; process-death recovery under device lifecycle pressure; end-to-end verification of Android destinations; remaining P2 release hardening. Do not treat emulator success as device certification.
 
@@ -505,3 +505,11 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - Added Android instrumentation for constructing `TaskRuntime` over corrupt AtomicFile history. It confirms storage readiness is false, original bytes remain intact and the repository does not expose an empty-history fallback.
 - Exact-SHA Android CI #51493723893 and API 35 instrumentation #51493723906 passed; seven tests completed successfully (0 failed, 0 skipped).
 - Android CI workflow now filters out documentation-only commits and cancels superseded same-ref builds. This reduces unnecessary runner usage without weakening app/source/build validation.
+
+
+#### Current main verification and destination-verification boundary — 2026-12-24
+
+- Current `main` HEAD `61b57c4ec87915a8e8b69b97576128a0eeadb68f`: Android CI #51494276415 passed; API 35 instrumentation #51494276450 passed seven tests (0 failed, 0 skipped) in 38 seconds.
+- CI artifacts uploaded: V0.5.0 Debug APK (ID `17729773445`), V0.1.1 KernelSU ZIP (ID `17730397299`), and instrumentation reports (ID `17730693463`). Artifacts expire 2027-01-07.
+- Android Intent results are correctly classified as `NEEDS_ATTENTION`, not `VERIFIED`, because the adapter currently observes only framework dispatch acceptance. ADR-0009 records the proof boundary and requirements for future destination read-back.
+- No physical OnePlus 9 Pro test or OS-level process-kill/relaunch test has been performed.
