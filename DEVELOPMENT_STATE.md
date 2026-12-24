@@ -124,3 +124,13 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Android CI #382 (run ID `51686434565`) passed for the exact SHA.
 - Android Instrumentation #66 (run ID `51686434548`) passed for the exact SHA on API 35 AOSP ATD; report artifact `android-instrumentation-results-51686434548` explicitly marks the regression test **passed**. Instrumentation suite: 31 tests, zero failures/errors/skips.
 - Regression status remains `PREVENTION_CLOSED` for Activity recreation on the emulator. This follow-up improves test isolation; it does not add evidence for process-kill behavior or OnePlus 9 Pro.
+
+
+## Usage Access settings-handoff durability — 2026-12-25
+
+- Review found that `appForegroundVerificationSetupPending` and `appForegroundVerificationLaunchPending` were written with asynchronous SharedPreferences `apply()` immediately before launching Android Usage Access settings. A process stop in that interval could lose the recovery markers even though the command was intentionally not persisted.
+- Both boolean-only handoff markers now use synchronous `commit()`, matching the existing first-use prompt interruption marker. This guarantees the handoff decision is persisted before leaving the app; it does not persist a command, app label or package identity.
+- Exact code candidate: `b104f354f0d927eaf873aa9a35591cdb25773d64`.
+- Android CI #384 (run ID `51687017102`) passed for the exact SHA.
+- Android Instrumentation #68 (run ID `51687017051`) passed for the same SHA on API 35 AOSP ATD. The uploaded report records 31 tests, zero failures/errors/skips, including the first-use prompt interruption, settings-handoff interruption and settings-only return regression tests.
+- This closes the asynchronous-marker durability gap at the code level. Real process-kill and OnePlus 9 Pro validation remain pending; no test here simulates abrupt process termination at the exact disk-write boundary.
