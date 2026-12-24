@@ -77,7 +77,6 @@ internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
             "task_state" to (runtime.taskCoordinator.get(taskId)?.state?.name ?: "unknown")
         ))
         runtime.latestDiagnostic = result
-        runtime.busy.set(false)
         runtime.publishCompletion(DiagnosticCompletion(taskId, kind, result, replyToChat))
     }
 }
