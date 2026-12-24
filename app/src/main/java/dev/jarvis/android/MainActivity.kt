@@ -827,6 +827,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
             if (!activityResumed || isFinishing || isDestroyed) return@runOnUiThread
             if (!handledCompletionIds.add(event.taskId)) return@runOnUiThread
             runtime.acknowledgeCompletion(event.taskId)
+            busy.set(false)
             latestDiagnostic = event.result
             if (event.replyToChat) {
                 addChatMessage(false, SettingsStore.text("检测已结束。以下是实际结果：\\n", "Diagnostic finished. Here is the result:\\n") + event.result)

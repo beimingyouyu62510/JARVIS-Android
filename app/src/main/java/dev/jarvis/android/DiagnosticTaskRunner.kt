@@ -1,7 +1,7 @@
 package dev.jarvis.android
 
-internal data class DiagnosticCompletion(val taskId: String, val kind: String, val result: String, val replyToChat: Boolean)
-internal interface DiagnosticCompletionListener { fun onDiagnosticCompletion(event: DiagnosticCompletion) }
+data class DiagnosticCompletion(val taskId: String, val kind: String, val result: String, val replyToChat: Boolean)
+interface DiagnosticCompletionListener { fun onDiagnosticCompletion(event: DiagnosticCompletion) }
 
 /** Runs Root diagnostics without retaining an Activity; completion is delivered via TaskRuntime. */
 internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
