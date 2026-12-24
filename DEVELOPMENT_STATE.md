@@ -4,8 +4,8 @@ Updated: 2026-12-25
 
 ## Current code and validation boundary
 
-- **Main:** documentation-only updates through the current main checkpoint; the new app-launch consent code is not merged.
-- **Active product branch:** `work/ai-transcript-process-recovery`, candidate SHA `7b74a01cc49fd9a9c4f8e37744bea0afdacd3cfa`.
+- **Main:** documentation-only checkpoint `e1d784d52c7caf28a8236df6f755e5b2d89c9d98`; the new app-launch consent code is not merged.
+- **Active product branch:** `work/ai-transcript-process-recovery`, candidate SHA `869754a2b418c14a7162620a433c2c531d94aa4b`.
 - **Branch baseline:** `b7ced66d1f721c32a0b80ae1a0247caddcbce6be`.
 - **Validation:** candidate has not been built; no tests or CI have run for this SHA. Do not describe it as build-verified. OnePlus 9 Pro / crDroid Android 17 validation is also pending.
 - **Focused tests added:** eight `ChatTranscriptMessagesTest` cases (three existing plus five new) and three `AppForegroundVerificationPolicyTest` cases. Eleven tests are pending execution.
@@ -23,7 +23,7 @@ Current implementation pieces include the local planner, app-target resolver, au
 - On the first supported app-launch workflow, JARVIS explains why foreground verification needs Usage Access, what narrow observation is performed, what is not retained/uploaded, and that opening the app remains possible without it.
 - The user can cancel this launch, continue without verification, or opt in and visit Android settings. A cancel does not record a choice; explicit enable/continue choices prevent repeated prompts. The user can later change the setting.
 - Granting system access does not automatically execute the pending app launch: JARVIS asks the user to confirm continuation after returning.
-- The command awaiting settings return exists only in the live Activity. A separate persisted marker lets JARVIS detect that the command was lost on Activity/process recreation. It updates permission state, reports the interrupted request, and requires the user to issue the command again. It never persists or replays the command.
+- The command awaiting settings return exists only in the live Activity. Separate persisted setup/launch markers let JARVIS detect that the command was lost on Activity/process recreation. It updates permission state, reports the interrupted request, and requires the user to issue the command again. It never persists or replays the command. The persisted consent field records an explicit choice, not merely that the dialog was displayed.
 - If Android settings cannot be opened, pending state is cleared and the prompt choice remains available for retry.
 - Without access, app launch remains available but is dispatch-only / NEEDS_ATTENTION. Never claim the app entered foreground without matching evidence.
 - Foreground observation proves only that the target app entered foreground, not that an in-app task completed.

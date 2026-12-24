@@ -61,7 +61,7 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 
 ## First-use consent implementation checkpoint — 2026-12-25
 
-- The first-use explanation and choice flow is implemented on the isolated branch `work/ai-transcript-process-recovery`, latest candidate `7b74a01cc49fd9a9c4f8e37744bea0afdacd3cfa`.
+- The first-use explanation and choice flow is implemented on the isolated branch `work/ai-transcript-process-recovery`, latest candidate `869754a2b418c14a7162620a433c2c531d94aa4b`.
 - The flow is not merged or validated. No build, test or CI run has been triggered for this candidate.
 - The prompt is shown only after app-launch preflight resolves a launch target and before authorization/dispatch. Choosing “continue without verification” allows the separately approved app launch and reports it as unverified. Choosing enable opens Android settings; returning with permission granted asks for confirmation to continue. A command is not persisted across process death.
 - Exact-SHA tests, Android 15 instrumentation, and OnePlus 9 Pro / crDroid Android 17 device validation remain pending.
@@ -69,7 +69,7 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 
 ## Consent lifecycle hardening checkpoint — 2026-12-25
 
-- Candidate code SHA: `7b74a01cc49fd9a9c4f8e37744bea0afdacd3cfa` on `work/ai-transcript-process-recovery`; not merged.
+- Candidate code SHA: `869754a2b418c14a7162620a433c2c531d94aa4b` on `work/ai-transcript-process-recovery`; not merged.
 - Added a separate persisted marker indicating that an app-launch command was waiting while the user visited system settings. The command itself remains Activity-memory-only and is never persisted.
 - If the Activity/process is recreated while system settings are open, JARVIS updates the permission state but explicitly reports that the previous launch request was not resumed. It never replays that command. Settings-only permission visits do not show a false interrupted-launch message.
 - If Android settings cannot be opened, pending markers are cleared and the first-use prompt choice is not consumed, allowing a later retry.
