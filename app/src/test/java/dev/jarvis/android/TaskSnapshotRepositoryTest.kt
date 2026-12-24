@@ -230,5 +230,25 @@ class TaskSnapshotRepositoryTest {
         val repository = TaskSnapshotRepository(MemoryStore(listOf(invalid)))
         assertThrows(IllegalArgumentException::class.java) { repository.initialize() }
         assertThrows(IllegalStateException::class.java) { repository.all() }
+    }    
+    @Test fun loadFailureKeepsRepositoryUnavailableAndNeverTreatsHistoryAsEmpty() {
+        val original = snapshot("preserved", TaskState.RUNNING, dispatchAt = 100L)
+        val store = object : TaskSnapshotStore {
+            override fun load(): List<TaskRecoverySnapshot> {
+                throw IllegalArgumentException("corrupt snapshot payload")
+            }
+            override fun save(snapshots: List<TaskRecoverySnapshot>) {
+                throw AssertionError("must not overwrite data after a failed load")
+            }
+        }
+        val repository = TaskSnapshotRepository(store, nowMillis = { 300L })
+        assertThrows(IllegalArgumentException::class.java) { repository.initialize() }
+        assertThrows(IllegalStateException::class.java) { repository.all() }
+        assertThrows(IllegalStateException::class.java) { repository.put(original.copy(
+            state = TaskState.PROPOSED, outcome = TaskExecutionOutcome.NONE,
+            revision = 0L, updatedAtMillis = original.createdAtMillis,
+            dispatchStartedAtMillis = null
+        )) }
     }
+
 }

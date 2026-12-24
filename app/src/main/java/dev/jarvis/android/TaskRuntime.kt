@@ -14,7 +14,10 @@ internal class TaskRuntime(context: Context) {
     val snapshotRepository = TaskSnapshotRepository(
         AtomicFileTaskSnapshotStore(File(context.filesDir, "task-recovery/snapshots.v1"))
     )
-    val recoveryResults: List<TaskRecoveryResult> = snapshotRepository.initialize()
+    private val initialization = runCatching { snapshotRepository.initialize() }
+    val recoveryResults: List<TaskRecoveryResult> = initialization.getOrDefault(emptyList())
+    val snapshotStorageReady: Boolean = initialization.isSuccess
+    val snapshotStorageFailure: String? = initialization.exceptionOrNull()?.javaClass?.simpleName
 
     val taskCoordinator = TaskLifecycleCoordinator(repository = snapshotRepository)
     val authorizationGate = AuthorizedCapabilityGate()

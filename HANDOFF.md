@@ -187,3 +187,13 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Added JVM tests for delivery after Activity replacement, acknowledgement, no redelivery after acknowledgement and pending completion retention.
 - Initial compile failure on `743c2f4` was a public/internal Kotlin API visibility mismatch; corrected in `57d0b7b`. The exact current HEAD CI passes.
 - Next: add platform-level AtomicFile/Activity recreation tests and test the new event flow on OnePlus 9 Pro / Android 17. No physical-device validation is claimed.
+
+
+## 13. Fail-closed task snapshot startup (2026-12-24)
+
+- [x] Application startup no longer fails solely because task snapshot initialization throws: TaskRuntime records the failure and continues in degraded mode.
+- [x] Repository remains uninitialized; all snapshot reads/writes remain rejected. No empty history is substituted and no corrupt file is overwritten.
+- [x] MainActivity displays a task-storage warning and blocks capability execution while durable history is unavailable.
+- [x] JVM test covers load failure, no empty-history fallback and no write attempt after failed load.
+- [ ] No automatic corruption repair/reset is performed. Preserve the original bytes for user-controlled diagnosis; a future export/repair workflow must be explicit and backup-first.
+- [ ] Android AtomicFile recovery and actual device validation remain pending.

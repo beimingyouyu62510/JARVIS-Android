@@ -55,6 +55,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         currentLogFilter = SettingsStore.logLevel
         restoreConversation(savedInstanceState)
         AppLogger.initialize(applicationContext)
+        if (!runtime.snapshotStorageReady) {
+            AppLogger.error("task_snapshot_storage_unavailable", "Task history could not be safely loaded; capability execution is disabled", mapOf(
+                "exception" to (runtime.snapshotStorageFailure ?: "unknown")
+            ))
+        }
         AppLogger.info("app_started", "JARVIS Android opened", mapOf("version" to (packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown")))
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
@@ -165,7 +170,25 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         }
         statusCard.addView(label(SettingsStore.text("系统概况", "SYSTEM OVERVIEW"), 9f, muted, true))
         statusCard.addView(space(9))
-        statusCard.addView(statusLine(SettingsStore.text("本地任务核心", "LOCAL TASK CORE"), SettingsStore.text("已就绪", "READY"), green))
+        statusCard.addView(statusLine(
+            SettingsStore.text("本地任务核心", "LOCAL TASK CORE"),
+            if (runtime.snapshotStorageReady) SettingsStore.text("已就绪", "READY") else SettingsStore.text("存储异常 · 已禁用", "STORAGE ERROR · DISABLED"),
+            if (runtime.snapshotStorageReady) green else Color.rgb(225, 155, 65)
+        ))
+        if (!runtime.snapshotStorageReady) {
+            content.addView(space(10))
+            val warning = card().apply {
+                background = roundedBackground(Color.rgb(92, 54, 24), 14)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+            }
+            warning.addView(label(
+                SettingsStore.text(
+                    "任务历史无法安全读取。为防止覆盖旧记录或重复执行，JARVIS 已暂时禁用所有任务操作。现有数据不会被自动删除或重置。",
+                    "Task history could not be read safely. To prevent overwriting records or replaying work, task execution is disabled. Existing data has not been deleted or reset."
+                ), 12f, Color.WHITE, true
+            ))
+            content.addView(warning)
+        }
         statusCard.addView(statusLine(SettingsStore.text("Root 能力", "ROOT ACCESS"), SettingsStore.text("按需授权", "ON DEMAND"), cyan))
         statusCard.addView(statusLine(SettingsStore.text("AI 服务", "AI PROVIDER"), SettingsStore.text("尚未连接 · 本地规划", "NOT CONNECTED · LOCAL PLANNER"), muted))
         content.addView(statusCard)
@@ -376,6 +399,15 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         command: LocalTaskCommand.InvokeCapability,
         explicitUserConfirmation: Boolean = false
     ) {
+        if (!runtime.snapshotStorageReady) {
+            AppLogger.warn("capability_blocked_storage_unavailable", "Capability execution blocked because durable task history is unavailable")
+            addChatMessage(false, SettingsStore.text(
+                "任务历史存储不可用，所有操作已安全暂停。请先导出日志并反馈问题；JARVIS 不会自动清空历史记录。",
+                "Task history storage is unavailable, so actions are safely paused. Export the logs for diagnosis; JARVIS will not automatically clear task history."
+            ))
+            showHome()
+            return
+        }
         when (val resolution = CapabilityExecutionRouter.resolve(command)) {
             is CapabilityRoutingResult.Ready -> when (val target = resolution.target) {
                 CapabilityExecutionTarget.OpenSystemSettings ->

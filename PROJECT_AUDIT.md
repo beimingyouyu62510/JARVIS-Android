@@ -440,3 +440,13 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - [x] JVM tests cover mailbox retention, Activity listener replacement and acknowledgement/no-redelivery.
 - [ ] Android instrumentation for actual Activity recreation/background transitions and real AtomicFile behavior remains pending.
 - Current exact checkpoint `5d0f2987d3057ca31c32f37de5ce7283f631ba49`; Android CI #51480272422 completed successfully. No physical-device validation is claimed.
+
+
+#### Fail-closed startup on snapshot storage failure (2026-12-24)
+
+- [x] TaskRuntime captures snapshot initialization exceptions rather than crashing Application startup.
+- [x] A failed load does not mark the repository initialized, substitute an empty history, or overwrite the existing file.
+- [x] MainActivity displays a degraded-storage warning and centrally blocks all capability execution.
+- [x] JVM test verifies load failure keeps the repository unavailable and prevents subsequent writes.
+- [ ] Corruption diagnosis, explicit backup/export and user-confirmed repair remain future work; no silent reset.
+- [ ] Android AtomicFile crash/rollback behavior and OnePlus device validation remain pending.

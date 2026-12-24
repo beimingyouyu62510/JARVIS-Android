@@ -162,3 +162,12 @@ The mailbox keeps unacknowledged completions across Activity replacement, stores
 Added JVM coverage for pending delivery to a replacement Activity, acknowledgement/no-redelivery, and pending event retention. Initial implementation commit `743c2f4d13f5f4c16ee9e07981fa3dcf9f3c02f9` exposed a Kotlin public/internal visibility error; follow-up `57d0b7b04f85b98893cd8d58fb716a840ce0bbec` fixed it, and `5d0f2987d3057ca31c32f37de5ce7283f631ba49` completed the busy-until-ack behavior. Exact-SHA CI #51480272422 passed for current HEAD.
 
 Remaining: actual Activity recreation/background execution instrumentation and Android AtomicFile tests, then OnePlus 9 Pro / Android 17 / KernelSU Next manual validation. CI is not device validation.
+
+
+## Fail-closed startup when task history cannot be loaded (2026-12-24)
+
+`TaskRuntime` now captures task snapshot initialization failure instead of allowing a corrupt/unreadable history file to crash Application startup. It exposes explicit `snapshotStorageReady` and a non-sensitive exception class for diagnostics. The repository remains uninitialized on failure, so its existing read/write guards continue to reject mutation; no fallback empty history is written.
+
+MainActivity reports degraded task storage in the system overview and shows a warning that actions are disabled and existing history is not automatically deleted. All capability execution is centrally blocked while durable history is unavailable. Added a repository test proving a load failure does not become an empty store and does not permit writes.
+
+This is a fail-closed startup path, not an automatic repair mechanism. Corrupt bytes remain untouched for diagnosis/recovery. Android AtomicFile crash recovery and device-level behavior remain pending instrumentation/device validation.
