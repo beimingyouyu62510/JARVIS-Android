@@ -455,10 +455,8 @@ class MainActivity : Activity() {
             is AndroidCapabilityResult.AppLaunched -> {
                 taskCoordinator.recordDispatched(taskId)
                 // Android accepted the Intent, but the destination state is not observable yet.
-                taskCoordinator.recordVerification(
-                    taskId,
-                    verificationCoordinator.verify(identity, CapabilityExecutionEvidence.AndroidIntent(identity, result))
-                )
+                val verification = verificationCoordinator.verify(identity, CapabilityExecutionEvidence.AndroidIntent(identity, result))
+                taskCoordinator.recordVerification(taskId, identity, verification)
             }
             else -> taskCoordinator.recordExecutionFailure(taskId)
         }

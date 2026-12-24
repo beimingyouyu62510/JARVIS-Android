@@ -144,8 +144,7 @@ class TaskOrchestratorTest {
         val orchestrator = TaskOrchestrator()
         newRunningTask(orchestrator)
         orchestrator.recordDispatched("task-1")
-        val cancelled = orchestrator.recordVerification(
-            "task-1", TaskVerificationResult.CANCELLED
+        val cancelled = orchestrator.recordVerification("task-1", identity(orchestrator, "task-1"), TaskVerificationResult.CANCELLED
         )
         assertEquals(TaskState.CANCELLED, cancelled.state)
         assertEquals(TaskExecutionOutcome.CANCELLED, cancelled.outcome)
@@ -155,8 +154,7 @@ class TaskOrchestratorTest {
         val orchestrator = TaskOrchestrator()
         newRunningTask(orchestrator)
         orchestrator.recordDispatched("task-1")
-        val attention = orchestrator.recordVerification(
-            "task-1", TaskVerificationResult.NEEDS_ATTENTION
+        val attention = orchestrator.recordVerification("task-1", identity(orchestrator, "task-1"), TaskVerificationResult.NEEDS_ATTENTION
         )
         assertEquals(TaskExecutionOutcome.NEEDS_ATTENTION, attention.outcome)
         val validating = orchestrator.beginValidation("task-1")

@@ -27,7 +27,7 @@ class TaskLifecycleCoordinatorTest {
         assertEquals(TaskState.RUNNING, running.state)
         assertEquals(pending.taskId, running.taskId)
         assertEquals(pending.taskId, running.executionIdentity?.taskId)
-        assertEquals("android.settings.open", running.executionIdentity?.capabilityId)
+        assertEquals("system.logcat.capture", running.executionIdentity?.capabilityId)
     }
 
     @Test fun cancelledAuthorizationTaskCannotEnterRunning() {
@@ -49,13 +49,13 @@ class TaskLifecycleCoordinatorTest {
         val dispatched = coordinator.recordDispatched(task.taskId)
         assertEquals(TaskState.VERIFYING, dispatched.state)
         assertEquals(TaskExecutionOutcome.DISPATCHED, dispatched.outcome)
+        assertThrows(IllegalArgumentException::class.java) {
+            coordinator.recordVerification(task.taskId, task.executionIdentity!!.copy(attemptId = "stale"), TaskVerificationResult.VERIFIED)
+        }
         val needsAttention = coordinator.recordVerification(task.taskId, task.executionIdentity!!, TaskVerificationResult.NEEDS_ATTENTION)
         assertEquals(TaskState.NEEDS_ATTENTION, needsAttention.state)
         assertEquals(TaskExecutionOutcome.NEEDS_ATTENTION, needsAttention.outcome)
         assertEquals(task.executionIdentity, needsAttention.executionIdentity)
-        assertThrows(IllegalArgumentException::class.java) {
-            coordinator.recordVerification(task.taskId, task.executionIdentity!!.copy(attemptId = "stale"), TaskVerificationResult.VERIFIED)
-        }
     }
 
     @Test fun dispatchFailureCannotBeReportedAsSuccess() {
