@@ -7,35 +7,59 @@ import org.junit.Test
 
 class AccessibilitySessionRegistryTest {
     private var now = 10_000L
-    private val registry = AccessibilitySessionRegistry { now }
     private val identity = TaskExecutionIdentity(
         taskId = "task-1", stepId = "step-1", capabilityId = "app.ui.workflow", attemptId = "attempt-1"
     )
-    private val binding = AccessibilityWorkflowBinding(
+    private val definition = AccessibilityWorkflowRegistry.Definition(
         workflowId = "demo.open_search", targetPackage = "com.example.shop",
         appVersionCode = 42L, allowedOperationIds = setOf("focus_search")
     )
+    private val workflowRegistry = AccessibilityWorkflowRegistry.forTesting(listOf(definition))
+    private val registry = AccessibilitySessionRegistry(workflowRegistry) { now }
 
     private fun open(maxActions: Int = 1, ttl: Long = 5_000L): AccessibilitySessionHandle =
-        (registry.openSession(identity, binding, ttl, maxActions) as AccessibilitySessionOpenResult.Opened).session
+        (registry.openSession(
+            identity, definition.workflowId, definition.targetPackage, definition.appVersionCode, ttl, maxActions
+        ) as AccessibilitySessionOpenResult.Opened).session
 
     private fun ticket(
         handle: AccessibilitySessionHandle, operation: String = "focus_search",
-        task: TaskExecutionIdentity = identity, packageName: String = "com.example.shop",
-        version: Long = 42L, workflow: String = "demo.open_search"
+        task: TaskExecutionIdentity = identity, packageName: String = definition.targetPackage,
+        version: Long = definition.appVersionCode, workflow: String = definition.workflowId
     ) = registry.issueActionTicket(handle, task, packageName, version, workflow, operation)
 
     @Test fun onlyOneProcessLocalSessionCanBeActive() {
         open()
-        val second = registry.openSession(identity.copy(attemptId = "attempt-2"), binding)
+        val second = registry.openSession(
+            identity.copy(attemptId = "attempt-2"), definition.workflowId,
+            definition.targetPackage, definition.appVersionCode
+        )
         assertEquals(AccessibilitySessionOpenResult.Reason.ACTIVE_SESSION_EXISTS,
             (second as AccessibilitySessionOpenResult.Rejected).reason)
     }
 
-    @Test fun invalidBindingIsRejected() {
-        val invalid = binding.copy(targetPackage = "*", allowedOperationIds = emptySet())
+    @Test fun productionCatalogIsEmptyAndUnknownOrMismatchedDefinitionsFailClosed() {
+        val productionSessions = AccessibilitySessionRegistry(AccessibilityWorkflowRegistry.production()) { now }
         assertEquals(AccessibilitySessionOpenResult.Reason.INVALID_BINDING,
-            (registry.openSession(identity, invalid) as AccessibilitySessionOpenResult.Rejected).reason)
+            (productionSessions.openSession(
+                identity, definition.workflowId, definition.targetPackage, definition.appVersionCode
+            ) as AccessibilitySessionOpenResult.Rejected).reason)
+        assertEquals(AccessibilitySessionOpenResult.Reason.INVALID_BINDING,
+            (registry.openSession(
+                identity, definition.workflowId, "com.example.other", definition.appVersionCode
+            ) as AccessibilitySessionOpenResult.Rejected).reason)
+        assertEquals(AccessibilitySessionOpenResult.Reason.INVALID_BINDING,
+            (registry.openSession(
+                identity, definition.workflowId, definition.targetPackage, 43L
+            ) as AccessibilitySessionOpenResult.Rejected).reason)
+    }
+
+    @Test fun workflowCatalogRejectsDuplicateIds() {
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            AccessibilityWorkflowRegistry.forTesting(
+                listOf(definition, definition.copy(targetPackage = "com.example.other"))
+            )
+        }
     }
 
     @Test fun actionTicketRequiresExactTaskPackageVersionAndWorkflow() {
@@ -102,10 +126,18 @@ class AccessibilitySessionRegistryTest {
     }
 
     @Test fun forgedTicketCannotSubstituteAnotherAllowedOperation() {
-        val expandedBinding = binding.copy(allowedOperationIds = setOf("focus_search", "submit_search"))
-        val handle = (registry.openSession(identity, expandedBinding, 5_000L, 2)
-            as AccessibilitySessionOpenResult.Opened).session
-        val issued = ticket(handle) as AccessibilityTicketResult.Issued
+        val expandedDefinition = definition.copy(allowedOperationIds = setOf("focus_search", "submit_search"))
+        val expandedRegistry = AccessibilitySessionRegistry(
+            AccessibilityWorkflowRegistry.forTesting(listOf(expandedDefinition))
+        ) { now }
+        val handle = (expandedRegistry.openSession(
+            identity, expandedDefinition.workflowId, expandedDefinition.targetPackage,
+            expandedDefinition.appVersionCode, 5_000L, 2
+        ) as AccessibilitySessionOpenResult.Opened).session
+        val issued = expandedRegistry.issueActionTicket(
+            handle, identity, expandedDefinition.targetPackage, expandedDefinition.appVersionCode,
+            expandedDefinition.workflowId, "focus_search"
+        ) as AccessibilityTicketResult.Issued
         val original = issued.ticket
         val forged = AccessibilityActionTicket(
             ticketId = original.ticketId, sessionId = original.sessionId, identity = original.identity,
@@ -113,8 +145,8 @@ class AccessibilitySessionRegistryTest {
             workflowId = original.workflowId, operationId = "submit_search", nonce = original.nonce
         )
         assertEquals(AccessibilityActionClaim.Reason.SESSION_MISMATCH,
-            (registry.claimActionTicket(forged) as AccessibilityActionClaim.Rejected).reason)
-        assertEquals(AccessibilityActionClaim.Authorized, registry.claimActionTicket(original))
+            (expandedRegistry.claimActionTicket(forged) as AccessibilityActionClaim.Rejected).reason)
+        assertEquals(AccessibilityActionClaim.Authorized, expandedRegistry.claimActionTicket(original))
     }
 
     @Test fun revokingAllClearsProcessLocalAuthority() {

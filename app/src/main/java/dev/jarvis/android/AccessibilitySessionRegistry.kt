@@ -69,6 +69,7 @@ internal sealed class AccessibilityActionClaim {
  * One session and one outstanding ticket at a time prevent concurrent UI actions.
  */
 internal class AccessibilitySessionRegistry(
+    private val workflowRegistry: AccessibilityWorkflowRegistry = AccessibilityWorkflowRegistry.production(),
     private val nowElapsedMillis: () -> Long = { System.nanoTime() / 1_000_000L }
 ) {
     private data class ActiveSession(
@@ -83,11 +84,17 @@ internal class AccessibilitySessionRegistry(
     @Synchronized
     fun openSession(
         identity: TaskExecutionIdentity,
-        binding: AccessibilityWorkflowBinding,
+        workflowId: String,
+        targetPackage: String,
+        appVersionCode: Long,
         ttlMillis: Long = DEFAULT_TTL_MILLIS,
         maxActions: Int = 1
     ): AccessibilitySessionOpenResult {
         expireIfNeeded()
+        val binding = workflowRegistry.resolve(workflowId, targetPackage, appVersionCode)
+            ?: return AccessibilitySessionOpenResult.Rejected(
+                AccessibilitySessionOpenResult.Reason.INVALID_BINDING
+            )
         if (active != null) {
             return AccessibilitySessionOpenResult.Rejected(
                 AccessibilitySessionOpenResult.Reason.ACTIVE_SESSION_EXISTS
