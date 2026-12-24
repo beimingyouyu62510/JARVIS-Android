@@ -139,4 +139,49 @@ class RecoveryReviewRepositoryTest {
         }
         assertEquals(RecoveryReviewState.REVIEWED_UNRESOLVED, repository.get("task-1"))
     }
+    @Test
+    fun corruptReviewStoreFailsClosedWithoutChangingPrimaryHistoryAvailability() {
+        val store = object : RecoveryReviewStore {
+            override fun load(): List<RecoveryReviewRecord> {
+                throw IllegalArgumentException("corrupt review bytes")
+            }
+            override fun save(records: List<RecoveryReviewRecord>) {
+                throw AssertionError("corrupt store must not be overwritten")
+            }
+        }
+        val review = RecoveryReviewRepository(store)
+        val primarySnapshotStorageReady = true
+
+        val result = initializeRecoveryReviewSafely(
+            repository = review,
+            knownTaskIds = setOf("attention-task"),
+            primarySnapshotStorageReady = primarySnapshotStorageReady
+        )
+
+        assertTrue(primarySnapshotStorageReady)
+        assertEquals(false, result.ready)
+        assertEquals("IllegalArgumentException", result.failureType)
+        assertThrows(IllegalStateException::class.java) { review.get("attention-task") }
+    }
+
+    @Test
+    fun unavailablePrimaryHistoryPreventsReviewInitialization() {
+        val store = object : RecoveryReviewStore {
+            override fun load(): List<RecoveryReviewRecord> {
+                throw AssertionError("review store must not be read without primary history")
+            }
+            override fun save(records: List<RecoveryReviewRecord>) {
+                throw AssertionError("review store must not be written")
+            }
+        }
+        val result = initializeRecoveryReviewSafely(
+            repository = RecoveryReviewRepository(store),
+            knownTaskIds = emptySet(),
+            primarySnapshotStorageReady = false
+        )
+
+        assertEquals(false, result.ready)
+        assertEquals("PrimaryTaskHistoryUnavailable", result.failureType)
+    }
+
 }
