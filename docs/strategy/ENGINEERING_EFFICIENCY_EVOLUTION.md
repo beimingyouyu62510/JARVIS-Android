@@ -303,3 +303,16 @@ Batch close conditions:
 Keep unrelated changes out of a batch merely to amortize a build. Combine changes only when they share the same outcome, dependency chain or integration boundary. If a batch grows beyond the approximate five-session guide, split only at a stable interface or record why a single integrated outcome requires more work. Never split a safety-critical change merely to meet the cadence.
 
 The aim is to reduce redundant full builds while catching local defects early. Preserve the existing tests and validation depth; do not claim savings until comparable batches provide evidence.
+
+
+## 15. Failure prevention as a permanent efficiency capability
+
+The 10-round foundation phase is complete, but recurrence prevention is a permanent part of engineering efficiency—not a reason to reopen a broad process-improvement phase.
+
+A failure is not fully resolved merely because the immediate symptom is fixed. Apply the closure sequence in the [Operating Protocol §7](AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md): capture exact evidence, establish and label root-cause certainty, correct the responsible boundary, add the lowest-cost effective prevention control, exercise that control, and record residual limitations.
+
+Prefer executable safeguards (regression tests, type/state invariants, static checks and CI guards) over documentation-only reminders when the failure can be reproduced deterministically. Use concise guidance for human decisions, device-specific caveats and non-automatable procedures. Never weaken product assertions or safety boundaries to silence a failure; never attribute a run to a candidate without matching its event and exact SHA; preserve unknown causes as unknown.
+
+Use the existing batch log and DEVELOPMENT_STATE/HANDOFF source-of-truth roles. Do not create a separate incident tracker, dashboard or mandatory form. Classify each meaningful incident as **prevention-closed**, **corrected but prevention-pending**, or **unresolved**. A passing regression check demonstrates that the specific test detects the regression; only subsequent evidence can show whether recurrence is actually reduced.
+
+This capability does not authorize delaying the active product vertical slice for speculative process work. Apply it when a real failure occurs, and prioritize it immediately when the failure threatens safety, data integrity, authorization, recovery or confidence in the active path.
