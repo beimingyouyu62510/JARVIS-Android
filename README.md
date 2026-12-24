@@ -178,13 +178,13 @@ GitHub Actions 当前执行：
 
 - Shell 脚本语法检查。
 - KernelSU 模块元数据、ZIP 文件布局和 CRC 检查。
-- Android Lint。
-- JVM 单元测试。
-- Debug APK 构建。
+- Android Lint、JVM 单元测试和 Debug APK 构建。
+- API 35 AOSP ATD 模拟器 Instrumentation 测试：验证 AtomicFile 快照写入/回滚/损坏保护，以及 Activity 重建后的进程级任务运行时和完成消息投递。
+- 模拟器优先启用 KVM 硬件加速；不可用时保留软件模拟回退。文档-only 变更不会触发重型模拟器任务。
 
-单元测试覆盖能力注册与参数校验、本地任务规划和分发、电池指标格式化、诊断输出格式化、任务状态机、生命周期协调器，以及 Android Intent 派发后未验证的状态处理。
+单元测试覆盖能力注册与参数校验、本地任务规划和分发、电池指标格式化、诊断输出格式化、任务状态机、持久化故障注入、Root 输出读取异常分类、授权票据绑定与重放防护等。
 
-**CI 通过只说明自动化检查通过。** 真机 Root 授权、KernelSU 模块生命周期、系统设置跳转、应用启动、ROM 差异、Doze/息屏、发热和耗电仍需在实际设备上验证。
+**CI 通过只说明自动化检查通过。** 模拟器测试也不能替代真机 Root 授权、KernelSU 模块生命周期、系统设置跳转、应用启动、ROM 差异、Doze/息屏、发热和耗电验证。
 
 ### 开发路线
 
@@ -404,13 +404,13 @@ GitHub Actions currently performs:
 
 - Shell script syntax checks.
 - KernelSU module metadata, ZIP layout, and CRC validation.
-- Android Lint.
-- JVM unit tests.
-- Debug APK compilation.
+- Android Lint, JVM unit tests, and Debug APK compilation.
+- API 35 AOSP ATD emulator instrumentation for AtomicFile snapshot write/rollback/corruption behavior and process-owned task runtime/completion delivery across Activity recreation.
+- KVM hardware acceleration is enabled when available, with software-emulation fallback. Documentation-only changes do not trigger the heavyweight emulator workflow.
 
-Unit tests cover capability registration and argument validation, local planning and dispatch, battery metric formatting, diagnostic output formatting, task state transitions, task/authorization coordination, grant binding and replay/concurrency/expiry, Root evidence freshness, and the unverified state of accepted Android Intent dispatches.
+Unit tests cover capability registration and argument validation, local planning and dispatch, battery metric formatting, diagnostic output formatting, task state transitions, persistence fault injection, Root output-reader failure classification, authorization binding, and replay/concurrency/expiry protection.
 
-**A green CI run means that automated checks passed.** It does not replace on-device validation of Root authorization, the KernelSU module lifecycle, Settings navigation, app launching, ROM differences, Doze/screen-off behavior, thermal conditions, or battery consumption.
+**A green CI run means that automated checks passed.** Emulator tests do not replace on-device validation of Root authorization, the KernelSU module lifecycle, Settings navigation, app launching, ROM differences, Doze/screen-off behavior, thermal conditions, or battery consumption.
 
 ### Roadmap
 
