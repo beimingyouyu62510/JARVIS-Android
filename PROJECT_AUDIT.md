@@ -455,3 +455,13 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - [x] JVM test verifies load failure keeps the repository unavailable and prevents subsequent writes.
 - [ ] Corruption diagnosis, explicit backup/export and user-confirmed repair remain future work; no silent reset.
 - [ ] Android AtomicFile crash/rollback behavior and OnePlus device validation remain pending.
+
+
+#### Durable closure failure and Root output reader hardening (2026-12-24)
+
+- [x] Identified the mismatch where a Root operation can stop after dispatch persistence fails, while a repeated terminal snapshot write also fails.
+- [ ] Next code batch introduces a process-local runtime fault marker without changing the last durable snapshot or violating persist-before-publish.
+- [ ] Diagnostic completion appends an explicit warning when task-history closure is unresolved, even when command output exists.
+- [ ] Root output reader ordinary exceptions mark captured output incomplete; fatal Errors are propagated to the command thread after reader cleanup.
+- [ ] Fault-injection and output-capture tests require exact-SHA CI confirmation.
+- Emulator baseline: five API 35 instrumentation tests passed on `95d9a1a...`; no physical-device validation is claimed.

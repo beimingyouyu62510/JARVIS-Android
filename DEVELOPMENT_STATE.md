@@ -1,6 +1,6 @@
 # Development state
 
-> **Code checkpoint (2026-12-24):** the last code-bearing commit is `1d376b0f5ac9372f77bf6b80971ec07d3e0db148`. This handoff refresh is documentation-only and advances `main`; fetch the live branch and exact-SHA Android CI plus instrumentation runs before continuing. At the code checkpoint, Android CI #51483463069 and API 35 instrumentation #51483463041 were queued.
+> **Checkpoint (2026-12-24):** current `main` is `b73bb59ed3d0368b64f06fc74c639a068b6917e5` (workflow-only change). Android CI #51489048698 passed. Instrumentation #51489048706 completed its emulator test step successfully and is finishing cleanup. The preceding code-bearing SHA `95d9a1a1714c062f512d2859f7b11a8211b752a4` passed five API 35 instrumentation tests (0 skipped, 0 failed). Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
 
@@ -23,8 +23,8 @@
 - `TaskSnapshotRepository` is wired to live lifecycle transitions. Durable writes precede in-memory publication; RUNNING is persisted before platform side effects.
 - Startup recovery never replays potentially side-effecting tasks. Uncertain dispatched tasks become `NEEDS_ATTENTION`.
 - Snapshot initialization failure degrades safely: no empty-history substitution, no silent overwrite/reset, capability execution is blocked and the UI warns the user.
-- Root process execution has a single invocation gate, bounded chunked output, timeout/cancellation cleanup and typed outcomes.
-- Diagnostic completion is delivered through a process mailbox with weak Activity listeners and acknowledgement after resumed-Activity presentation.
+- Root process execution has a single invocation gate, bounded chunked output, timeout/cancellation cleanup and typed outcomes. Ordinary reader exceptions now produce incomplete output; fatal reader Errors are rethrown on the command thread after cleanup.
+- Diagnostic completion is delivered through a process mailbox with weak Activity listeners and acknowledgement after resumed-Activity presentation. If durable task closure fails after execution stops, a bounded process-local runtime fault preserves the last durable state and the displayed result carries an explicit history warning.
 - Android Intent acceptance remains explicitly unverified; destination-state observation is not yet implemented.
 
 ## Verification and test coverage
@@ -74,3 +74,12 @@
 - Explicitly configured TCG software acceleration, 2 cores, 2048 MB RAM, disabled snapshots and a 900-second boot allowance.
 - Workflow change: `95d9a1a1714c062f512d2859f7b11a8211b752a4`. This is a mitigation hypothesis, not a verified fix until the exact-SHA emulator job completes and runs the test suite.
 - Background/foreground completion-delivery instrumentation was added in `83e9a4aa09bb8be4b953e6bf6700490857349764`; it remains unverified until emulator execution.
+
+
+## Reliability follow-up — task closure faults and Root output
+
+- Do not publish FAILED in memory if persisting FAILED failed. Preserve the last committed snapshot and expose a process-local runtime fault that says execution stopped but durable closure is unresolved.
+- Diagnostic output must not look like an ordinary completed result when task-history persistence failed; append a clear warning independent of the command's own output.
+- Root output-reader IOException is a partial/incomplete result, never silently complete output. Fatal Errors must not be swallowed on the reader thread; propagate them to the command thread after cleanup.
+- New fault-injection and output-capture JVM tests are included in the next code batch and require exact-SHA CI confirmation.
+- Hosted emulator baseline: five API 35 instrumentation tests passed on `95d9a1a...`; current workflow revision `b73bb59...` passed its instrumentation step and was awaiting final job cleanup at this checkpoint.

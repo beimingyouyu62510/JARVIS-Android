@@ -2,7 +2,6 @@ package dev.jarvis.android
 
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 
 /** Fixed, code-owned read-only scripts. Never accepts caller-provided shell text. */
 internal object RootDiagnosticScripts {
@@ -108,11 +107,9 @@ internal object RootCommandExecutor {
     ): RootCommandResult {
         var process: Process? = null
         var reader: Thread? = null
-        val captured = StringBuilder()
-        val truncated = java.util.concurrent.atomic.AtomicBoolean(false)
-        val readerFailure = AtomicReference<Throwable?>(null)
+        val capture = RootOutputCapture(maxOutputChars)
 
-        fun output(): String = synchronized(captured) { captured.toString() }
+        fun output(): String = capture.output()
         fun stopProcess(running: Process) {
             try {
                 running.destroy()
@@ -147,23 +144,7 @@ internal object RootCommandExecutor {
             onStarted?.invoke()
 
             reader = Thread({
-                try {
-                    InputStreamReader(runningProcess.inputStream).use { stream ->
-                        val buffer = CharArray(4096)
-                        while (true) {
-                            val count = stream.read(buffer)
-                            if (count < 0) break
-                            synchronized(captured) {
-                                val remaining = (maxOutputChars - captured.length).coerceAtLeast(0)
-                                val accepted = minOf(count, remaining)
-                                if (accepted > 0) captured.append(buffer, 0, accepted)
-                                if (accepted < count) truncated.set(true)
-                            }
-                        }
-                    }
-                } catch (error: Throwable) {
-                    readerFailure.set(error)
-                }
+                capture.read(InputStreamReader(runningProcess.inputStream))
             }, "JARVIS-RootOutput").apply { isDaemon = true }
             reader?.start()
 
@@ -181,10 +162,12 @@ internal object RootCommandExecutor {
             if (invocation.isCancellationRequested() || isCancellationRequested()) {
                 stopProcess(runningProcess)
                 closeReader(runningProcess)
+                capture.throwIfFatalError()
                 RootCommandResult.Cancelled(output())
             } else if (!completed) {
                 stopProcess(runningProcess)
                 closeReader(runningProcess)
+                capture.throwIfFatalError()
                 AppLogger.warn("root_command_timeout", "Root command exceeded time limit", mapOf(
                     "timeout_ms" to timeoutMillis.toString(),
                     "partial_output_chars" to output().length.toString()
@@ -197,15 +180,18 @@ internal object RootCommandExecutor {
                     closeReader(runningProcess)
                 }
                 val resultOutput = output()
-                val wasTruncated = truncated.get() || readerFailure.get() != null || reader?.isAlive == true
+                capture.throwIfFatalError()
+                val wasTruncated = capture.isIncomplete() || reader?.isAlive == true
                 val exitCode = runningProcess.exitValue()
                 AppLogger.info("root_command_completed", "Root command completed", mapOf(
                     "exit_code" to exitCode.toString(),
                     "output_chars" to resultOutput.length.toString(),
                     "output_truncated" to wasTruncated.toString()
                 ))
-                if (readerFailure.get() != null) {
-                    AppLogger.warn("root_output_reader_failed", "Root output reader failed; result requires attention")
+                if (capture.failure() != null) {
+                    AppLogger.warn("root_output_reader_failed", "Root output reader failed; result requires attention", mapOf(
+                        "exception" to capture.failure()!!.javaClass.simpleName
+                    ))
                 }
                 RootCommandResult.Completed(exitCode, resultOutput, wasTruncated)
             }

@@ -7,12 +7,12 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
-- Last code-bearing checkpoint: `1d376b0f5ac9372f77bf6b80971ec07d3e0db148` (`Preserve invocation handle compile fix`). This handoff/documentation refresh is a docs-only follow-up; always fetch live `main` and its exact-SHA runs before coding.
-- At the code-bearing checkpoint, Android CI #51483463069 was queued; the subsequent docs-only commit triggers a fresh run.
-- At the code-bearing checkpoint, Android instrumentation #51483463041 was queued; the subsequent docs-only commit triggers a fresh run.
-- Previous exact-SHA Android CI #51481861632 passed for `b9a7c98323453f30e5d9c695a5061e4d5fa0c13b`; later invocation-evidence changes require the pending workflows above.
-- Invocation-bound one-shot evidence is implemented in `AuthorizedExecutionHandle` and documented in ADR-0006. An intermediate compile failure caused by a missing import during code relocation was corrected; the current HEAD includes the fix.
-- Android instrumentation source covers AtomicFile round-trip, interrupted-write rollback, corruption preservation, and process-runtime identity across MainActivity recreation. Emulator execution is pending.
+- Current `main` checkpoint: `b73bb59ed3d0368b64f06fc74c639a068b6917e5` (`Stabilize hosted Android emulator workflow`). This commit changes CI configuration only; the immediately preceding code-bearing checkpoint is `95d9a1a1714c062f512d2859f7b11a8211b752a4`.
+- Android CI #51489048698 passed for the current workflow checkpoint. Android instrumentation #51489048706 has completed its emulator test step successfully; the overall job is still finishing post-job cleanup at this checkpoint.
+- Exact-SHA Android instrumentation #51487431942 passed on `95d9a1a1714c062f512d2859f7b11a8211b752a4`: five instrumentation tests completed, zero skipped and zero failed. This includes AtomicFile storage tests and Activity lifecycle/mailbox coverage.
+- The instrumentation workflow now filters out documentation-only changes, uses branch concurrency cancellation, attempts KVM permission setup and retains automatic software-emulation fallback. The exact-SHA `b73bb59...` run is the first validation of this revised workflow.
+- Invocation-bound one-shot evidence is implemented in `AuthorizedExecutionHandle` and documented in ADR-0006.
+- The next code batch (prepared but not yet on `main` at this checkpoint) adds a volatile runtime-fault marker for failed durable task closure, surfaces an explicit warning alongside diagnostic output, and isolates Root output capture so ordinary stream failures mark output incomplete while fatal Errors propagate to the command thread.
 - CI and emulator results do not establish OnePlus 9 Pro / Android 17 / KernelSU Next physical-device behavior, Root-manager compatibility, battery/thermal behavior or real process-death behavior.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
@@ -223,3 +223,13 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Explicitly selected software acceleration, 2 CPU cores, 2048 MB RAM, no snapshots, and a 900-second emulator boot timeout; the job timeout is 35 minutes.
 - The workflow change is in `95d9a1a1714c062f512d2859f7b11a8211b752a4`. Await the exact-SHA result before treating the runner strategy as successful.
 - The Activity stopped/resumed mailbox test is included in the preceding code commit `83e9a4aa09bb8be4b953e6bf6700490857349764`.
+
+
+## 17. Task closure fault visibility and Root reader hardening — 2026-12-24
+
+- A durable transition can fail after a Root process has started. Do not rewrite the in-memory task to FAILED when the corresponding snapshot write failed; that would break persist-before-publish and misrepresent durable history.
+- Keep the last committed snapshot (commonly RUNNING) intact for conservative restart recovery, and record a bounded process-local `TaskRuntimeFault` describing the task ID, last durable state, failure class and timestamp.
+- Diagnostic completion must append an explicit warning when task-history closure could not be committed, even if the Root command returned output. Command execution, verification and durable lifecycle completion are separate facts.
+- Root output capture is isolated in `RootOutputCapture`: ordinary reader exceptions preserve bounded partial output but mark it incomplete; fatal `Error` values are remembered and rethrown on the command thread after reader cleanup.
+- JVM fault-injection tests cover repeated snapshot write failure and Root output reader IOException/Error/truncation. These tests require exact-SHA CI confirmation.
+- Physical OnePlus 9 Pro validation remains pending.

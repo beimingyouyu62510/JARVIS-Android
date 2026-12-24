@@ -1,0 +1,54 @@
+package dev.jarvis.android
+
+import java.io.Reader
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * Bounded, thread-safe Root output capture. Ordinary reader failures mark the output
+ * incomplete; VM-fatal Errors are remembered and rethrown on the command thread.
+ */
+internal class RootOutputCapture(private val maxOutputChars: Int) {
+    private val captured = StringBuilder()
+    private val incomplete = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val readerFailure = AtomicReference<Throwable?>(null)
+
+    init {
+        require(maxOutputChars >= 0) { "Output limit must not be negative" }
+    }
+
+    fun read(reader: Reader) {
+        try {
+            reader.use { stream ->
+                val buffer = CharArray(4096)
+                while (true) {
+                    val count = stream.read(buffer)
+                    if (count < 0) break
+                    synchronized(captured) {
+                        val remaining = (maxOutputChars - captured.length).coerceAtLeast(0)
+                        val accepted = minOf(count, remaining)
+                        if (accepted > 0) captured.append(buffer, 0, accepted)
+                        if (accepted < count) incomplete.set(true)
+                    }
+                }
+            }
+        } catch (failure: Exception) {
+            readerFailure.compareAndSet(null, failure)
+            incomplete.set(true)
+        } catch (fatal: Error) {
+            readerFailure.compareAndSet(null, fatal)
+            incomplete.set(true)
+            throw fatal
+        }
+    }
+
+    fun output(): String = synchronized(captured) { captured.toString() }
+
+    fun failure(): Throwable? = readerFailure.get()
+
+    fun isIncomplete(): Boolean = incomplete.get() || readerFailure.get() != null
+
+    /** Must be called on the command thread after the reader has been joined. */
+    fun throwIfFatalError() {
+        (readerFailure.get() as? Error)?.let { throw it }
+    }
+}

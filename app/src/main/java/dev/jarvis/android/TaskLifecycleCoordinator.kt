@@ -3,6 +3,17 @@ package dev.jarvis.android
 import java.util.concurrent.atomic.AtomicLong
 
 /**
+ * Process-local warning that execution has stopped but its terminal lifecycle transition
+ * could not be durably committed. The durable snapshot remains authoritative for recovery.
+ */
+internal data class TaskRuntimeFault(
+    val taskId: String,
+    val lastDurableState: TaskState,
+    val failureType: String,
+    val occurredAtMillis: Long
+)
+
+/**
  * Task lifecycle facade. When a snapshot repository is supplied, every transition is
  * durably committed before it is published to the in-memory orchestrator.
  */
@@ -12,6 +23,7 @@ internal class TaskLifecycleCoordinator(
     private val repository: TaskSnapshotRepository? = null
 ) {
     private val sequence = AtomicLong(0L)
+    private val runtimeFaults = LinkedHashMap<String, TaskRuntimeFault>()
 
     /** Creates the exact task identity that an authorization request must bind to. */
     @Synchronized
@@ -108,6 +120,30 @@ internal class TaskLifecycleCoordinator(
         persistTransition(taskId, TaskState.FAILED, TaskExecutionOutcome.FAILED)
         return orchestrator.recordExecutionFailure(taskId)
     }
+
+    /**
+     * Records an in-process execution/closure mismatch without pretending a failed
+     * durable write succeeded. The last committed snapshot is deliberately untouched.
+     */
+    @Synchronized
+    fun recordRuntimeClosureFailure(taskId: String, failure: Throwable): TaskRuntimeFault? {
+        val current = orchestrator.get(taskId) ?: return null
+        if (current.state != TaskState.RUNNING && current.state != TaskState.VERIFYING) return null
+        return TaskRuntimeFault(
+            taskId = taskId,
+            lastDurableState = current.state,
+            failureType = failure.javaClass.simpleName,
+            occurredAtMillis = maxOf(0L, nowMillis())
+        ).also {
+            runtimeFaults[taskId] = it
+            while (runtimeFaults.size > 100) {
+                runtimeFaults.remove(runtimeFaults.keys.first())
+            }
+        }
+    }
+
+    @Synchronized
+    fun runtimeFault(taskId: String): TaskRuntimeFault? = runtimeFaults[taskId]
 
     @Synchronized
     fun get(taskId: String): ManagedTask? = orchestrator.get(taskId)

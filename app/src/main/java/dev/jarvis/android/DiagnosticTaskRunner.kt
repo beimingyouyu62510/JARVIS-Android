@@ -13,6 +13,7 @@ internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
         var invocation: AuthorizedExecutionHandle? = null
         var rawResult: RootCommandResult? = null
         var failureMessage: String? = null
+        var closureFailureNotice: String? = null
         try {
             val requestEvidence = probe.probe(timeoutMillis = 30_000L, isCancellationRequested = { runtime.diagnosticCancellationRequested.get() })
             check(!runtime.diagnosticCancellationRequested.get()) { "Task cancelled during Root authorization preflight" }
@@ -65,12 +66,20 @@ internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
             else runtime.taskCoordinator.recordExecutionFailure(taskId)
         } catch (e: Exception) {
             failureMessage = "Lifecycle persistence/closure failed: ${e.javaClass.simpleName}"
+            val runtimeFault = runtime.taskCoordinator.recordRuntimeClosureFailure(taskId, e)
+            closureFailureNotice = if (runtimeFault != null) {
+                "WARNING: The Root operation has stopped, but its final task state could not be saved. " +
+                    "The last durable state is ${runtimeFault.lastDurableState}. Review this result; it is not a confirmed task-history completion."
+            } else {
+                "WARNING: Task lifecycle closure could not be saved. Review task history before relying on this result."
+            }
             AppLogger.error("diagnostic_lifecycle_closure_failed", "Diagnostic result could not be committed to task history", mapOf("task_id" to taskId, "exception" to e.javaClass.simpleName))
         }
-        val result = rawResult?.let {
+        val baseResult = rawResult?.let {
             val display = RootCommandResultFormatter.format(it)
             if (kind == "report") DiagnosticOutputFormatter.formatDeviceReport(display) else display
         } ?: SettingsStore.text("授权或执行失败：${failureMessage ?: "未知错误"}", "Authorization or execution failed: ${failureMessage ?: "unknown error"}")
+        val result = closureFailureNotice?.let { "$baseResult\n\n$it" } ?: baseResult
         if (kind == "logcat" && rawResult is RootCommandResult.Completed && rawResult!!.exitCode == 0 && !rawResult!!.outputTruncated) {
             runCatching { AppLogger.saveSystemSnapshot(rawResult!!.output) }
                 .onFailure { AppLogger.warn("system_snapshot_save_failed", "System log snapshot could not be saved") }

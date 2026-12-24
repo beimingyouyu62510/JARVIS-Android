@@ -100,6 +100,35 @@ class TaskLifecyclePersistenceTest {
         assertEquals(TaskExecutionOutcome.FAILED, repository.get(pending.taskId)?.outcome)
     }
 
+    @Test fun failedDispatchAndClosureWritesExposeRuntimeFaultWithoutChangingDurableState() {
+        val store = MemoryStore()
+        val repository = TaskSnapshotRepository(store, nowMillis = { 100L })
+        repository.initialize()
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { 100L }, repository = repository)
+        val pending = lifecycle.createForAuthorization("root.status")
+        val running = lifecycle.beginAuthorizedExecution(pending.taskId)
+        assertEquals(TaskState.RUNNING, running.state)
+
+        store.failWrites = true
+        assertThrows(IllegalStateException::class.java) {
+            lifecycle.recordDispatched(pending.taskId)
+        }
+        assertThrows(IllegalStateException::class.java) {
+            lifecycle.recordExecutionFailure(pending.taskId)
+        }
+
+        val fault = lifecycle.recordRuntimeClosureFailure(
+            pending.taskId,
+            IllegalStateException("simulated durable closure failure")
+        )!!
+
+        assertEquals(TaskState.RUNNING, fault.lastDurableState)
+        assertEquals(TaskState.RUNNING, lifecycle.get(pending.taskId)?.state)
+        assertEquals(TaskState.RUNNING, repository.get(pending.taskId)?.state)
+        assertEquals(TaskState.RUNNING, store.records.single().state)
+        assertEquals(fault, lifecycle.runtimeFault(pending.taskId))
+    }
+
     @Test fun failedInitialSnapshotWriteDoesNotCreateAnInMemoryTask() {
         val store = MemoryStore()
         val repository = TaskSnapshotRepository(store)
