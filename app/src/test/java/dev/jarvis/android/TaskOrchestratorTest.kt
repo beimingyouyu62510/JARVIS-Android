@@ -51,30 +51,28 @@ class TaskOrchestratorTest {
         assertEquals(TaskExecutionOutcome.AWAITING_USER, waiting.outcome)
     }
 
-    @Test fun approvalAndHandoffMustRevalidateBeforeExecution() {
+    @Test fun approvalRevalidatesButUserHandoffRequiresANewTask() {
         val orchestrator = TaskOrchestrator()
         orchestrator.create("task-1", "app.launch")
         orchestrator.beginValidation("task-1")
         orchestrator.applyDecision("task-1", ExecutionDecision.REQUEST_CONFIRMATION)
         assertEquals(TaskState.AWAITING_APPROVAL, orchestrator.get("task-1")?.state)
-        assertThrows(IllegalArgumentException::class.java) {
-            orchestrator.recordDispatched("task-1")
-        }
+        assertThrows(IllegalArgumentException::class.java) { orchestrator.recordDispatched("task-1") }
         orchestrator.approveAndRevalidate("task-1")
         orchestrator.applyDecision("task-1", ExecutionDecision.EXECUTE)
         orchestrator.recordDispatched("task-1")
         val previousAttempt = identity(orchestrator, "task-1")
         orchestrator.recordVerification("task-1", previousAttempt, TaskVerificationResult.USER_ACTION_REQUIRED)
-        orchestrator.resumeAfterUserHandoff("task-1")
-        assertEquals(TaskState.VALIDATING, orchestrator.get("task-1")?.state)
+        assertEquals(TaskState.AWAITING_USER, orchestrator.get("task-1")?.state)
+        assertThrows(IllegalArgumentException::class.java) { orchestrator.beginValidation("task-1") }
+
+        orchestrator.create("task-2", "app.launch")
+        orchestrator.beginValidation("task-2")
+        val fresh = orchestrator.applyDecision("task-2", ExecutionDecision.EXECUTE)
+        assertEquals(TaskState.RUNNING, fresh.state)
+        assertEquals("task-2", fresh.executionIdentity?.taskId)
+        assertTrue(previousAttempt != fresh.executionIdentity)
         assertEquals(TaskExecutionOutcome.AWAITING_USER, orchestrator.get("task-1")?.outcome)
-        assertThrows(IllegalArgumentException::class.java) {
-            orchestrator.recordDispatched("task-1")
-        }
-        val resumed = orchestrator.applyDecision("task-1", ExecutionDecision.EXECUTE)
-        assertEquals(TaskState.RUNNING, resumed.state)
-        assertTrue(previousAttempt != resumed.executionIdentity)
-        assertEquals(TaskExecutionOutcome.NONE, resumed.outcome)
     }
 
     @Test fun blockedTaskCannotDispatchAndTaskIdsCannotBeReused() {
@@ -150,16 +148,14 @@ class TaskOrchestratorTest {
         assertEquals(TaskExecutionOutcome.CANCELLED, cancelled.outcome)
     }
 
-    @Test fun needsAttentionCanOnlyResumeThroughFreshValidation() {
+    @Test fun needsAttentionCannotBeRevalidatedUnderTheSameTaskId() {
         val orchestrator = TaskOrchestrator()
         newRunningTask(orchestrator)
         orchestrator.recordDispatched("task-1")
-        val attention = orchestrator.recordVerification("task-1", identity(orchestrator, "task-1"), TaskVerificationResult.NEEDS_ATTENTION
-        )
+        val attention = orchestrator.recordVerification("task-1", identity(orchestrator, "task-1"), TaskVerificationResult.NEEDS_ATTENTION)
         assertEquals(TaskExecutionOutcome.NEEDS_ATTENTION, attention.outcome)
-        val validating = orchestrator.beginValidation("task-1")
-        assertEquals(TaskState.VALIDATING, validating.state)
-        assertEquals(TaskExecutionOutcome.NONE, validating.outcome)
+        assertThrows(IllegalArgumentException::class.java) { orchestrator.beginValidation("task-1") }
+        assertEquals(TaskState.NEEDS_ATTENTION, orchestrator.get("task-1")?.state)
     }
 
     @Test fun cancellationAndUnknownTaskAreHandledSafely() {

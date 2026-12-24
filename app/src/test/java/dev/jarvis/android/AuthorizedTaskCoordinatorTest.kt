@@ -132,16 +132,35 @@ class AuthorizedTaskCoordinatorTest {
         val lowConfidence = command("android.settings.open").copy(intentConfidence = 40)
 
         val result = coordinator.authorizeExisting(
-            pending.taskId,
-            lowConfidence,
-            requestEvidence = null,
-            confirmationEvidence = null,
-            consumeEvidence = null,
-            approveSensitiveAction = false
+            pending.taskId, lowConfidence, null, null, null, false
         ) as AuthorizedTaskStartResult.Rejected
 
         assertEquals("EXECUTION_POLICY_HANDOFF_TO_USER", result.reason)
         assertEquals(TaskState.AWAITING_USER, lifecycle.get(pending.taskId)?.state)
+        assertEquals(null, lifecycle.get(pending.taskId)?.executionIdentity)
+    }
+
+    @Test fun lowConfidenceHandoffIsDurableAndHasNoExecutionIdentity() {
+        var saved = emptyList<TaskRecoverySnapshot>()
+        val store = object : TaskSnapshotStore {
+            override fun load() = saved
+            override fun save(snapshots: List<TaskRecoverySnapshot>) { saved = snapshots.toList() }
+        }
+        val repository = TaskSnapshotRepository(store, nowMillis = { now })
+        repository.initialize()
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { now }, repository = repository)
+        val gate = AuthorizedCapabilityGate(ExecutionAuthorizationBroker(nowMillis = { now }))
+        val coordinator = AuthorizedTaskCoordinator(lifecycle, gate)
+        val pending = lifecycle.createForAuthorization("app.launch")
+
+        val result = coordinator.authorizeExisting(
+            pending.taskId, command("app.launch").copy(intentConfidence = 20),
+            null, null, null, false
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("EXECUTION_POLICY_HANDOFF_TO_USER", result.reason)
+        assertEquals(TaskState.AWAITING_USER, repository.get(pending.taskId)?.state)
+        assertEquals(TaskExecutionOutcome.AWAITING_USER, repository.get(pending.taskId)?.outcome)
         assertEquals(null, lifecycle.get(pending.taskId)?.executionIdentity)
     }
 

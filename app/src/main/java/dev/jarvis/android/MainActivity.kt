@@ -608,10 +608,20 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
                     "capability" to capabilityId,
                     "reason" to authorization.reason
                 ))
-                addChatMessage(false, SettingsStore.text(
-                    "操作未获得有效授权，已停止。",
-                    "The operation did not receive valid authorization and was stopped."
-                ))
+                val handedOff = authorization.taskId?.let { taskId ->
+                    runtime.taskCoordinator.get(taskId)?.state == TaskState.AWAITING_USER
+                } == true
+                addChatMessage(false, if (handedOff) {
+                    SettingsStore.text(
+                        "我还不能足够确定你要执行的具体操作，因此没有执行任何操作。请换一种说法，明确目标或应用名称；我会把你的新指令作为一项全新的任务重新校验。",
+                        "I wasn't confident enough about the exact action, so nothing was executed. Please restate the goal or app name clearly; your new request will be validated as a completely new task."
+                    )
+                } else {
+                    SettingsStore.text(
+                        "操作未获得有效授权，已停止。",
+                        "The operation did not receive valid authorization and was stopped."
+                    )
+                })
                 showHome()
             }
         }

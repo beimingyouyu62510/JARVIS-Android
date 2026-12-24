@@ -51,15 +51,8 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
     }
 
     @Synchronized
-    fun beginValidation(taskId: String): ManagedTask {
-        val current = requireTask(taskId)
-        val updated = updateState(taskId, TaskState.VALIDATING)
-        return if (current.state == TaskState.NEEDS_ATTENTION) {
-            updated.copy(outcome = TaskExecutionOutcome.NONE, executionIdentity = null).also { tasks[taskId] = it }
-        } else {
-            updated
-        }
-    }
+    fun beginValidation(taskId: String): ManagedTask =
+        updateState(taskId, TaskState.VALIDATING)
 
     /** Applies a fresh policy decision; only EXECUTE can enter RUNNING. */
     @Synchronized
@@ -88,11 +81,6 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
     /** Approval is not an execution ticket; it only triggers fresh validation. */
     @Synchronized
     fun approveAndRevalidate(taskId: String): ManagedTask =
-        updateState(taskId, TaskState.VALIDATING).copy(executionIdentity = null).also { tasks[taskId] = it }
-
-    /** User takeover must also return through fresh validation. */
-    @Synchronized
-    fun resumeAfterUserHandoff(taskId: String): ManagedTask =
         updateState(taskId, TaskState.VALIDATING).copy(executionIdentity = null).also { tasks[taskId] = it }
 
     /** Platform acceptance is dispatch evidence, not proof of task completion. */
