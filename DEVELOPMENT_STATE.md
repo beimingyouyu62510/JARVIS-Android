@@ -738,3 +738,13 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Default full Android CI cadence: approximately every five meaningful work sessions, not every user message. Earlier coherent integration builds and immediate risk-triggered validation remain allowed/required.
 - Track delivery flow, CI efficiency, rework, handoff/context quality, safety/quality and product alignment. Do not optimize CI count at the expense of tests or reliability.
 - First process experiment is consolidated validation batching. Its effectiveness is not yet measured; evaluate after the next completed batch.
+
+
+## Long-term agent architecture accepted — 2026-12-25
+
+- Accepted `docs/strategy/AGENT_ARCHITECTURE_BLUEPRINT.md` as the long-term product architecture.
+- The target is a closed-loop personal agent: understand → contextualize → plan → authorize → execute → verify → recover/report → learn.
+- The blueprint covers perception, local-first memory, bounded multi-step planning, a unified capability ecosystem, independent verification/recovery, configurable proactive intelligence, user takeover/learning and future Android/Windows/cloud providers.
+- This is an architectural direction, not authorization to implement every domain now. Current priority remains a reliable Android execution loop and the active UI stability batch.
+- Wake-word/always-on listening, continuous screen observation, broad Accessibility, high-impact autonomous actions and cloud memory sync remain deferred behind concrete value, consent, safety and verification gates.
+- Do not claim these blueprint capabilities are implemented merely because they are documented.

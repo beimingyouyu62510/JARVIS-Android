@@ -949,3 +949,12 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Do not weaken tests or safety gates to reduce CI frequency. Track completed outcomes, redundant/cancelled CI runs, rework, handoff friction, quality/safety and product alignment.
 - First experiment: use consolidated validation batches and evaluate actual CI/rework data at the next batch boundary. No efficiency gain is claimed before measurement.
 - Routine low-risk, reversible workflow improvements may be proposed and implemented autonomously with documentation. Material security/privacy/data/release/cost/product-direction changes still require user approval.
+
+
+## Accepted long-term agent architecture — 2026-12-25
+
+- Read `docs/strategy/AGENT_ARCHITECTURE_BLUEPRINT.md` before proposing new product capabilities.
+- The user accepted the long-term direction: a closed-loop personal agent spanning perception, memory, planning, authorization, execution, independent verification, recovery and learning; Android first, with Windows/cross-device expansion later.
+- Keep the roadmap phased. Do not expand the current implementation batch into wake-word, always-on sensing, broad Accessibility, proactive autonomy or cloud memory.
+- Immediate priority remains current Android execution reliability and UI/IME stability. A documented future capability is not an implemented or validated capability.
+- When considering an addition, require a concrete user scenario, measurable value, permission/data/resource cost, independent postcondition, failure/recovery plan and test strategy.
