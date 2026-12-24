@@ -2,6 +2,7 @@ package dev.jarvis.android
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -9,9 +10,12 @@ class TaskLifecyclePersistenceTest {
     private class MemoryStore : TaskSnapshotStore {
         var records = emptyList<TaskRecoverySnapshot>()
         var failWrites = false
+        var writes = 0
+        var failOnWrite: Int? = null
         override fun load() = records.toList()
         override fun save(snapshots: List<TaskRecoverySnapshot>) {
-            if (failWrites) error("simulated durable write failure")
+            writes += 1
+            if (failWrites || writes == failOnWrite) error("simulated durable write failure")
             records = snapshots.toList()
         }
     }
