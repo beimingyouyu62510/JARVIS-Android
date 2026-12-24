@@ -1,3 +1,18 @@
+## Accessibility preparation gate — 2026-12-24
+
+- ADR-0020 records a proposed session-scoped semantic Accessibility design. It is not implemented, not enabled, and does not add a manifest service or permission yet.
+- The next safe preparation step is a platform-independent session contract and fake-backed JVM tests: task/step/attempt binding, exact package + app version, expiry, cancellation, operation allowlist and bounded action count.
+- Do not build a generic screen reader/clicker or choose a target app by assumption. A user-facing vertical slice requires a concrete installed app, one reversible action, stable semantic selectors and a separately observable postcondition.
+- API 35 full Instrumentation for latest main SHA `188dfc2562d32dbdc8394ccdd1524cae815a767c` remains pending manual execution. Exact-SHA fast CI #322 passed.
+
+## Latest verified checkpoint — 2026-12-24
+
+- Live `main` HEAD at this checkpoint: `188dfc2562d32dbdc8394ccdd1524cae815a767c`.
+- Exact-SHA Android CI Run #322 (`51616599168`) passed all steps: shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build, and APK/module artifact uploads.
+- Consent-revocation hardening is implemented: each foreground-observation poll re-checks both the in-app opt-in and Android Usage Access. A regression test was added; fast CI compiled the instrumentation source, but the full API 35 instrumentation suite for this SHA has not yet been run.
+- API 35 AOSP ATD full instrumentation for the foreground-observation implementation remains a manual validation gate. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next remains a separate physical-device gate.
+- Current app behavior remains narrow: AI may propose only Settings open or exact-name app launch; foreground evidence proves only target-app foreground, not in-app completion. No Accessibility service or cross-app automation is implemented.
+
 ## Consent revocation hardening — 2026-12-24
 
 - Static review found that the observer re-checked Android Usage Access before each query, but the in-app opt-in was checked only before starting the observer thread.

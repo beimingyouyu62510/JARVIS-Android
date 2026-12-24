@@ -18,6 +18,21 @@ Task snapshots are connected to the live task lifecycle and process startup. The
 - Usage events are not persisted, logged, uploaded, aggregated into analytics, or reused as memory. The observer retains only the matching event timestamp in memory long enough to close the current task.
 - The user can disable the feature in JARVIS or revoke Usage Access in Android settings at any time.
 
+## Proposed Accessibility boundary — not implemented
+
+ADR-0020 is a proposed design, not an enabled feature or permission request. Any future Accessibility integration must satisfy all of the following before it can be enabled:
+
+- The service is disabled by default and is never enabled or granted by JARVIS without the user's explicit action in Android Settings.
+- A trusted, code-owned workflow must create a short-lived session bound to one task ID, step ID, attempt ID, exact target package, installed app version, allowed operation set and deadline. AI output cannot create or widen this session.
+- Outside an active session, the service performs no app-content inspection, action, event logging or background monitoring. Events from packages other than the session target are ignored.
+- The first implementation is limited to app-specific, registered semantic selectors and one bounded, reversible action. No coordinate taps, arbitrary gestures, arbitrary text entry, clipboard access, password/OTP/payment fields, or model-authored selector paths.
+- A package/version mismatch, unexpected screen, ambiguous selector, timeout, cancellation or permission revocation stops the workflow and hands control to the user. A new user instruction receives a fresh task ID.
+- Accessibility text and screen content are untrusted data, not instructions or authorization. Raw node trees, screenshots and sensitive field values are not persisted, logged or uploaded.
+- A click or Accessibility action is dispatch evidence only. Success requires a separate, invocation-bound verifier for the intended postcondition; otherwise the task remains unresolved.
+- No implementation may use Accessibility to bypass app security, consent screens, authentication, payment confirmation or anti-abuse controls.
+
+The initial vertical slice must not be chosen until a concrete supported app/workflow has a stable, observable, reversible postcondition. The service/session foundation can be tested with fakes before any user-facing workflow is enabled.
+
 ## Required controls for the future agent
 
 - **Untrusted plans:** model output, OCR, webpages, notifications and app content are data, never authority.

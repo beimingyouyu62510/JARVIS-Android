@@ -1,10 +1,18 @@
+## Latest verified checkpoint — 2026-12-24
+
+- Live `main` HEAD at this checkpoint: `188dfc2562d32dbdc8394ccdd1524cae815a767c`.
+- Exact-SHA Android CI Run #322 (`51616599168`) passed all steps: shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build, and APK/module artifact uploads.
+- Consent-revocation hardening is implemented: each foreground-observation poll re-checks both the in-app opt-in and Android Usage Access. A regression test was added; fast CI compiled the instrumentation source, but the full API 35 instrumentation suite for this SHA has not yet been run.
+- API 35 AOSP ATD full instrumentation for the foreground-observation implementation remains a manual validation gate. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next remains a separate physical-device gate.
+- Current app behavior remains narrow: AI may propose only Settings open or exact-name app launch; foreground evidence proves only target-app foreground, not in-app completion. No Accessibility service or cross-app automation is implemented.
+
 ## Consent revocation hardening — 2026-12-24
 
 - Static review found that the observer re-checked Android Usage Access before each query, but the in-app opt-in was checked only before starting the observer thread.
 - The observer now receives a live consent predicate that re-checks both the in-app opt-in setting and Android Usage Access before every query. Turning the feature off during its bounded observation stops the next query; it does not affect the already-dispatched app launch.
 - Added API 35 instrumentation coverage proving that consent revocation after one poll prevents subsequent UsageEvents queries.
 - This is a narrow privacy-boundary fix. It does not broaden permissions, retain usage events, or change verification semantics.
-- Code and documentation changes are committed together; exact-SHA fast CI and API 35 instrumentation status must be recorded from their actual runs.
+- Implementation commit `188dfc2562d32dbdc8394ccdd1524cae815a767c`; exact-SHA Android CI #322 (`51616599168`) passed. API 35 full Instrumentation remains pending manual execution.
 
 ## Foreground verification CI checkpoint (2026-12-24)
 

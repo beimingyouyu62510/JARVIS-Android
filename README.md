@@ -234,6 +234,8 @@ app/build/outputs/apk/debug/app-debug.apk
 | Android CI，前台验证代码 SHA `71abfb5d`，Run #51615691135 | 通过 |
 | 前台验证代码的 Lint / JVM 测试 / Instrumentation 源码编译 / Debug 构建 / APK 与模块 Artifact 上传 | 通过 |
 | API 35 模拟器上一轮完整测试，Run #51612658744 | 23 项通过，0 失败（早于前台验证实现） |
+| 最新 consent-revocation 修复 SHA `188dfc2562d32dbdc8394ccdd1524cae815a767c` 的 Android CI #322 | 快速 CI 全部通过，APK / KernelSU Artifact 已上传 |
+| 最新 SHA `188dfc2562d32dbdc8394ccdd1524cae815a767c` 的 API 35 完整模拟器执行 | 待手动触发验证 |
 | 前台验证实现 SHA `71abfb5d` 的 API 35 完整模拟器执行 | 待手动触发验证 |
 | OnePlus 9 Pro / crDroid / KernelSU Next 真机验证 | 待完成 |
 

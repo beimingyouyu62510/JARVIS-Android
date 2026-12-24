@@ -15,14 +15,14 @@ The user should not have to configure automation graphs, understand Root command
 - **Execution broker:** checks capability availability, current permissions, risk and confidence immediately before every action.
 - **Platform adapters:** official APIs and app links first; Android Intents next; Accessibility for appropriate UI interaction; narrowly scoped Root only when needed.
 - **Verifier:** checks resulting app/device state. A click or process exit code is not proof of task completion.
-- **Human handoff:** pauses the current task with a clear explanation, lets the user operate the app, observes only the minimum necessary state change, then resumes the same task.
+- **Human handoff:** pauses the current task with a clear explanation and lets the user take over. A subsequent instruction creates a fresh task ID and undergoes fresh validation; old unresolved work is never silently resumed.
 - **Experience service:** stores compact, privacy-safe and version-aware reusable skill metadata. It never grants permissions.
 - **Resource manager:** loads models and skills on demand, releases idle resources and adapts to battery, thermal and memory pressure.
 - **Audit and diagnostics:** bounded operational events, separate from conversation and reusable memory.
 
 ## Task lifecycle and recovery
 
-TaskOrchestrator is currently an in-memory lifecycle coordinator. TaskRecoveryPolicy classifies metadata-only snapshots conservatively and never resumes or replays work. TaskSnapshotCodec validates a bounded versioned format; AtomicFileTaskSnapshotStore performs app-private atomic replacement with file sync. TaskSnapshotRepository adds persist-before-publish semantics for startup recovery and individual snapshot changes, with bounded terminal-history eviction. The repository is not yet wired to TaskLifecycleCoordinator or process startup, so task history is still lost when the process exits. See [TASK_RECOVERY.md](TASK_RECOVERY.md).
+TaskRuntime is process-owned and initialized by JarvisApplication. TaskLifecycleCoordinator persists task creation and lifecycle transitions through TaskSnapshotRepository before publishing state; AtomicFileTaskSnapshotStore provides app-private atomic replacement. Startup recovery conservatively cancels undispatched proposals and marks uncertain dispatched work NEEDS_ATTENTION without replay. A separate bounded AtomicFile review store records user review state without mutating authoritative execution snapshots. Activity recreation retains the process-owned runtime; actual OS process-death/relaunch and target-device behavior remain validation gates. See [TASK_RECOVERY.md](TASK_RECOVERY.md) and ADR-0013/0014.
 
 ## Execution policy
 
