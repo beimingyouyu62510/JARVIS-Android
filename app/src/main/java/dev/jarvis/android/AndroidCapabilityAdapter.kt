@@ -15,9 +15,12 @@ internal sealed class AndroidCapabilityResult {
 }
 
 /** Android framework adapter. UI presentation and conversation state stay in MainActivity. */
-internal class AndroidCapabilityAdapter(private val activity: Activity) {
+internal class AndroidCapabilityAdapter(
+    private val activity: Activity,
+    private val dispatchIntent: (Intent) -> Unit = { intent -> activity.startActivity(intent) }
+) {
     fun openSettings(): AndroidCapabilityResult = try {
-        activity.startActivity(Intent(Settings.ACTION_SETTINGS))
+        dispatchIntent(Intent(Settings.ACTION_SETTINGS))
         AndroidCapabilityResult.SettingsDispatched
     } catch (e: Exception) {
         AndroidCapabilityResult.Failed(
@@ -45,7 +48,7 @@ internal class AndroidCapabilityAdapter(private val activity: Activity) {
                 if (launchIntent == null) {
                     AndroidCapabilityResult.MissingLaunchIntent
                 } else {
-                    activity.startActivity(launchIntent)
+                    dispatchIntent(launchIntent)
                     AndroidCapabilityResult.AppLaunched(label, packageName)
                 }
             }
