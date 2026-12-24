@@ -374,3 +374,11 @@
 - The three previously pending runtime fault-isolation tests passed on emulator, including deterministic injected review-store save failure. This validates the secondary-store isolation behavior on API 35, not on the physical OnePlus device.
 - Next priorities: (1) targeted Root process lifecycle instrumentation/validation, especially cancellation, reader shutdown and child-process limitations; (2) define observable postconditions for supported Android intents before claiming destination success; (3) keep genuine OS process-death and physical-device validation explicitly pending. Do not add broad Accessibility/voice/provider features ahead of these reliability gates.
 - Evidence boundary: emulator pass is not a physical-device pass; Activity recreation is not OS process death; Intent dispatch acceptance is not destination verification.
+
+
+## Next validation batch — Android Process and pipe semantics (2026-12-24)
+
+- Added `RootProcessLifecycleInstrumentedTest` to exercise an actual Android child process: bounded termination and output-reader shutdown after pipe closure.
+- The process command uses `/system/bin/sh -c 'exec /system/bin/toybox sleep 30'` so the shell is replaced by the tested process; this avoids creating a separate descendant that could outlive the test.
+- These tests validate the Android runtime implementation of `Process` and pipe behavior only. They do not invoke `su`, claim KernelSU compatibility, or validate process-tree termination.
+- Pending exact-SHA fast CI and the next manual API 35 instrumentation batch. The previous recovery review checkpoint remains green; this new test source is not yet validated.

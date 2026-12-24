@@ -560,3 +560,10 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - AtomicFile review/snapshot round-trip, interrupted-write rollback and corruption-preservation tests also passed. Activity recreation and stopped/resumed completion delivery passed.
 - No new product/security regression was exposed by this batch. The tests establish emulator behavior only; they do not prove OS process kill/relaunch, OnePlus OEM behavior, KernelSU integration, process-tree cleanup, or Android destination-state verification.
 - Remaining audit focus: Root process lifecycle under Android runtime conditions, observable postconditions for platform intents, and real-device validation. Preserve fail-closed and no-automatic-replay invariants.
+
+
+## Follow-up test addition — Android direct-process cleanup
+
+- Added targeted API 35 instrumentation source for actual Android process termination and output-reader pipe closure/join.
+- Scope is intentionally narrow: direct child process only, no Root invocation, no descendant tree, and no claim about OEM KernelSU process semantics.
+- Validation is pending for the new source. Existing Root JVM lifecycle tests remain the primary deterministic unit coverage until the next manual emulator run completes.

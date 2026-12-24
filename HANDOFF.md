@@ -517,3 +517,11 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - In particular, the runtime-level tests now pass on Android for secondary review-store corruption isolation, primary-history failure gating, failed review-write non-publication, process-runtime identity across Activity recreation, and stopped/resumed Activity completion delivery.
 - This is emulator evidence only. It does not establish OnePlus/crDroid/Android 17/KernelSU Next compatibility, true OS process-kill/relaunch recovery, Root process-tree termination, or destination-state verification.
 - Next: preserve this green checkpoint; inspect and instrument the remaining Root process lifecycle and Android postcondition boundaries in a focused batch. Keep the no-replay rule. Physical OnePlus validation remains a user-only gate.
+
+
+## Next focused validation batch — Android Root process lifecycle
+
+- The recovery/review milestone is validated at `0de01b1458350718a1736ddab6690b6b4b7dbc67`; fast CI #51583876330 and API 35 instrumentation #51584776058 passed (17/17).
+- The next batch adds real Android `Process` instrumentation for bounded direct-process termination and output-reader pipe closure/join. It intentionally uses a direct `exec` of Toybox sleep, not `su`, so it tests Android process/pipe semantics without requiring Root or risking a shell-child leak.
+- These tests do not prove KernelSU behavior, descendant process-tree termination, cancellation races in the full Root executor, or physical-device compatibility. Do not broaden those claims.
+- Fast CI should compile the new instrumentation source. After it passes, run the manual API 35 workflow once for the coherent batch. If emulator behavior is green, retain physical OnePlus validation as a separate user-only gate.
