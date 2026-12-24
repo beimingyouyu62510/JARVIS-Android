@@ -82,9 +82,16 @@ class LocalTaskPlannerTest {
         ).forEach { assertEquals(it, LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan(it).action) }
     }
 
-    @Test fun invalidAppLaunchRequestsStayUnknown() {
+    @Test fun invalidAndCompoundAppLaunchRequestsStayUnknown() {
         assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("打开").action)
         assertEquals(LocalTaskAction.OPEN_SETTINGS, LocalTaskPlanner.plan("打开系统设置").action)
+        assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("打开微信然后发消息").action)
+        assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("打开设置并删除数据").action)
+    }
+
+    @Test fun appNamesEndingInAppAreNotTruncated() {
+        assertEquals("whatsapp", LocalTaskPlanner.plan("打开WhatsApp").target)
+        assertEquals("wechat", LocalTaskPlanner.plan("open WeChat app").target)
     }
 
     @Test fun emptyAndUnrelatedCommandsStayUnknown() {
