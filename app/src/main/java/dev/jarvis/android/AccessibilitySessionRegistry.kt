@@ -165,8 +165,8 @@ internal class AccessibilitySessionRegistry(
         }
         val pending = session.pendingTicket
             ?: return rejectedClaim(AccessibilityActionClaim.Reason.INVALID_OR_REPLAYED_TICKET)
-        if (ticket.ticketId != pending.ticketId || ticket.sessionId != session.handle.sessionId ||
-            ticket.nonce != session.handle.nonce) {
+        if (ticket !== pending || ticket.ticketId != pending.ticketId ||
+            ticket.sessionId != session.handle.sessionId || ticket.nonce != session.handle.nonce) {
             return rejectedClaim(AccessibilityActionClaim.Reason.SESSION_MISMATCH)
         }
         if (ticket.identity != session.handle.identity) {
@@ -218,7 +218,7 @@ internal class AccessibilitySessionRegistry(
             active = null
             return AccessibilityTicketResult.Reason.EXPIRED
         }
-        if (handle.sessionId != session.handle.sessionId || handle.nonce != session.handle.nonce) {
+        if (handle !== session.handle) {
             return AccessibilityTicketResult.Reason.SESSION_MISMATCH
         }
         if (identity != session.handle.identity) return AccessibilityTicketResult.Reason.TASK_MISMATCH
