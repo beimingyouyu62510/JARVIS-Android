@@ -971,6 +971,9 @@ This section supersedes earlier pending-instrumentation statements in this file.
 
 ## Current continuation checkpoint — 2026-12-25
 
+- Latest main HEAD: `a55a33b011940cf9609a64beba2ee56fac521f1e`; verified repository tree contains 166 entries. This commit adds display-cutout safe insets to the API 35+ window layout and corrects the tree count in this handoff.
+- No CI has been run for this latest batch yet; this is intentional under the consolidated-CI cadence. Source review is not a substitute for build or physical-device validation.
+
 - The repository tree is restored and verified: 166 entries include the Android source tree, CI workflows, README and accepted agent architecture blueprint. The immediately preceding malformed documentation-only tree was corrected by restoring the complete source tree from the last complete code commit and reapplying the docs.
 - Toast-only speech-service notice fix passed exact-SHA Android CI #348 / run `51650055285` for code SHA `77614fa401d7a9bfd4c6160a545698567ef9afa4`.
 - Remaining UI defect: keyboard/IME layout on Android 15+ edge-to-edge. The composer must remain above the IME, secondary navigation may hide, and transcript must remain fully scrollable above the composer.

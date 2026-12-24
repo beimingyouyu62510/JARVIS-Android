@@ -755,3 +755,10 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Current UI work adds native WindowInsets handling on API 35+ for system bars, display-cutout safe areas and IME, keeping the composer in the safe visible region and hiding only the secondary navigation bar while the keyboard is open. API 26–34 retain the legacy visible-frame fallback and manifest/runtime `adjustResize`.
 - Physical device verification remains pending; source changes do not prove the keyboard behavior is fixed.
 - CI now runs automatically for PRs to main and is manually dispatched on main at the end of a consolidated work batch. Validation steps are unchanged.
+
+
+## Latest UI stability checkpoint — 2026-12-25
+
+- Latest main code/documentation checkpoint: `a55a33b011940cf9609a64beba2ee56fac521f1e`.
+- API 35+ inset padding now combines system bars and display-cutout safe areas, then applies the larger of the safe bottom inset and IME inset. The composer remains a fixed sibling below the transcript; secondary navigation hides while the IME is visible.
+- This is a source-level layout improvement only. No CI or OnePlus 9 Pro physical-device verification has been run for this commit.
