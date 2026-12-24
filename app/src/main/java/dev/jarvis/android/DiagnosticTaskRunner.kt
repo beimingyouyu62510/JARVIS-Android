@@ -10,7 +10,7 @@ internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
         val started = System.currentTimeMillis()
         val probe = SuRootAccessProbe()
         var processStarted = false
-        var executionIdentity: TaskExecutionIdentity? = null
+        var invocation: AuthorizedExecutionHandle? = null
         var rawResult: RootCommandResult? = null
         var failureMessage: String? = null
         try {
@@ -24,8 +24,7 @@ internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
                 taskId, command, requestEvidence, confirmationEvidence, consumeEvidence, explicitUserConfirmation
             )) {
                 is AuthorizedTaskStartResult.Authorized -> {
-                    executionIdentity = authorization.task.executionIdentity
-                    check(executionIdentity != null) { "Authorized task has no execution identity" }
+                    invocation = authorization.invocation
                 }
                 is AuthorizedTaskStartResult.Rejected -> throw SecurityException("Authorization rejected: ${authorization.reason}")
             }
@@ -52,9 +51,11 @@ internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
                     else runtime.taskCoordinator.recordExecutionFailure(taskId)
                 }
             } else if (processStarted) {
-                val identity = checkNotNull(executionIdentity) { "Root execution completed without an execution identity" }
-                val verification = runtime.verificationCoordinator.verify(identity, CapabilityExecutionEvidence.RootDiagnostic(identity, rawResult!!))
-                val completed = runtime.taskCoordinator.recordVerification(taskId, identity, verification)
+                val authorizedInvocation = checkNotNull(invocation) { "Root execution completed without its authorized invocation" }
+                val evidence = authorizedInvocation.completeRootDiagnostic(rawResult!!)
+                    ?: throw SecurityException("Root result did not match its authorized invocation")
+                val verification = runtime.verificationCoordinator.verify(evidence)
+                val completed = runtime.taskCoordinator.recordVerification(taskId, authorizedInvocation.identity, verification)
                 AppLogger.info("task_verification_recorded", "Diagnostic execution result classified", mapOf("task_id" to taskId, "task_state" to completed.state.name, "outcome" to completed.outcome.name))
             } else if (runtime.diagnosticCancellationRequested.get()) runtime.taskCoordinator.cancel(taskId)
             else runtime.taskCoordinator.recordExecutionFailure(taskId)

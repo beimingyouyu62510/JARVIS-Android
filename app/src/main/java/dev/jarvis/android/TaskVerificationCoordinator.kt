@@ -1,10 +1,23 @@
 package dev.jarvis.android
 
-/** Evidence returned by a capability adapter after it has attempted dispatch. */
-internal sealed class CapabilityExecutionEvidence {
-    abstract val identity: TaskExecutionIdentity
-    data class RootDiagnostic(override val identity: TaskExecutionIdentity, val result: RootCommandResult) : CapabilityExecutionEvidence()
-    data class AndroidIntent(override val identity: TaskExecutionIdentity, val result: AndroidCapabilityResult) : CapabilityExecutionEvidence()
+/** Evidence can only be trusted when it carries the one-shot token issued by its invocation. */
+internal sealed class CapabilityExecutionEvidence(
+    val invocation: AuthorizedExecutionHandle,
+    internal val completionToken: Any
+) {
+    val identity: TaskExecutionIdentity get() = invocation.identity
+
+    class RootDiagnostic internal constructor(
+        invocation: AuthorizedExecutionHandle,
+        val result: RootCommandResult,
+        token: Any
+    ) : CapabilityExecutionEvidence(invocation, token)
+
+    class AndroidIntent internal constructor(
+        invocation: AuthorizedExecutionHandle,
+        val result: AndroidCapabilityResult,
+        token: Any
+    ) : CapabilityExecutionEvidence(invocation, token)
 }
 
 /**
@@ -12,11 +25,7 @@ internal sealed class CapabilityExecutionEvidence {
  * capability route. It must never infer success from a request being accepted.
  */
 internal interface CapabilityVerifier {
-    fun supports(
-        definition: CapabilityDefinition,
-        evidence: CapabilityExecutionEvidence
-    ): Boolean
-
+    fun supports(definition: CapabilityDefinition, evidence: CapabilityExecutionEvidence): Boolean
     fun verify(evidence: CapabilityExecutionEvidence): TaskVerificationResult
 }
 
@@ -51,9 +60,7 @@ internal class AndroidIntentCapabilityVerifier : CapabilityVerifier {
             ?: return TaskVerificationResult.FAILED
         return when (result) {
             AndroidCapabilityResult.SettingsDispatched,
-            is AndroidCapabilityResult.AppLaunched ->
-                // Android accepted the launch request; destination state is not observable.
-                TaskVerificationResult.NEEDS_ATTENTION
+            is AndroidCapabilityResult.AppLaunched -> TaskVerificationResult.NEEDS_ATTENTION
             is AndroidCapabilityResult.AppNotFound,
             AndroidCapabilityResult.AmbiguousAppName,
             AndroidCapabilityResult.MissingLaunchIntent,
@@ -62,19 +69,16 @@ internal class AndroidIntentCapabilityVerifier : CapabilityVerifier {
     }
 }
 
-/** Single verification entry point shared by all capability adapters. */
+/** Single verification entry point; the invocation token is checked before route policy. */
 internal class TaskVerificationCoordinator(
     private val verifiers: List<CapabilityVerifier> = listOf(
         RootDiagnosticCapabilityVerifier(),
         AndroidIntentCapabilityVerifier()
     )
 ) {
-    fun verify(
-        identity: TaskExecutionIdentity,
-        evidence: CapabilityExecutionEvidence
-    ): TaskVerificationResult {
-        if (evidence.identity != identity) return TaskVerificationResult.FAILED
-        val definition = CapabilityRegistry.find(identity.capabilityId)
+    fun verify(evidence: CapabilityExecutionEvidence): TaskVerificationResult {
+        if (!evidence.invocation.owns(evidence)) return TaskVerificationResult.FAILED
+        val definition = CapabilityRegistry.find(evidence.identity.capabilityId)
             ?: return TaskVerificationResult.FAILED
         val verifier = verifiers.firstOrNull { it.supports(definition, evidence) }
             ?: return TaskVerificationResult.FAILED

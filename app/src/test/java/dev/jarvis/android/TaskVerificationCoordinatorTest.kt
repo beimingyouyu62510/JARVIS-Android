@@ -1,71 +1,92 @@
 package dev.jarvis.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class TaskVerificationCoordinatorTest {
     private val coordinator = TaskVerificationCoordinator()
-    private fun identity(capabilityId: String, taskId: String = "task-1", attempt: String = "attempt-1") =
-        TaskExecutionIdentity(taskId, "step-1", capabilityId, attempt)
+    private fun invocation(capabilityId: String, taskId: String = "task-1", attempt: String = "attempt-1") =
+        AuthorizedExecutionHandle.issue(
+            TaskExecutionIdentity(taskId, "step-1", capabilityId, attempt),
+            CapabilityRegistry.find(capabilityId)!!.route
+        )
+
     @Test fun completeRootDiagnosticCanBeVerified() {
-        val id = identity("device.report")
-        assertEquals(TaskVerificationResult.VERIFIED, coordinator.verify(id, CapabilityExecutionEvidence.RootDiagnostic(id, RootCommandResult.Completed(0, "report", false))))
+        val handle = invocation("device.report")
+        val evidence = handle.completeRootDiagnostic(RootCommandResult.Completed(0, "report", false))
+        assertNotNull(evidence)
+        assertEquals(TaskVerificationResult.VERIFIED, coordinator.verify(evidence!!))
     }
+
     @Test fun nonzeroRootExitIsFailure() {
-        val id = identity("root.status")
-        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(id, CapabilityExecutionEvidence.RootDiagnostic(id, RootCommandResult.Completed(1, "permission denied", false))))
+        val evidence = invocation("root.status").completeRootDiagnostic(
+            RootCommandResult.Completed(1, "permission denied", false)
+        )!!
+        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(evidence))
     }
+
     @Test fun truncatedRootOutputNeedsAttention() {
-        val id = identity("device.report")
-        assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(id, CapabilityExecutionEvidence.RootDiagnostic(id, RootCommandResult.Completed(0, "partial", true))))
+        val evidence = invocation("device.report").completeRootDiagnostic(
+            RootCommandResult.Completed(0, "partial", true)
+        )!!
+        assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(evidence))
     }
-    @Test fun rootTimeoutAndInterruptionNeedAttention() {
-        val id = identity("root.status")
-        assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(id, CapabilityExecutionEvidence.RootDiagnostic(id, RootCommandResult.TimedOut(1000L, "partial"))))
-        assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(id, CapabilityExecutionEvidence.RootDiagnostic(id, RootCommandResult.Interrupted())))
+
+    @Test fun rootTimeoutInterruptionAndCancellationKeepTheirSemantics() {
+        val timeout = invocation("root.status").completeRootDiagnostic(RootCommandResult.TimedOut(1000L, "partial"))!!
+        val interrupted = invocation("root.status", attempt = "attempt-2").completeRootDiagnostic(RootCommandResult.Interrupted())!!
+        val cancelled = invocation("root.status", attempt = "attempt-3").completeRootDiagnostic(RootCommandResult.Cancelled())!!
+        assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(timeout))
+        assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(interrupted))
+        assertEquals(TaskVerificationResult.CANCELLED, coordinator.verify(cancelled))
     }
-    @Test fun rootCancellationRemainsCancellation() {
-        val id = identity("root.status")
-        assertEquals(TaskVerificationResult.CANCELLED, coordinator.verify(id, CapabilityExecutionEvidence.RootDiagnostic(id, RootCommandResult.Cancelled())))
-    }
+
     @Test fun androidIntentAcceptanceIsNeverReportedAsVerified() {
-        val id = identity("android.settings.open")
-        assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(id, CapabilityExecutionEvidence.AndroidIntent(id, AndroidCapabilityResult.SettingsDispatched)))
-        val appId = identity("app.launch")
-        assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(appId, CapabilityExecutionEvidence.AndroidIntent(appId, AndroidCapabilityResult.AppLaunched("WeChat", "com.tencent.mm"))))
+        val settings = invocation("android.settings.open").completeAndroidIntent(AndroidCapabilityResult.SettingsDispatched)!!
+        val app = invocation("app.launch").completeAndroidIntent(AndroidCapabilityResult.AppLaunched("WeChat", "com.tencent.mm"))!!
+        assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(settings))
+        assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(app))
     }
+
     @Test fun androidDispatchErrorsAreFailures() {
-        val id = identity("app.launch")
-        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(id, CapabilityExecutionEvidence.AndroidIntent(id, AndroidCapabilityResult.AppNotFound("unknown"))))
+        val evidence = invocation("app.launch").completeAndroidIntent(AndroidCapabilityResult.AppNotFound("unknown"))!!
+        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(evidence))
     }
-    @Test fun evidenceFromWrongAdapterCannotVerifyCapability() {
-        val appId = identity("app.launch")
-        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(appId, CapabilityExecutionEvidence.RootDiagnostic(appId, RootCommandResult.Completed(0, "looks successful", false))))
-        val rootId = identity("root.status")
-        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(rootId, CapabilityExecutionEvidence.AndroidIntent(rootId, AndroidCapabilityResult.SettingsDispatched)))
+
+    @Test fun wrongAdapterCannotCompleteInvocation() {
+        val android = invocation("app.launch")
+        val root = invocation("root.status")
+        assertNull(android.completeRootDiagnostic(RootCommandResult.Completed(0, "looks successful", false)))
+        assertNull(root.completeAndroidIntent(AndroidCapabilityResult.SettingsDispatched))
     }
-    @Test fun evidenceFromAnotherTaskCannotBeReused() {
-        val expected = identity("root.status", taskId = "task-current")
-        val stale = identity("root.status", taskId = "task-previous")
-        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(expected, CapabilityExecutionEvidence.RootDiagnostic(stale, RootCommandResult.Completed(0, "stale", false))))
+
+    @Test fun invocationCanProduceOnlyOneEvidenceAndEvidenceCannotBeReplayedWithForgedToken() {
+        val handle = invocation("root.status")
+        val first = handle.completeRootDiagnostic(RootCommandResult.Completed(0, "first", false))!!
+        assertNull(handle.completeRootDiagnostic(RootCommandResult.Completed(0, "second", false)))
+        val forged = CapabilityExecutionEvidence.RootDiagnostic(handle, RootCommandResult.Completed(0, "forged", false), Any())
+        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(forged))
+        assertEquals(TaskVerificationResult.VERIFIED, coordinator.verify(first))
     }
-    @Test fun evidenceFromAnotherStepCannotBeReused() {
-        val expected = identity("root.status")
-        val stale = expected.copy(stepId = "step-2")
-        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(expected, CapabilityExecutionEvidence.RootDiagnostic(stale, RootCommandResult.Completed(0, "stale", false))))
+
+    @Test fun evidenceCannotBeReplayedAcrossTaskOrAttempt() {
+        val original = invocation("root.status", taskId = "task-a", attempt = "attempt-a")
+        val evidence = original.completeRootDiagnostic(RootCommandResult.Completed(0, "valid", false))!!
+        val other = invocation("root.status", taskId = "task-b", attempt = "attempt-b")
+        val forged = CapabilityExecutionEvidence.RootDiagnostic(other, RootCommandResult.Completed(0, "stale", false), Any())
+        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(forged))
+        assertEquals("task-a", evidence.identity.taskId)
+        assertEquals("attempt-a", evidence.identity.attemptId)
     }
-    @Test fun evidenceFromAnotherAttemptCannotBeReused() {
-        val expected = identity("root.status")
-        val stale = expected.copy(attemptId = "attempt-previous")
-        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(expected, CapabilityExecutionEvidence.RootDiagnostic(stale, RootCommandResult.Completed(0, "stale", false))))
-    }
-    @Test fun evidenceWithAnotherCapabilityCannotBeReused() {
-        val expected = identity("root.status")
-        val stale = expected.copy(capabilityId = "device.report")
-        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(expected, CapabilityExecutionEvidence.RootDiagnostic(stale, RootCommandResult.Completed(0, "stale", false))))
-    }
-    @Test fun unknownCapabilityCannotBeVerified() {
-        val id = identity("unknown.capability")
-        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(id, CapabilityExecutionEvidence.RootDiagnostic(id, RootCommandResult.Completed(0, "output", false))))
+
+    @Test fun evidenceWithUnknownCapabilityCannotBeVerified() {
+        val id = TaskExecutionIdentity("task-x", "step-1", "unknown.capability", "attempt-1")
+        val handle = AuthorizedExecutionHandle.issue(id, CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC)
+        val evidence = handle.completeRootDiagnostic(RootCommandResult.Completed(0, "output", false))!!
+        assertFalse(handle.identity.capabilityId.isBlank())
+        assertEquals(TaskVerificationResult.FAILED, coordinator.verify(evidence))
     }
 }

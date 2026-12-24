@@ -31,6 +31,8 @@ class AuthorizedTaskCoordinatorTest {
 
         assertEquals(TaskState.RUNNING, result.task.state)
         assertEquals("task-", result.task.taskId.substring(0, 5))
+        assertEquals(result.task.executionIdentity, result.invocation.identity)
+        assertEquals(result.task.capabilityId, result.invocation.identity.capabilityId)
     }
 
     @Test fun taskCapabilityMismatchIsRejectedAndCancelled() {

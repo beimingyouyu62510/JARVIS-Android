@@ -458,7 +458,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         )) {
             is AuthorizedTaskStartResult.Authorized ->
                 executeAndroidCapabilityWithTask(
-                    capabilityId, authorization.task.taskId, dispatch
+                    capabilityId, authorization.task.taskId, authorization.invocation, dispatch
                 )
             is AuthorizedTaskStartResult.Rejected -> {
                 AppLogger.warn("capability_authorization_rejected", "Android capability authorization was not granted", mapOf(
@@ -477,14 +477,9 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
     private fun executeAndroidCapabilityWithTask(
         capabilityId: String,
         taskId: String,
+        invocation: AuthorizedExecutionHandle,
         dispatch: () -> AndroidCapabilityResult
     ) {
-        val identity = taskCoordinator.executionIdentity(taskId)
-        if (identity == null) {
-            taskCoordinator.recordExecutionFailure(taskId)
-            handleAndroidCapabilityResult(AndroidCapabilityResult.Failed("Missing execution identity", "Task execution provenance was unavailable"))
-            return
-        }
         val result = try {
             dispatch()
         } catch (e: Exception) {
@@ -499,8 +494,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
             is AndroidCapabilityResult.AppLaunched -> {
                 taskCoordinator.recordDispatched(taskId)
                 // Android accepted the Intent, but the destination state is not observable yet.
-                val verification = verificationCoordinator.verify(identity, CapabilityExecutionEvidence.AndroidIntent(identity, result))
-                taskCoordinator.recordVerification(taskId, identity, verification)
+                val evidence = invocation.completeAndroidIntent(result)
+                    ?: throw SecurityException("Android result did not match its authorized invocation")
+                val verification = verificationCoordinator.verify(evidence)
+                taskCoordinator.recordVerification(taskId, invocation.identity, verification)
             }
             else -> taskCoordinator.recordExecutionFailure(taskId)
         }

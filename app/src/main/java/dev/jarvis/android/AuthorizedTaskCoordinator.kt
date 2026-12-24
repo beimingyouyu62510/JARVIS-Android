@@ -8,7 +8,8 @@ package dev.jarvis.android
 internal sealed class AuthorizedTaskStartResult {
     data class Authorized(
         val task: ManagedTask,
-        val target: CapabilityExecutionTarget
+        val target: CapabilityExecutionTarget,
+        val invocation: AuthorizedExecutionHandle
     ) : AuthorizedTaskStartResult()
 
     data class Rejected(
@@ -110,7 +111,10 @@ internal class AuthorizedTaskCoordinator(
                 )
             }
             val running = lifecycle.beginAuthorizedExecution(taskId)
-            return AuthorizedTaskStartResult.Authorized(running, consumed.target)
+            val identity = running.executionIdentity
+                ?: throw IllegalStateException("Authorized task has no execution identity")
+            val invocation = AuthorizedExecutionHandle.issue(identity, canonicalDefinition.route)
+            return AuthorizedTaskStartResult.Authorized(running, consumed.target, invocation)
         } catch (e: Exception) {
             return reject(taskId, e.javaClass.simpleName)
         }
