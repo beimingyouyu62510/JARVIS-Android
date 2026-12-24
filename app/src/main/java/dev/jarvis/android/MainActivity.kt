@@ -1482,13 +1482,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 ?.forEach { presentedAiProposalIds.add(it) }
         }
         latestDiagnostic = state.getString("jarvis_latest_diagnostic") ?: latestDiagnostic
-        val texts = state.getStringArrayList("jarvis_chat_texts") ?: return
-        val flags = state.getBooleanArray("jarvis_chat_senders") ?: return
+        val texts = state.getStringArrayList("jarvis_chat_texts") ?: arrayListOf()
+        val flags = state.getBooleanArray("jarvis_chat_senders") ?: booleanArrayOf()
         for (index in 0 until minOf(texts.size, flags.size, 40)) {
             addChatMessage(flags[index], texts[index] ?: continue)
         }
         if (!sameProcess) {
-            val interrupted = ChatTranscriptMessages.reconcileAfterProcessRestart(
+            ChatTranscriptMessages.reconcileAfterProcessRestart(
                 messages = chatMessages,
                 pendingTexts = setOf(
                     "正在安全地分析你的任务…",
@@ -1503,10 +1503,6 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     "The previous AI request was interrupted when the app process restarted. No action was executed; please submit the task again."
                 ),
                 hadUnresolvedRequest = state.getBoolean("jarvis_ai_unresolved_at_save", false)
-            )
-            if (interrupted) AppLogger.info(
-                "ai_transcript_reconciled",
-                "Stale AI planning transcript was marked interrupted after process replacement"
             )
         }
     }
