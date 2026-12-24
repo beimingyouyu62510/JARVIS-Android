@@ -242,3 +242,8 @@
 - No recovered task is hydrated into `TaskOrchestrator`; no adapter, Root command, verifier, grant restoration or continuation action is introduced.
 - JVM tests cover projection filtering, unknown capability labels, safe metadata-only shape and empty states.
 - Fresh revalidation is intentionally not wired yet. It must create a new task from fresh user input and pass current validation/authorization.
+
+### Recovery UI localization and wording correction — 2026-12-24
+
+- Home recovery labels now follow the resolved system locale via `SettingsStore.isChinese()`, including when the preference is set to “follow system”.
+- The detail dialog uses an actual paragraph break and clearly directs users to submit a fresh request in the conversation; it does not imply a resume button or replay.

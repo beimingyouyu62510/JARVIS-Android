@@ -167,7 +167,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
                 gravity = Gravity.CENTER_VERTICAL
             }
             row.addView(label(
-                if (SettingsStore.language == "en") summary.capabilityLabelEn else summary.capabilityLabelZh,
+                if (SettingsStore.isChinese()) summary.capabilityLabelZh else summary.capabilityLabelEn,
                 11f, white, true
             ), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(smallButton(SettingsStore.text("查看", "Inspect")) {
@@ -190,11 +190,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
         AlertDialog.Builder(this)
             .setTitle(SettingsStore.text("上次操作未确认完成", "Previous action not confirmed"))
             .setMessage(
-                (if (SettingsStore.language == "en") summary.capabilityLabelEn else summary.capabilityLabelZh) +
+                (if (SettingsStore.isChinese()) summary.capabilityLabelZh else summary.capabilityLabelEn) +
                     "\\n\\n" +
                     SettingsStore.text(
-                        "JARVIS 无法确认上次操作是否完成。请先检查设备当前状态。此页面仅展示恢复记录，不会重试或执行任何命令。若要再次操作，请返回对话框重新提出请求；系统会创建新任务并重新检查权限。",
-                        "JARVIS cannot confirm whether the previous action completed. Check the device's current state first. This screen only displays recovery metadata; it will not retry or execute commands. To act again, submit a new request. JARVIS will create a new task and revalidate permissions."
+                        "JARVIS 无法确认上次操作是否完成。请先检查设备当前状态。此页面仅展示恢复记录，不会重试或执行任何命令。若要再次操作，请在对话输入框重新提出请求；系统会创建新任务并重新检查权限。",
+                        "JARVIS cannot confirm whether the previous action completed. Check the device's current state first. This screen only displays recovery metadata; it will not retry or execute commands. To act again, submit a new request in the conversation. JARVIS will create a new task and revalidate permissions."
                     )
             )
             .setPositiveButton(SettingsStore.text("知道了", "OK"), null)

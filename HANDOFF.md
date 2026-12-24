@@ -373,3 +373,8 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - The current CI workflow path filter excludes documentation-only files. A docs-only handoff correction does not start another Android build or cancel the stalled run; do not push source/workflow changes until the stalled run is resolved.
 - Corrected `TASK_RECOVERY.md`: its previous integration-boundary text was stale. Live source now wires the repository into `TaskRuntime`/Application startup and `TaskLifecycleCoordinator`; durable writes precede in-memory publication and dispatch. The remaining evidence gaps are OS-level process kill/relaunch and physical-device validation.
 - Next: resolve run #51560400042 through GitHub Actions UI if it remains stuck (inspect and cancel the run there if appropriate), then resume exact-SHA validation. Continue to distinguish JVM tests, Android emulator instrumentation and physical OnePlus validation.
+
+### Recovery UI localization and wording correction — 2026-12-24
+
+- Home recovery labels now follow the resolved system locale via `SettingsStore.isChinese()`, including when the preference is set to “follow system”.
+- The detail dialog uses an actual paragraph break and clearly directs users to submit a fresh request in the conversation; it does not imply a resume button or replay.
