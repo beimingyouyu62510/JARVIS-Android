@@ -32,7 +32,7 @@ internal class TaskRuntime(context: Context) {
 }
 
 class JarvisApplication : Application() {
-    lateinit var taskRuntime: TaskRuntime
+    internal lateinit var taskRuntime: TaskRuntime
         private set
 
     override fun onCreate() {
