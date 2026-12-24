@@ -79,4 +79,19 @@ class TaskRecoveryPresentationTest {
                 TaskRecoveryDisposition.CANCELLED_BEFORE_DISPATCH))
         ).isEmpty())
     }
+
+    @Test
+    fun reviewableIdsUseCompleteRetainedHistoryAndExcludeTerminalItems() {
+        val snapshots = listOf(
+            result("attention-one", "device.report", TaskState.NEEDS_ATTENTION,
+                TaskRecoveryDisposition.REQUIRES_ATTENTION).snapshot,
+            result("attention-two", "app.launch", TaskState.NEEDS_ATTENTION,
+                TaskRecoveryDisposition.REQUIRES_ATTENTION).snapshot,
+            result("terminal", "device.report", TaskState.CANCELLED,
+                TaskRecoveryDisposition.PRESERVED_TERMINAL).snapshot
+        )
+
+        assertEquals(setOf("attention-one", "attention-two"),
+            TaskRecoveryPresentation.reviewableTaskIds(snapshots))
+    }
 }
