@@ -45,6 +45,16 @@ internal class RootOutputCapture(private val maxOutputChars: Int) {
 
     fun failure(): Throwable? = readerFailure.get()
 
+    /**
+     * Ordinary reader failures are execution failures, not merely a successful command
+     * with truncated output. Fatal Errors are rethrown to the caller.
+     */
+    fun commandFailureResult(): RootCommandResult? {
+        val failure = readerFailure.get() ?: return null
+        if (failure is Error) throw failure
+        return RootCommandResult.Failed("OutputReaderFailure", failure.javaClass.simpleName)
+    }
+
     fun markIncomplete() { incomplete.set(true) }
 
     fun isIncomplete(): Boolean = incomplete.get() || readerFailure.get() != null

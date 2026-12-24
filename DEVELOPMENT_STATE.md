@@ -89,3 +89,12 @@
 
 - Final source review found a stale truncation flag reference after output capture was extracted. The follow-up uses `RootOutputCapture.markIncomplete()` and propagates remembered fatal reader Errors from the executor's `finally` block.
 - This correction is not validated until the next exact-SHA CI and emulator runs pass.
+
+
+### Root output-reader failure containment
+
+- Ordinary reader IOException is a typed `OutputReaderFailure`, not a successful command with only an output-truncated warning.
+- The executor polls reader failure during process wait and stops the child promptly to avoid pipe backpressure stalls.
+- Fatal reader Errors cross the thread boundary and are rethrown after process/reader cleanup.
+- Process-stop interruption restores the interrupt flag.
+- New tests cover reader-failure classification and fatal propagation; exact-SHA CI/emulator validation is pending.

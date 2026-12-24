@@ -43,6 +43,39 @@ class RootOutputCaptureTest {
         assertThrows(AssertionError::class.java) { capture.throwIfFatalError() }
     }
 
+    @Test fun ordinaryReaderFailureProducesFailedCommandResult() {
+        val capture = RootOutputCapture(128)
+        val reader = object : Reader() {
+            override fun read(buffer: CharArray, offset: Int, length: Int): Int =
+                throw IOException("private stream detail")
+            override fun close() = Unit
+        }
+
+        capture.read(reader)
+
+        val result = capture.commandFailureResult()
+        assertTrue(result is RootCommandResult.Failed)
+        result as RootCommandResult.Failed
+        assertEquals("OutputReaderFailure", result.exceptionType)
+        assertEquals("IOException", result.message)
+    }
+
+    @Test fun fatalReaderErrorIsNeverConvertedToCommandFailure() {
+        val capture = RootOutputCapture(128)
+        val fatal = AssertionError("fatal")
+        val reader = object : Reader() {
+            override fun read(buffer: CharArray, offset: Int, length: Int): Int = throw fatal
+            override fun close() = Unit
+        }
+
+        try {
+            capture.read(reader)
+        } catch (_: AssertionError) {
+            // The reader thread would terminate; the command thread must still rethrow it.
+        }
+        assertThrows(AssertionError::class.java) { capture.commandFailureResult() }
+    }
+
     @Test fun outputLimitMarksCaptureIncomplete() {
         val capture = RootOutputCapture(4)
         capture.read("abcdef".reader())

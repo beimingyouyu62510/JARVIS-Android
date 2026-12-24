@@ -117,6 +117,9 @@ internal object RootCommandExecutor {
                     running.destroyForcibly()
                     running.waitFor(1, TimeUnit.SECONDS)
                 }
+            } catch (_: InterruptedException) {
+                try { running.destroyForcibly() } catch (_: Exception) { }
+                Thread.currentThread().interrupt()
             } catch (_: Exception) {
                 try { running.destroyForcibly() } catch (_: Exception) { }
             }
@@ -151,6 +154,14 @@ internal object RootCommandExecutor {
             val deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis.coerceAtLeast(1))
             var completed = false
             while (!completed && !invocation.isCancellationRequested() && !isCancellationRequested()) {
+                // A dead reader can fill the process pipe and keep the child alive forever.
+                // Stop it promptly rather than waiting for the command timeout.
+                capture.commandFailureResult()?.let { readerResult ->
+                    stopProcess(runningProcess)
+                    closeReader(runningProcess)
+                    capture.throwIfFatalError()
+                    return readerResult
+                }
                 val remainingNanos = deadlineNanos - System.nanoTime()
                 if (remainingNanos <= 0L) break
                 completed = runningProcess.waitFor(
@@ -180,6 +191,7 @@ internal object RootCommandExecutor {
                     closeReader(runningProcess)
                 }
                 val resultOutput = output()
+                capture.commandFailureResult()?.let { return it }
                 capture.throwIfFatalError()
                 val wasTruncated = capture.isIncomplete() || reader?.isAlive == true
                 val exitCode = runningProcess.exitValue()

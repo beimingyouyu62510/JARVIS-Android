@@ -240,3 +240,11 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - A final source review found one stale reference to the removed local truncation flag in the reader-still-alive branch.
 - The follow-up adds an explicit capture-level incomplete marker and checks for fatal reader Errors in the executor's `finally` block, covering interruption and exceptional exits as well as normal completion.
 - Treat the fix as unverified until the next exact-SHA Android CI and instrumentation runs complete.
+
+
+## 19. Root reader failure must not stall child process — 2026-12-24
+
+- The reader thread can fail while the Root child continues writing. Merely marking output incomplete is insufficient: a full pipe can block the child until its timeout.
+- The command thread now polls reader failure while waiting for process exit. Ordinary reader failures stop/clean the child promptly and return typed `OutputReaderFailure`; fatal `Error` values are rethrown after cleanup.
+- Process-stop interruption now restores the thread interrupt flag after force-destroying the child.
+- Tests cover ordinary IOException classification and fatal Error propagation. Exact-SHA CI and emulator results are required before calling this validated.
