@@ -42,6 +42,9 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private var speechOutputReady = false
     private var pendingAiPlan: ValidatedAiPlan? = null
     private var pendingAiRequestId: Long? = null
+    // Kept only in this Activity instance while the user visits system settings.
+    // Never persisted or replayed after process death.
+    private var pendingForegroundSetupCommand: LocalTaskCommand.InvokeCapability? = null
     private val voiceInputRequestCode = 8101
     private val runtime: TaskRuntime get() = (application as JarvisApplication).taskRuntime
     private val busy: AtomicBoolean get() = runtime.busy
@@ -781,10 +784,60 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }
     }
 
+    /**
+     * Explain the privacy-sensitive Usage Access before the first app-launch workflow.
+     * Declining verification does not block the separately approved app launch.
+     */
+    private fun showFirstUseForegroundVerificationPrompt(
+        command: LocalTaskCommand.InvokeCapability
+    ) {
+        AlertDialog.Builder(this)
+            .setTitle(SettingsStore.text("开启应用前台验证？", "Enable app foreground verification?"))
+            .setMessage(SettingsStore.text(
+                "为了确认 JARVIS 是否成功打开了你指定的应用，需要 Android 的“使用情况访问权限”。开启后，JARVIS 只会在本次打开应用的任务中，检查指定应用是否进入前台；不会建立使用统计、保存事件历史或上传这些记录。它不能证明应用内部操作已经完成。你可以随时在系统设置中撤销权限。\n\n不启用也可以继续打开应用，只是 JARVIS 无法自动确认是否进入前台。",
+                "To confirm whether JARVIS opened the app you requested, Android's Usage Access is needed. When enabled, JARVIS checks only whether the specifically requested app entered the foreground for this launch attempt. It does not build usage analytics, store event history or upload those records. It cannot prove that an in-app action completed. You can revoke access in system settings at any time.\n\nYou can still open the app without enabling this; JARVIS simply cannot automatically confirm that it entered the foreground."
+            ))
+            .setNeutralButton(SettingsStore.text("取消本次操作", "Cancel this action"), null)
+            .setNegativeButton(SettingsStore.text("继续，但不验证", "Continue without verification")) { _, _ ->
+                SettingsStore.appForegroundVerificationConsentPromptShown = true
+                executeCapability(command)
+            }
+            .setPositiveButton(SettingsStore.text("启用并前往设置", "Enable and open settings")) { _, _ ->
+                SettingsStore.appForegroundVerificationConsentPromptShown = true
+                if (AppForegroundObserver.hasUsageAccess(applicationContext)) {
+                    SettingsStore.appForegroundVerificationEnabled = true
+                    executeCapability(command)
+                } else {
+                    pendingForegroundSetupCommand = command
+                    SettingsStore.appForegroundVerificationSetupPending = true
+                    try {
+                        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    } catch (_: Exception) {
+                        pendingForegroundSetupCommand = null
+                        SettingsStore.appForegroundVerificationSetupPending = false
+                        addChatMessage(false, SettingsStore.text(
+                            "无法打开 Android 的 Usage Access 设置。本次没有启动应用；你可以稍后在 JARVIS 设置中启用验证，或重新发出打开应用的指令。",
+                            "Android's Usage Access settings could not be opened. The app was not launched. You can enable verification later in JARVIS settings or repeat your app-launch request."
+                        ))
+                        showHome()
+                    }
+                }
+            }
+            .show()
+    }
+
     private fun executeCapability(
         command: LocalTaskCommand.InvokeCapability,
         explicitUserConfirmation: Boolean = false
     ) {
+        if (command.definition.id == "app.launch" &&
+            AppForegroundObserver.isSupported() &&
+            !SettingsStore.appForegroundVerificationConsentPromptShown &&
+            !SettingsStore.appForegroundVerificationEnabled
+        ) {
+            showFirstUseForegroundVerificationPrompt(command)
+            return
+        }
         addChatMessage(false, SettingsStore.text(
             "已识别任务：${command.definition.id}。正在进行本机能力、权限和任务状态检查；尚未确认执行成功。",
             "Task identified: ${command.definition.id}. Checking local capability, authorization and task state; success has not yet been confirmed."
@@ -1121,6 +1174,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             SettingsStore.language="system"; SettingsStore.theme="dark"; SettingsStore.accent="cyan"; SettingsStore.fontScale=115
             SettingsStore.confirmRootActions=true; SettingsStore.memoryMode="local_first"; SettingsStore.logLevel="ALL"; currentLogFilter="ALL"
             SettingsStore.appForegroundVerificationEnabled=false; SettingsStore.appForegroundVerificationSetupPending=false
+            SettingsStore.appForegroundVerificationConsentPromptShown=false
             applyTheme(); showSettings(); AppLogger.info("settings_reset","Settings restored to defaults")
         })
     }
@@ -1532,12 +1586,14 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         runtime.dispatchPendingCompletions()
         if (SettingsStore.appForegroundVerificationSetupPending) {
             SettingsStore.appForegroundVerificationSetupPending = false
-            if (AppForegroundObserver.isSupported() &&
+            val granted = AppForegroundObserver.isSupported() &&
                 AppForegroundObserver.hasUsageAccess(applicationContext)
-            ) {
+            if (granted) {
                 SettingsStore.appForegroundVerificationEnabled = true
+                SettingsStore.appForegroundVerificationConsentPromptShown = true
                 AppLogger.info("app_foreground_verification_enabled", "User enabled app foreground verification")
             } else {
+                SettingsStore.appForegroundVerificationEnabled = false
                 addChatMessage(false, SettingsStore.text(
                     if (AppForegroundObserver.isSupported())
                         "未授予 Usage Access，应用前台验证保持关闭。"
@@ -1546,6 +1602,35 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         "Usage Access was not granted; app foreground verification remains disabled."
                     else "App foreground verification requires Android 15 (API 35) or later; the feature remains disabled."
                 ))
+            }
+            val pendingCommand = pendingForegroundSetupCommand
+            pendingForegroundSetupCommand = null
+            if (pendingCommand != null) {
+                if (granted) {
+                    AlertDialog.Builder(this)
+                        .setTitle(SettingsStore.text("验证权限已启用", "Verification access enabled"))
+                        .setMessage(SettingsStore.text(
+                            "已获得 Usage Access。是否继续执行刚才已确认的打开应用请求？",
+                            "Usage Access is now granted. Continue with the app-launch request you already approved?"
+                        ))
+                        .setNegativeButton(SettingsStore.text("取消", "Cancel"), null)
+                        .setPositiveButton(SettingsStore.text("继续打开", "Continue opening")) { _, _ ->
+                            executeCapability(pendingCommand)
+                        }
+                        .show()
+                } else {
+                    AlertDialog.Builder(this)
+                        .setTitle(SettingsStore.text("尚未启用前台验证", "Foreground verification not enabled"))
+                        .setMessage(SettingsStore.text(
+                            "没有授予 Usage Access。你仍可继续打开应用，但这次无法自动确认它是否进入前台。",
+                            "Usage Access was not granted. You can still open the app, but JARVIS cannot automatically confirm that it entered the foreground."
+                        ))
+                        .setNegativeButton(SettingsStore.text("取消", "Cancel"), null)
+                        .setPositiveButton(SettingsStore.text("继续打开（不验证）", "Open without verification")) { _, _ ->
+                            executeCapability(pendingCommand)
+                        }
+                        .show()
+                }
             }
             if (currentTab == "settings") showSettings()
         }
