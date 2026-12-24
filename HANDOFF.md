@@ -1,3 +1,14 @@
+## Current continuation checkpoint — 2026-12-25 (IME static review)
+
+- Live `main` HEAD: `dfd2ebd5bc6b49177aabcc54c7c0d679e20561f3`; latest code-bearing UI commit: `a55a33b011940cf9609a64beba2ee56fac521f1e`. No code was changed in this review.
+- Static review of `MainActivity.kt` found the expected layout/inset structure: composer outside transcript scrolling; API 35+ system bars + display cutout + IME handling; API 26–34 visible-frame fallback; navigation visibility transition handling; post-layout transcript scroll-to-bottom.
+- No definite source-level defect was confirmed. Runtime behavior is still unverified. The successful Actions run on `de878fb` predates `e879733` / `a55a33b` and is not evidence for the current IME code. `fetch_commit_workflow_runs` returned no push runs for `e879733`, `a55a33b` or the current documentation HEAD.
+- Current UI validation gap: no dedicated Activity/UI instrumentation coverage for IME visibility, composer position or transcript scrolling. Avoid brittle screenshot assertions; consider deterministic layout/insets tests if the current architecture permits them.
+- Next: continue the same batch with a focused review of message submission, asynchronous reply rendering and scroll anchoring; then consolidate CI once the batch is ready. On the OnePlus 9 Pro, manually verify keyboard open/close, send, long replies, navigation restoration, 115%/140% text scale, landscape and cutout. Do not claim the IME issue fixed until device evidence exists.
+- Do not start a full CI solely for this documentation checkpoint. Preserve the existing batch-validation policy and do not weaken tests.
+
+---
+
 ## Typography correction — 2026-12-25
 
 - User installed the Liquid Glass build on OnePlus 9 Pro and reported that the default interface text is too small.

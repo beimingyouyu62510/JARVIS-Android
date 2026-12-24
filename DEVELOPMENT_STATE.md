@@ -1,3 +1,15 @@
+## IME and conversation viewport static review — 2026-12-25
+
+- Reviewed the current `MainActivity.kt` implementation at main HEAD `dfd2ebd5bc6b49177aabcc54c7c0d679e20561f3` (latest code-bearing UI commit `a55a33b011940cf9609a64beba2ee56fac521f1e`).
+- Static review confirms the composer is a sibling of the transcript ScrollView; API 35+ applies system-bar/display-cutout safe insets and the larger of the safe bottom inset or IME inset; API 26–34 retains visible-frame keyboard detection; secondary navigation is hidden/restored only on keyboard visibility transitions; `showHome()` posts a transcript scroll-to-bottom after rebuilding content.
+- No definite source-level defect was established in this pass. This is a static review only, not proof of correct runtime resizing, focus, scroll position or OEM behavior.
+- Exact-SHA Android CI is not yet recorded for `e879733c5c4985d4801a09a56ab7a794098d73f0` or `a55a33b011940cf9609a64beba2ee56fac521f1e`. The latest successful push run visible in Actions predates these UI changes; do not treat it as validation for the current code.
+- No dedicated Activity/UI instrumentation test currently covers keyboard open/close, composer visibility or transcript viewport behavior. Add focused coverage if it can be made deterministic without introducing brittle screenshot tests.
+- Pending manual matrix on OnePlus 9 Pro / crDroid Android 17: repeated IME open/close; one-line and four-line composer; send while IME is open; long assistant reply and bottom-most text visibility; navigation bar restoration; 115% and 140% font scales; portrait/landscape and cutout handling.
+- Keep the changes in the current development batch. Run consolidated Android CI against the exact resulting code SHA at the batch boundary (or earlier if integration risk/blocking evidence warrants it). Physical-device review remains a separate gate.
+
+---
+
 ## Typography correction — 2026-12-25
 
 - User-reported physical-device finding: default UI text is too small after installing the Liquid Glass build on OnePlus 9 Pro.
