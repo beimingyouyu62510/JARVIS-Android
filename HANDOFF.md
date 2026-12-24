@@ -1,3 +1,11 @@
+## Accepted app foreground observation — implementation checkpoint (2026-12-24)
+
+- User approved ADR-0019; status is now Accepted.
+- Added opt-in, disabled-by-default Usage Access setting with an explicit bilingual rationale and Android Special app access handoff. Enabling requires both the JARVIS setting and Android Usage Access; revocation is checked before every query.
+- Added bounded one-shot foreground event observation for app.launch only. It queries a short interval for the exact package and requires an ACTIVITY_RESUMED event (API 29+) or MOVE_TO_FOREGROUND event (API 26–28) at/after this launch's dispatch-start timestamp.
+- A matching event may verify only that the target app entered foreground. It does not verify semantic in-app completion. No event data is persisted, logged, uploaded, or used for usage analytics.
+- If opt-in/access is absent, revoked, unavailable, stale, or times out, app launch remains usable and task outcome remains NEEDS_ATTENTION.
+- Implementation commit: 3883725260b5f72f6c69ed850186501bc7df77c7. Fast CI and API 35 instrumentation for this exact SHA are pending; no validation claim yet. OnePlus 9 Pro / crDroid Android 17 validation remains pending.
 ## Proposed next capability — optional app foreground observation (2026-12-24)
 
 - Static review confirms current app launch dispatch remains NEEDS_ATTENTION; the existing Home recovery card already supports separate user reports without changing execution truth.
