@@ -5,7 +5,7 @@
 ## P0 — First real user workflow is not yet proven end to end
 
 - [ ] Complete the narrow app-launch vertical slice: user names one installed app; JARVIS resolves it unambiguously; presents the exact target; receives explicit user review; launches only that app; independently confirms target-package foreground entry before reporting verified success.
-- [ ] First-use Usage Access consent explanation/choice is implemented on the isolated, unvalidated branch `work/ai-transcript-process-recovery` at `9e1cc3060caa65afc7fd4c265cf3260317103af1`. It must be reviewed and validated before merge.
+- [ ] First-use Usage Access consent explanation/choice is implemented on the isolated, unvalidated branch `work/ai-transcript-process-recovery` at `2877cce1c8eab97873b59011f87d4455bb642cda`. It must be reviewed and validated before merge.
 - [ ] If the user declines Usage Access, app launch remains available as dispatch-only and the result must clearly say foreground entry was not independently confirmed. If access is revoked or evidence is unavailable/inconclusive, never claim verified success; leave the task NEEDS_ATTENTION and hand off the uncertainty.
 - [ ] Add integration-level coverage across chat input → AI proposal → review → authorization → launch → foreground evidence. Existing component tests do not establish this end-to-end behavior.
 - [ ] Perform separate OnePlus 9 Pro / crDroid Android 17 validation. API 35 AOSP emulator evidence is not a substitute for target-device behavior.

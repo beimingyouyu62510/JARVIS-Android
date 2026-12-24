@@ -61,7 +61,7 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 
 ## First-use consent implementation checkpoint — 2026-12-25
 
-- The first-use explanation and choice flow is implemented on the isolated branch `work/ai-transcript-process-recovery`, latest candidate `9e1cc3060caa65afc7fd4c265cf3260317103af1`.
+- The first-use explanation and choice flow is implemented on the isolated branch `work/ai-transcript-process-recovery`, latest candidate `2877cce1c8eab97873b59011f87d4455bb642cda`.
 - The flow is not merged or validated. No build, test or CI run has been triggered for this candidate.
 - The prompt is shown only after app-launch preflight resolves a launch target and before authorization/dispatch. Choosing “continue without verification” allows the separately approved app launch and reports it as unverified. Choosing enable opens Android settings; returning with permission granted asks for confirmation to continue. A command is not persisted across process death.
 - Exact-SHA tests, Android 15 instrumentation, and OnePlus 9 Pro / crDroid Android 17 device validation remain pending.
