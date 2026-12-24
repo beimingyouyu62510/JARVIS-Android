@@ -7,16 +7,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TaskExecutionCoreTest {
-    @Test fun userHandoffMustRevalidateBeforeResuming() {
+    @Test fun userHandoffAndUnresolvedTasksRequireFreshTaskIdentity() {
         assertTrue(TaskStateMachine.canTransition(TaskState.RUNNING, TaskState.AWAITING_USER))
-        assertTrue(TaskStateMachine.canTransition(TaskState.AWAITING_USER, TaskState.VALIDATING))
+        assertFalse(TaskStateMachine.canTransition(TaskState.AWAITING_USER, TaskState.VALIDATING))
         assertFalse(TaskStateMachine.canTransition(TaskState.AWAITING_USER, TaskState.RUNNING))
-        assertTrue(TaskStateMachine.canTransition(TaskState.NEEDS_ATTENTION, TaskState.VALIDATING))
+        assertFalse(TaskStateMachine.canTransition(TaskState.NEEDS_ATTENTION, TaskState.VALIDATING))
         assertFalse(TaskStateMachine.canTransition(TaskState.NEEDS_ATTENTION, TaskState.RUNNING))
-        assertEquals(
-            TaskState.VALIDATING,
+        assertThrows(IllegalArgumentException::class.java) {
             TaskStateMachine.transition(TaskState.AWAITING_USER, TaskState.VALIDATING)
-        )
+        }
+        assertTrue(TaskStateMachine.canTransition(TaskState.AWAITING_APPROVAL, TaskState.VALIDATING))
     }
 
     @Test fun terminalTaskCannotSilentlyRestart() {
