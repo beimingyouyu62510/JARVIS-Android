@@ -101,8 +101,8 @@ internal class TaskLifecycleCoordinator(
 
     @Synchronized
     fun recordExecutionFailure(taskId: String): ManagedTask {
-        require(orchestrator.get(taskId)?.state == TaskState.RUNNING) {
-            "Execution failure can only be recorded while RUNNING"
+        require(orchestrator.get(taskId)?.state in setOf(TaskState.RUNNING, TaskState.VERIFYING)) {
+            "Execution failure can only be recorded while RUNNING or VERIFYING"
         }
         persistTransition(taskId, TaskState.FAILED, TaskExecutionOutcome.FAILED)
         return orchestrator.recordExecutionFailure(taskId)

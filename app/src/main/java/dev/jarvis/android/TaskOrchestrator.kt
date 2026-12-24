@@ -116,11 +116,11 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
         return completed
     }
 
-    /** A process could not be started after the task entered RUNNING. */
+    /** A dispatched process failed before producing a result that can be verified. */
     @Synchronized
     fun recordExecutionFailure(taskId: String): ManagedTask {
-        require(requireTask(taskId).state == TaskState.RUNNING) {
-            "Execution failure can only be recorded while RUNNING"
+        require(requireTask(taskId).state in setOf(TaskState.RUNNING, TaskState.VERIFYING)) {
+            "Execution failure can only be recorded while RUNNING or VERIFYING"
         }
         val updated = updateState(taskId, TaskState.FAILED)
         val failed = updated.copy(outcome = TaskExecutionOutcome.FAILED)

@@ -85,6 +85,21 @@ class TaskLifecyclePersistenceTest {
         assertEquals(TaskExecutionOutcome.NEEDS_ATTENTION, recovered.snapshot.outcome)
     }
 
+    @Test fun processFailureAfterDispatchIsPersistedAsFailed() {
+        val store = MemoryStore()
+        val repository = TaskSnapshotRepository(store, nowMillis = { 100L })
+        repository.initialize()
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { 100L }, repository = repository)
+        val pending = lifecycle.createForAuthorization("root.status")
+        lifecycle.beginAuthorizedExecution(pending.taskId)
+        lifecycle.recordDispatched(pending.taskId)
+
+        val failed = lifecycle.recordExecutionFailure(pending.taskId)
+        assertEquals(TaskState.FAILED, failed.state)
+        assertEquals(TaskState.FAILED, repository.get(pending.taskId)?.state)
+        assertEquals(TaskExecutionOutcome.FAILED, repository.get(pending.taskId)?.outcome)
+    }
+
     @Test fun failedInitialSnapshotWriteDoesNotCreateAnInMemoryTask() {
         val store = MemoryStore()
         val repository = TaskSnapshotRepository(store)

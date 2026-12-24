@@ -717,7 +717,7 @@ class MainActivity : Activity() {
                 val current = taskCoordinator.get(managedTask.taskId)
                 if (current?.state == TaskState.VALIDATING) {
                     taskCoordinator.cancel(managedTask.taskId)
-                } else if (current?.state == TaskState.RUNNING) {
+                } else if (current?.state in setOf(TaskState.RUNNING, TaskState.VERIFYING)) {
                     if (diagnosticCancellationRequested.get()) {
                         taskCoordinator.cancel(managedTask.taskId)
                     } else {

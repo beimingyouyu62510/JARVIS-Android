@@ -58,6 +58,18 @@ class TaskLifecycleCoordinatorTest {
         assertEquals(task.executionIdentity, needsAttention.executionIdentity)
     }
 
+    @Test fun processFailureAfterDispatchClosesVerifyingTaskAsFailed() {
+        val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
+        val pending = coordinator.createForAuthorization("root.status")
+        val running = coordinator.beginAuthorizedExecution(pending.taskId)
+        val verifying = coordinator.recordDispatched(running.taskId)
+        assertEquals(TaskState.VERIFYING, verifying.state)
+
+        val failed = coordinator.recordExecutionFailure(running.taskId)
+        assertEquals(TaskState.FAILED, failed.state)
+        assertEquals(TaskExecutionOutcome.FAILED, failed.outcome)
+    }
+
     @Test fun dispatchFailureCannotBeReportedAsSuccess() {
         val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
         val pending = coordinator.createForAuthorization("app.launch")
