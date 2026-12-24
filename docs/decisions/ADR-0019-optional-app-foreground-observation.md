@@ -23,8 +23,8 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 2. The user makes an explicit first-use choice: enable verification and visit Android settings, continue with this launch without verification, or cancel this launch. Enable/continue choices are remembered so JARVIS does not repeatedly interrupt the user; cancel closes the prompt and cancels only the current launch attempt without recording a consent decision. Verification can later be enabled or disabled in JARVIS settings. The OS special access remains independently revocable.
 3. If the user chooses to enable verification, JARVIS opens Android Usage Access settings. After returning, it checks the actual permission state. If granted, JARVIS asks whether to continue the already-approved app launch. If not granted, the user may continue without verification or cancel. A pending command is held only in the live Activity instance; it is never persisted or replayed after process death.
 4. Immediately before every event query, the observer re-checks both the in-app opt-in and Android Usage Access. Disabling consent in JARVIS or revoking special access stops subsequent queries and degrades to NEEDS_ATTENTION; launching apps remains available.
-4. Query only the short bounded interval associated with the current explicit launch request. API 35+ filters at the system query layer to the exact package and ACTIVITY_RESUMED event. No event history is persisted, logged, uploaded, aggregated, or reused.
-5. No background polling beyond the bounded one-shot observation, no always-on observer, no Accessibility service, no QUERY_ALL_PACKAGES, and no Root access is used.
+5. Query only the short bounded interval associated with the current explicit launch request. API 35+ filters at the system query layer to the exact package and ACTIVITY_RESUMED event. No event history is persisted, logged, uploaded, aggregated, or reused.
+6. No background polling beyond the bounded one-shot observation, no always-on observer, no Accessibility service, no QUERY_ALL_PACKAGES, and no Root access is used.
 
 ## Implementation and validation requirements
 
@@ -61,7 +61,17 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 
 ## First-use consent implementation checkpoint — 2026-12-25
 
-- The first-use explanation and choice flow is implemented on the isolated branch `work/ai-transcript-process-recovery`, latest candidate `2877cce1c8eab97873b59011f87d4455bb642cda`.
+- The first-use explanation and choice flow is implemented on the isolated branch `work/ai-transcript-process-recovery`, latest candidate `7b74a01cc49fd9a9c4f8e37744bea0afdacd3cfa`.
 - The flow is not merged or validated. No build, test or CI run has been triggered for this candidate.
 - The prompt is shown only after app-launch preflight resolves a launch target and before authorization/dispatch. Choosing “continue without verification” allows the separately approved app launch and reports it as unverified. Choosing enable opens Android settings; returning with permission granted asks for confirmation to continue. A command is not persisted across process death.
 - Exact-SHA tests, Android 15 instrumentation, and OnePlus 9 Pro / crDroid Android 17 device validation remain pending.
+
+
+## Consent lifecycle hardening checkpoint — 2026-12-25
+
+- Candidate code SHA: `7b74a01cc49fd9a9c4f8e37744bea0afdacd3cfa` on `work/ai-transcript-process-recovery`; not merged.
+- Added a separate persisted marker indicating that an app-launch command was waiting while the user visited system settings. The command itself remains Activity-memory-only and is never persisted.
+- If the Activity/process is recreated while system settings are open, JARVIS updates the permission state but explicitly reports that the previous launch request was not resumed. It never replays that command. Settings-only permission visits do not show a false interrupted-launch message.
+- If Android settings cannot be opened, pending markers are cleared and the first-use prompt choice is not consumed, allowing a later retry.
+- Added three pure JVM policy tests for first-use prompt eligibility, permission prerequisites, and interrupted-command reporting. Together with the eight transcript tests, eleven focused tests are pending execution.
+- Static review only. No build, test, CI, merge, Android 15 instrumentation, or OnePlus device run has been performed for this candidate.

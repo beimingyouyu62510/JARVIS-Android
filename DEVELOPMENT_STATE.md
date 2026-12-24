@@ -1,22 +1,54 @@
-# Authoritative current checkpoint — 2026-12-25 (product delivery resumed)
+# JARVIS-Android — authoritative development state
 
-- **Last code-bearing main baseline before the lifecycle documentation updates:** `eef59b8a5e6555857f7cdf60f5b9458e795185f8`.
-- **Latest code-bearing candidate:** `1162485ce12ea5c2da5de559bfec2c80aa31a10e` (asynchronous AI pending-placeholder cleanup plus three JVM regression tests); later main commits in this checkpoint are documentation-only.
-- **Validation boundary:** the three focused JVM tests remain unexecuted; no exact-SHA Android CI is recorded for `1162485`. Latest successful Android CI run #349 tested older SHA `de878fb463d390939d77e1979674af91cb417609`, not this candidate. OnePlus 9 Pro device validation remains separate and pending. Do not claim build/runtime verification.
-- **Engineering-efficiency foundation:** all 10 substantive rounds are complete. Do not expand process mechanisms without a concrete delivery bottleneck.
-- **Next product milestone:** one narrow, reversible end-to-end task: user asks JARVIS to open a specifically named installed app. Existing one-step app-launch proposal and API 35+ foreground-observation components provide a plausible starting path; integration and end-to-end behavior are not yet proven.
-- **Acceptance boundary:** explicit user review/authorization before launch; launch only the named installed app; report foreground entry only after independent package-filtered evidence. First-use Usage Access requires an explanatory in-app prompt and explicit choice. Declining access does not block the approved app launch; it remains dispatch-only/NEEDS_ATTENTION and must be reported as unverified. Ambiguous app resolution blocks launch. Inconclusive observation never becomes success. Foreground evidence does not prove an in-app task completed.
-- **New AI lifecycle consistency gaps (static-reviewed, not yet fixed):** (1) On ordinary Activity recreation, the process mailbox intentionally redelivers an unacknowledged proposal, but `handledAiPlanningIds` is Activity-local and `showAiPlanReview()` appends its proposal summary again; the review card is correctly rebuilt, but the transcript can show a duplicate proposal message. (2) On OS process-death restoration, `savedInstanceState` can restore a stale planning placeholder or proposal-awaiting-review transcript even though the process-local request/proposal mailbox is gone and the review card cannot be rebuilt. These are UI truthfulness/presentation issues, not evidence of action replay. Next focused fix: make proposal presentation idempotent by request ID while still rebuilding the review card after Activity recreation; save a process-session identifier with transcript state and replace stale in-progress/review messaging only when the process actually changed. Never persist/replay an executable AI proposal.
-- **Safety / scope:** no Root or Accessibility automation, no generic multi-step planner, no background sensing expansion, no permission broadening, and no automatic replay. Do not build generic abstractions before this narrow slice demonstrates a need.
-- **Immediate sequence:** at the next coherent validation boundary, run the three `1162485` JVM regressions and exact-SHA Android CI; then implement the bounded process-session transcript reconciliation and add regression coverage. Keep target-device checks distinct.
-- No product code, tests, CI workflow, permissions or validation depth changed in this documentation update. No build/CI was triggered.
+Updated: 2026-12-25
 
-## Global optimization review — 2026-12-25
+## Current code and validation boundary
 
-- **Documentation efficiency:** the authoritative checkpoint was buried above approximately 99 KB of append-only historical entries. Those entries have been preserved verbatim in [DEVELOPMENT_STATE_HISTORY_2026-12-25.md](docs/archive/DEVELOPMENT_STATE_HISTORY_2026-12-25.md); this file now remains the short current-state source of truth. Do not append routine chronological notes here.
-- **Product delivery imbalance:** the first real user workflow (open one specifically named installed app) is still not proven end to end. Prioritize that vertical slice over broad refactoring, new abstractions, extra dashboards, or more process documentation.
-- **Immediate code baseline:** code-bearing candidate remains `1162485ce12ea5c2da5de559bfec2c80aa31a10e`; its three focused JVM tests have not been executed and there is no exact-SHA Android CI run. CI #349 tested older SHA `de878fb463d390939d77e1979674af91cb417609` only.
-- **Current product implementation branch:** `work/ai-transcript-process-recovery` at `2877cce1c8eab97873b59011f87d4455bb642cda` includes request-ID-idempotent proposal summaries, process-session-aware stale transcript reconciliation, five additional JVM regression cases, and the first-use Usage Access explanation/choice flow. This branch is separate from main and remains unbuilt/untested. The pending app-launch command is held only in the live Activity instance and is never persisted/replayed after process death.
-- **Next coherent code batch:** statically review the complete branch diff, then run all eight focused ChatTranscriptMessages JVM tests and exact-SHA Android CI. Activity recreation must still rebuild the review card from the process-owned mailbox; OS process death must never persist or replay a proposal. After lifecycle invariants pass, proceed with the app-launch integration.
-- **CI workflow observation:** manual `workflow_dispatch` on main currently performs validation and also publishes a prerelease containing build artifacts; its same-ref concurrency group uses `cancel-in-progress: true`, so overlapping manual runs can cancel each other. This is a confirmed configuration behavior/risk, not the proven cause of historical run #346 cancellation. Consider separating validation from optional publication and preventing manual-run self-cancellation when the workflow is next intentionally changed. No workflow change is made in this review.
-- **Scope of this optimization:** historical state was archived and the active checkpoint shortened. No product code, tests, permissions, workflow, or runtime behavior changed. No build/CI was triggered.
+- **Main:** documentation-only updates through the current main checkpoint; the new app-launch consent code is not merged.
+- **Active product branch:** `work/ai-transcript-process-recovery`, candidate SHA `7b74a01cc49fd9a9c4f8e37744bea0afdacd3cfa`.
+- **Branch baseline:** `b7ced66d1f721c32a0b80ae1a0247caddcbce6be`.
+- **Validation:** candidate has not been built; no tests or CI have run for this SHA. Do not describe it as build-verified. OnePlus 9 Pro / crDroid Android 17 validation is also pending.
+- **Focused tests added:** eight `ChatTranscriptMessagesTest` cases (three existing plus five new) and three `AppForegroundVerificationPolicyTest` cases. Eleven tests are pending execution.
+- **Latest successful CI evidence from earlier code is not evidence for this candidate.** Validation must match the exact candidate SHA.
+
+## Current product milestone
+
+Complete the first narrow real-world workflow: user asks JARVIS to open one specifically named installed app; JARVIS resolves the exact target, obtains explicit user review/authorization, dispatches only that app, then independently observes whether that exact package entered the foreground.
+
+Current implementation pieces include the local planner, app-target resolver, authorization broker, Android launch adapter, task lifecycle persistence, and API 35+ package-filtered foreground observer. Their complete chat-to-observation integration and target-device behavior remain unproven.
+
+## Usage Access consent contract
+
+- Usage Access is optional, disabled by default, and never requested at startup.
+- On the first supported app-launch workflow, JARVIS explains why foreground verification needs Usage Access, what narrow observation is performed, what is not retained/uploaded, and that opening the app remains possible without it.
+- The user can cancel this launch, continue without verification, or opt in and visit Android settings. A cancel does not record a choice; explicit enable/continue choices prevent repeated prompts. The user can later change the setting.
+- Granting system access does not automatically execute the pending app launch: JARVIS asks the user to confirm continuation after returning.
+- The command awaiting settings return exists only in the live Activity. A separate persisted marker lets JARVIS detect that the command was lost on Activity/process recreation. It updates permission state, reports the interrupted request, and requires the user to issue the command again. It never persists or replays the command.
+- If Android settings cannot be opened, pending state is cleared and the prompt choice remains available for retry.
+- Without access, app launch remains available but is dispatch-only / NEEDS_ATTENTION. Never claim the app entered foreground without matching evidence.
+- Foreground observation proves only that the target app entered foreground, not that an in-app task completed.
+
+## Current isolated branch contents
+
+- Request-ID-idempotent AI proposal transcript presentation while still rebuilding the review card on Activity recreation.
+- Process-session-aware cleanup of stale AI transcript placeholders/review messages after OS process replacement; executable proposals are never persisted or replayed.
+- First-use Usage Access explanation and explicit choice flow.
+- Safe recovery when the user returns from system settings after Activity/process recreation; the old app-launch command is not replayed.
+- Pure policy helpers and regression tests for consent eligibility, permission prerequisites, and interrupted-launch reporting.
+
+## Immediate next actions
+
+1. Finish static review of the complete branch diff and check for API/lifecycle edge cases.
+2. At the next coherent validation boundary, run the eleven focused JVM tests and consolidated Android CI against the exact branch SHA.
+3. If CI passes, run API 35 instrumentation for observer/permission behavior and separately validate on the OnePlus 9 Pro / crDroid Android 17 device.
+4. Complete an integration-level chat → proposal → review → authorization → app launch → foreground evidence test. Component tests alone are not end-to-end evidence.
+5. Merge only after exact-SHA validation and review; keep emulator and physical-device evidence separate.
+
+## Safety and scope
+
+- No expansion of Root, Accessibility automation, app data access, background sensing, permission scope, or autonomous authority.
+- No generic multi-step agent framework before the first vertical slice is proven.
+- Do not run builds merely for documentation changes. Do not claim success from dispatch-only evidence.
+- Engineering-efficiency phase (10 substantive rounds) is complete; do not add process overhead without a demonstrated bottleneck.
+
+Historical audit snapshots and earlier checkpoints are preserved in `docs/archive/`; they are historical records, not current implementation state.
