@@ -59,6 +59,8 @@ internal class TaskRuntime(
     val authorizationGate = AuthorizedCapabilityGate()
     val authorizedTaskCoordinator = AuthorizedTaskCoordinator(taskCoordinator, authorizationGate)
     val verificationCoordinator = TaskVerificationCoordinator()
+    // Ephemeral Accessibility authorization; deliberately never persisted or restored.
+    val accessibilitySessions = AccessibilitySessionRegistry()
 
     val worker = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "jarvis-task-worker").apply { isDaemon = false }
