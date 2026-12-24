@@ -609,3 +609,13 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Next product direction: follow [DELIVERY_ACCELERATION_PLAN.md](docs/strategy/DELIVERY_ACCELERATION_PLAN.md). Advance AI planning and a thin user-visible task loop in parallel with bounded reliability work; do not continue infrastructure-only expansion.
 - No AI provider or Accessibility service is implemented yet. Do not imply the accelerated plan itself is code.
 - Before the next code batch, inspect current main, the actual planner/chat flow, capability registry and tests. First implementation target is a strict provider-neutral AI plan contract with no model-controlled privilege or execution authority.
+
+## AI planning security contract — 2026-12-24
+
+- Added `AiCapabilityProposal` and `AiPlanValidator` as the first implementation slice of the accelerated AI roadmap.
+- AI proposals contain only a capability ID and string arguments; no model-provided risk, confidence, permission, route, task identity or executable command.
+- The initial AI allowlist is limited to registered read-only capabilities and excludes sensitive system-log capture.
+- Registry schema validation is mandatory. An accepted proposal can become an execution command only through an explicit user-review call.
+- One capability per proposal for this first slice; multi-step plans and a live AI provider are not implemented yet.
+- JVM tests cover allowlisting, schema rejection, malformed fields and explicit review gating.
+- Next: add provider parsing/transport and a user-visible review flow; do not wire model output directly to execution.

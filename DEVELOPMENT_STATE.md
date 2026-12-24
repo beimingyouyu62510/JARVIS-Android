@@ -472,3 +472,11 @@
 - Product sequencing is accelerated by [DELIVERY_ACCELERATION_PLAN.md](docs/strategy/DELIVERY_ACCELERATION_PLAN.md): AI planning and the first visible end-to-end capability now advance alongside bounded reliability work.
 - Actual current limitation: chat still routes through deterministic `LocalTaskPlanner`; no AI provider, voice pipeline or Accessibility service exists. The next implementation should make AI proposals structured, validated and non-authoritative, then connect them to the existing authorization/task pipeline.
 - The 30–45 day first-usable-assistant target is aspirational and depends on provider setup and OnePlus real-device validation.
+
+## AI planning security contract — 2026-12-24
+
+- Added a provider-neutral, untrusted AI proposal contract in `AiTaskPlanning.kt`.
+- Only a narrow code-owned read-only capability allowlist is accepted; model-provided privilege, risk, confidence and shell content are not part of the data model.
+- All arguments pass through `CapabilityRegistry.validate`. AI proposals require explicit user review before conversion to an executable command.
+- New JVM tests cover valid app launch, unknown/sensitive capability rejection, argument-schema rejection, malformed fields and review gating.
+- This is contract/validator code only: no network provider, settings UI, model call or Accessibility service is implemented in this commit.

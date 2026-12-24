@@ -267,3 +267,7 @@ Immediate priority:
 5. Target-phone validation before expanding to more apps or autonomy.
 
 The 30–45 day first-usable-assistant target is an aggressive planning target, not a delivery guarantee. Existing safety invariants remain unchanged: models cannot issue shell commands, grant permissions, choose risk levels or claim verification.
+
+### AI planning contract — first implementation slice
+
+The first code slice now defines an untrusted, provider-neutral `AiCapabilityProposal` and strict `AiPlanValidator`. The model can propose only one capability ID plus string arguments; a narrow code-owned read-only allowlist is applied, sensitive log capture is excluded, and every argument is checked by the existing capability registry. No model-provided risk, confidence, permission, route, task identity or shell text is accepted. An accepted proposal still requires explicit user review before it can become an executable command. This does not yet include a provider, network transport or UI integration.
