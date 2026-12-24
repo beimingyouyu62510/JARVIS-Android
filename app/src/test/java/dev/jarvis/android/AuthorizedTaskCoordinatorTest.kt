@@ -154,7 +154,7 @@ class AuthorizedTaskCoordinatorTest {
         val pending = lifecycle.createForAuthorization("app.launch")
 
         val result = coordinator.authorizeExisting(
-            pending.taskId, command("app.launch").copy(intentConfidence = 20),
+            pending.taskId, command("app.launch", mapOf("label" to "Settings")).copy(intentConfidence = 20),
             null, null, null, false
         ) as AuthorizedTaskStartResult.Rejected
 

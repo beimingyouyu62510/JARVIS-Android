@@ -56,7 +56,7 @@ class TaskRecoveryPolicyTest {
             assertEquals(TaskState.NEEDS_ATTENTION, result.snapshot.state)
             assertEquals(TaskExecutionOutcome.NEEDS_ATTENTION, result.snapshot.outcome)
             assertEquals(TaskRecoveryDisposition.REQUIRES_ATTENTION, result.disposition)
-            assertTrue(TaskStateMachine.canTransition(result.snapshot.state, TaskState.VALIDATING))
+            assertEquals(false, TaskStateMachine.canTransition(result.snapshot.state, TaskState.VALIDATING))
         }
     }
 
