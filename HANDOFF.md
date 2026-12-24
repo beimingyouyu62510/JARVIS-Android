@@ -1,12 +1,12 @@
 ## Latest handoff — 2026-12-25
 
-- Live `main` HEAD: documentation checkpoint `d704b3fc887de3c16157ddccd5cc4e7e23d4d531` (parent `b1397b8164adeeff3af775834c8acce2ce85d95c`); latest code-bearing SHA: `f87cc78696fec015b8c5f20471fdb290414f6f34` (the documentation commit does not change the code tree).
+- Live `main` HEAD at this checkpoint: `1bcff5c3948c1670772ff48321455373b71d31d0`; latest code-bearing SHA: `f87cc78696fec015b8c5f20471fdb290414f6f34`.
 - Exact-SHA Android CI Run #338 (`51635534416`) for `f87cc78` completed successfully: shell validation, KernelSU ZIP validation, Android Lint, JVM tests, Debug APK build, and APK/module artifact uploads all passed.
 - Artifacts: `jarvis-android-apk-v0.5.0` and `jarvis-ksu-module-v0.1.1`; available from [Run #338](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51635534416), subject to the 14-day retention window.
 - `system.logcat.capture` now has a capability-specific 192 Ki-character bounded output budget for its fixed 500-line request; ordinary Root diagnostics remain at 14,000 characters. The logcat budget remains below the 256 Ki-character local snapshot cap. Runtime behavior and truncation on the target device are not yet validated.
 - Recovery-review cross-store retention fix (`a337bb2`) and logcat output-budget fix (`f87cc78`) both have exact-SHA fast CI evidence. The earlier audit findings for these two implementation gaps are closed at the code/fast-CI level, not at the full runtime/device-validation level.
-- Next gate: manually run [Android Instrumentation](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-instrumentation.yml) on branch `main`. This workflow is `workflow_dispatch` only. Verify the run's actual head SHA, inspect uploaded XML/report counts, and confirm zero failures/errors/skips before recording API 35 success.
-- After API 35 passes, perform the separate OnePlus 9 Pro / crDroid Android 17 / KernelSU Next physical-device smoke test. Do not infer device compatibility from emulator or CI results.
+- API 35 full instrumentation passed: Android Instrumentation Run #34 (`51637273422`), run head `b1397b8164adeeff3af775834c8acce2ce85d95c` (direct descendant of code SHA `f87cc78`). Inspected XML: 27 tests, 0 failures, 0 errors, 0 skipped on API 35 AOSP ATD. Artifact: `android-instrumentation-results-51637273422`.
+- Remaining validation gate: OnePlus 9 Pro / crDroid Android 17 / KernelSU Next physical-device smoke test. Emulator success does not establish OEM/Root/module compatibility.
 - Preserve all existing handoff notes below; refresh only their latest checkpoint when new evidence is available.
 - Health review cadence: weekly lightweight, biweekly comprehensive, milestone audits. Policy: `docs/strategy/PROJECT_HEALTH_REVIEW_CADENCE.md`.
 

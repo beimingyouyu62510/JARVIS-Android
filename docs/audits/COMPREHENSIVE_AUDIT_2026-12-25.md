@@ -1,8 +1,9 @@
 # JARVIS-Android Comprehensive Project Audit
 
 - Date: 2026-12-25
-- Latest code-bearing SHA: `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`
-- Exact-SHA fast CI: Android CI #336, run `51631074949` — **success**
+- Latest code-bearing SHA: `f87cc78696fec015b8c5f20471fdb290414f6f34`
+- Exact-SHA fast CI: Android CI #338, run `51635534416` — **success**
+- API 35 full Instrumentation: Run #34, `51637273422`, head `b1397b8164adeeff3af775834c8acce2ce85d95c` (direct descendant of `f87cc78`) — **success**; inspected XML: 27 tests, 0 failures, 0 errors, 0 skipped.
 - Scope: repository, source, architecture, security/privacy, test evidence, workflow and documentation review
 - Limitation: no physical phone was connected; no real Root grant, Usage Access grant, app UI automation or OpenAI network request was exercised.
 
@@ -44,10 +45,12 @@ Not implemented: multi-step AI plans, general agent loop, semantic in-app verifi
 | Android CI #334 / `51629205917` | `6013fc79737bcbe112d05fd8df85f9fb6aa679ac` | Passed |
 | Android CI #335 / `51630586076` | `92a4ece431c09a134ec89d1d80794642d3625e2f` | Passed |
 | Android CI #336 / `51631074949` | `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486` | Passed |
+| Android CI #338 / `51635534416` | `f87cc78696fec015b8c5f20471fdb290414f6f34` | Passed |
+| API 35 Instrumentation #34 / `51637273422` | `b1397b8164adeeff3af775834c8acce2ce85d95c` (descendant of `f87cc78`) | 27 passed; 0 failures/errors/skips |
 
 Run #336 passed Shell validation, KernelSU ZIP validation, Android Lint, JVM tests, Instrumentation-source compilation, Debug APK build and APK/module artifact uploads.
 
-The latest successful full API 35 AOSP ATD run is #33 / `51624367968`, on older SHA `ec74b7df90438c347d8b88098beae03d6995f76d`. Its inspected XML report showed **26 tests, 0 failures, 0 errors, 0 skipped**: AI parser/Keystore (3), Android capability adapter (4), foreground observer permission/revocation/unavailable behavior (3), AtomicFile review store (3), AtomicFile task snapshots (5), direct Android process/pipe lifecycle (2), and TaskRuntime/Activity/recovery-review lifecycle (6).
+API 35 AOSP ATD Run #34 / `51637273422` ran on commit `b1397b8164adeeff3af775834c8acce2ce85d95c`, a direct descendant of code SHA `f87cc78696fec015b8c5f20471fdb290414f6f34`. The downloaded XML artifact was inspected: **27 tests, 0 failures, 0 errors, 0 skipped**. Coverage included AI parser/Keystore, Android capability adapters, foreground observer permission/revocation behavior, AtomicFile review/task stores, real Android process/pipe lifecycle, and TaskRuntime/Activity/recovery-review lifecycle.
 
 Limitations: this run predates later Accessibility ticket/receipt and current Android lifecycle/verifier changes; foreground tests inject the query function and do not prove a positive real UsageEvents event; AI tests do not make a real OpenAI request; Root process tests do not invoke KernelSU `su`; TaskRuntime recreation is not an OS process kill/relaunch; ZIP validation is not module installation.
 
@@ -55,17 +58,17 @@ OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains **not perf
 
 ## 4. Findings
 
-### P1 — Recovery-review cross-store retention
+### Resolved P1 — Recovery-review cross-store retention
 
-Startup derives the review repository's known-task set from snapshots currently in `NEEDS_ATTENTION`. The state machine also permits `NEEDS_ATTENTION -> CANCELLED` and `NEEDS_ATTENTION -> FAILED`. If a reviewed task becomes terminal, its review record remains in the secondary store but is no longer in the startup known-ID set; the review store can fail closed as containing an unknown reference. No current UI action performs this transition, so this is a latent contract gap. Before adding cancellation/dismissal or changing retention, coordinate snapshot and review-record retention and add restart tests.
+Fixed in `a337bb2bf62fbfbbcda362e48b58dd7e38f7d10e`: snapshots referenced by retained review records are protected from eviction, including terminal snapshots; an unavailable/corrupt review store fails closed by preventing terminal snapshot eviction. JVM regression coverage and an API 35 runtime-restart test were added. Exact-SHA fast CI Run `51633143468` passed. API 35 Run #34 also passed the relevant task/review lifecycle suite. Physical-device behavior remains part of the broader device gate.
 
-### P1 — Root logcat output budget mismatch
+### Resolved P1 — Root logcat output budget mismatch
 
-The registered capture script requests up to 500 logcat lines, while `RootCommandExecutor` defaults to a 14,000-character output cap. The snapshot is saved only for a successful, non-truncated result. Normal threadtime lines can exceed this budget well before 500 lines, so busy devices can produce truncated results and no saved snapshot. Add a deterministic output-bound test and either lower the line count or assign this capability a larger separately bounded output budget below the snapshot storage cap.
+Fixed in `f87cc78696fec015b8c5f20471fdb290414f6f34`: `system.logcat.capture` now has a dedicated 192 Ki-character bounded output budget, while ordinary Root diagnostics retain 14,000 characters. Registry regression assertions cover the capability-specific budget and unchanged defaults. Exact-SHA fast CI Run `51635534416` passed, and API 35 Run #34 passed the current instrumentation suite. This remains a bounded capture: unusually verbose devices can exceed 192 Ki characters and truncate; target-device output volume must be observed before claiming all 500 lines are always retained.
 
-### P1 — Exact-SHA API 35 instrumentation pending
+### Resolved P1 — API 35 full instrumentation
 
-Fast CI #336 compiles Instrumentation sources but does not run them on an emulator. Run #33 is on `ec74b7df90438c347d8b88098beae03d6995f76d`, not current SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`. Manually run the API 35 workflow for the current code-bearing SHA and inspect the XML artifact.
+Run #34 (`51637273422`) completed successfully on API 35 AOSP ATD. Its head SHA is `b1397b8164adeeff3af775834c8acce2ce85d95c`, a direct descendant of code-bearing `f87cc78`. The artifact XML was downloaded and inspected: 27 tests, 0 failures, 0 errors, 0 skipped. This closes the emulator evidence gap for the `f87cc78` code state; it does not validate physical OEM behavior.
 
 ### P1 — Target-device behavior unverified
 
@@ -95,13 +98,10 @@ CI #336 reports `actions/setup-java@v4` deprecated in favor of v5, Node 20 actio
 
 ## 6. Prioritized next work
 
-1. Resolve review metadata/snapshot cross-store retention and add restart/failure tests.
-2. Fix Root logcat capture sizing and test when a snapshot is saved.
-3. Run current-SHA API 35 instrumentation and inspect XML results.
-4. Perform OnePlus 9 Pro checks for Root prompt/authorization, app foreground event, module install/boot/uninstall, cancellation and process cleanup.
-5. Select one app-specific, reversible, independently verifiable task. Do not request Accessibility permission until the target app and workflow are selected.
-6. Complete that single end-to-end task before adding multi-step planning, memory, voice or proactive behavior.
-7. Decide the license, add Gradle Wrapper, protect main and update deprecated CI actions.
+1. Perform OnePlus 9 Pro checks for Root prompt/authorization, app foreground event, module install/boot/uninstall, cancellation and process cleanup; observe real-device logcat volume/truncation.
+2. Select one app-specific, reversible, independently verifiable task. Do not request Accessibility permission until the target app and workflow are selected.
+3. Complete that single end-to-end task before adding multi-step planning, memory, voice or proactive behavior.
+4. Decide the license, add Gradle Wrapper, protect main and update deprecated CI actions.
 
 ## 7. Release-readiness conclusion
 

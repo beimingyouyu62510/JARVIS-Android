@@ -2,8 +2,8 @@
 
 - Latest code SHA `f87cc78696fec015b8c5f20471fdb290414f6f34` passed exact-SHA Android CI Run #338 (`51635534416`), including Lint, JVM tests, Debug APK build, KernelSU ZIP validation, and artifact uploads.
 - Recovery-review cross-store retention and logcat output-budget implementation gaps are closed at the code/fast-CI level. `system.logcat.capture` has a dedicated 192 Ki-character cap for its fixed 500-line request; runtime capture may still truncate if a device emits more data than the bound.
-- API 35 full instrumentation for the current code remains pending manual execution; OnePlus 9 Pro / crDroid Android 17 / KernelSU Next physical-device validation remains pending.
-- Remaining product/release gaps include: no LICENSE (requires user decision), CI action deprecation warnings, MainActivity size/maintainability, no real multi-step cross-app workflow, and no trusted semantic completion verification for general app tasks.
+- API 35 full instrumentation passed Run #34 (`51637273422`): 27 tests, 0 failures, 0 errors, 0 skipped on API 35 AOSP ATD; XML artifact inspected. Physical OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains pending.
+- Remaining product/release gaps include: no LICENSE (requires user decision), CI action deprecation warnings, MainActivity size/maintainability, no real multi-step cross-app workflow, no trusted semantic completion verification for general app tasks, and no target-device validation.
 
 ## Latest verified checkpoint — 2026-12-25
 
