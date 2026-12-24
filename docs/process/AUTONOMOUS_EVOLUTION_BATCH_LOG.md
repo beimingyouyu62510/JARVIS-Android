@@ -285,5 +285,5 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - **Data boundary:** no command, app label, package name or executable proposal is persisted. No retry or replay mechanism was introduced.
 - **Candidate:** `caaf31177710f93a6248e731a0fce565c3c646ca`.
 - **Android CI #377** (run ID `51684603697`) and **Android Instrumentation #61** (run ID `51684603581`) both passed for the exact candidate SHA. CI included Lint, JVM tests, Debug build and APK/module artifact uploads; instrumentation ran on API 35 AOSP ATD and uploaded its report.
-- **Disposition:** `PREVENTION_CLOSED` for the missing interruption notice at the source level and automated validation level. Real-device Activity/process lifecycle behavior remains pending on OnePlus 9 Pro; do not claim that boundary closed.
+- **Disposition:** `CORRECTED_PENDING`. The implementation is present and the exact candidate passed CI/instrumentation, but there is no dedicated regression test yet that recreates the Activity while this dialog is open and asserts the interruption notice. Real-device Activity/process lifecycle behavior also remains pending on OnePlus 9 Pro.
 - PR #1 remains Draft and unmerged.
