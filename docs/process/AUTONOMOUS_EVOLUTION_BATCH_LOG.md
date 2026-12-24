@@ -318,3 +318,10 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Artifact `android-instrumentation-results-51687017051`: 31 tests, zero failures/errors/skips. First-use prompt interruption, settings-handoff interruption and settings-only return tests all passed.
 - **Disposition:** code-level handoff marker durability correction validated. Actual process-kill boundary behavior and OnePlus 9 Pro validation remain pending.
 - PR #1 remains open, Draft and unmerged.
+
+
+## Capability risk taxonomy review item — 2026-12-25
+
+- Source review clarified the practical meaning of the open `app.launch` risk question: `READ_ONLY` in `ExecutionPolicy` means a confidence-qualified operation can execute without an extra risk confirmation. `app.launch` does cause an external Android Intent, but it is a bounded navigation action after exact target resolution and does not perform an in-app transaction.
+- The behavior may fit the intended low-friction assistant experience, while the risk label is semantically imprecise. Candidate future taxonomy: separate `LOW_IMPACT_NAVIGATION` from true read-only observation.
+- This is recorded as a design review, not implemented. Preserve current behavior until the confirmation contract is agreed; do not add needless confirmation friction or silently broaden autonomy.
