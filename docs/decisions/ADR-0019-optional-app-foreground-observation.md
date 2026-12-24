@@ -19,9 +19,10 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 
 ## Privacy and permission model
 
-1. Usage Access is never requested at startup. Settings explains the special access and its limited purpose before opening Android's Usage Access settings.
-2. The feature is active only after the user enables it in JARVIS and grants Android Usage Access. Either can be revoked independently.
-3. Immediately before every event query, the observer re-checks both the in-app opt-in and Android Usage Access. Disabling consent in JARVIS or revoking special access stops subsequent queries and degrades to NEEDS_ATTENTION; launching apps remains available.
+1. Usage Access is never requested at startup. On the first supported app-launch workflow, JARVIS presents an in-app explanation before any Usage Access query or system-settings handoff. The explanation states why verification is useful, what is queried, what is not retained or uploaded, and that app launch remains available without this permission.
+2. The user makes an explicit first-use choice: enable verification and visit Android settings, continue with this launch without verification, or cancel this launch. A choice is remembered so JARVIS does not repeatedly interrupt the user; verification can later be enabled or disabled in JARVIS settings. The OS special access remains independently revocable.
+3. If the user chooses to enable verification, JARVIS opens Android Usage Access settings. After returning, it checks the actual permission state. If granted, JARVIS asks whether to continue the already-approved app launch. If not granted, the user may continue without verification or cancel. A pending command is held only in the live Activity instance; it is never persisted or replayed after process death.
+4. Immediately before every event query, the observer re-checks both the in-app opt-in and Android Usage Access. Disabling consent in JARVIS or revoking special access stops subsequent queries and degrades to NEEDS_ATTENTION; launching apps remains available.
 4. Query only the short bounded interval associated with the current explicit launch request. API 35+ filters at the system query layer to the exact package and ACTIVITY_RESUMED event. No event history is persisted, logged, uploaded, aggregated, or reused.
 5. No background polling beyond the bounded one-shot observation, no always-on observer, no Accessibility service, no QUERY_ALL_PACKAGES, and no Root access is used.
 
@@ -38,7 +39,7 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 
 - The manifest declares the protected PACKAGE_USAGE_STATS permission. It is not a runtime dialog; the user grants special access through Android Settings.
 - Android 15+ can use system-side package/event filtering. Android 8–14 do not use UsageStats events for this feature.
-- Without both opt-in and access, app launch behaves as before and remains NEEDS_ATTENTION.
+- Without both opt-in and access, app launch remains available but is dispatch-only and remains NEEDS_ATTENTION. The user-facing result must explicitly say foreground entry was not independently confirmed; it must never imply success.
 - User may disable the feature in JARVIS or revoke Usage Access in Android Settings at any time.
 - No usage event data is retained after the in-memory verification attempt.
 
@@ -56,3 +57,11 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 - If the durable `VERIFYING` write fails, JARVIS does not start the observer; it attempts the normal bounded closure path and reports the storage issue conservatively.
 - Android verification rejects mismatched capability IDs/result types and invocation routes. Foreground evidence can verify only `app.launch`, not `android.settings.open`.
 - Exact-SHA Android CI #336 (run `51631074949`) passed for code SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`. Full API 35 instrumentation for this exact code SHA and OnePlus physical-device validation remain pending.
+
+
+## First-use consent implementation checkpoint — 2026-12-25
+
+- The first-use explanation and choice flow is implemented on the isolated branch `work/ai-transcript-process-recovery`, latest candidate `9e1cc3060caa65afc7fd4c265cf3260317103af1`.
+- The flow is not merged or validated. No build, test or CI run has been triggered for this candidate.
+- The prompt is shown only after app-launch preflight resolves a launch target and before authorization/dispatch. Choosing “continue without verification” allows the separately approved app launch and reports it as unverified. Choosing enable opens Android settings; returning with permission granted asks for confirmation to continue. A command is not persisted across process death.
+- Exact-SHA tests, Android 15 instrumentation, and OnePlus 9 Pro / crDroid Android 17 device validation remain pending.
