@@ -549,3 +549,14 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - The primary-history parent directory is created before the secondary review bytes are written in `unavailablePrimaryHistoryDoesNotRewriteSecondaryReviewFile`; no directory-creation defect was found there.
 - The three runtime-level Android instrumentation cases are source changes only until a manual API 35 instrumentation workflow completes. No emulator or physical-device result is claimed.
 - Next: exact-SHA fast CI, then run the manual API 35 instrumentation suite. Do not expand recovery behavior until these failure boundaries pass.
+
+
+## Validation addendum — recovery review runtime fault isolation (2026-12-24)
+
+- Audited code checkpoint: `08b01a574e80db3771032f0938fa5a598ff7373e` (live `main` HEAD at verification).
+- Fast CI #51583876330: success.
+- API 35 AOSP ATD instrumentation #51584776058: success; XML reports 17 tests, 0 failures, 0 errors, 0 skipped.
+- Runtime fault-isolation coverage passed: corrupt secondary review store does not hide healthy primary history; unavailable primary history does not rewrite secondary review data; failed review write does not mutate authoritative recovery snapshot or publish an in-memory review state.
+- AtomicFile review/snapshot round-trip, interrupted-write rollback and corruption-preservation tests also passed. Activity recreation and stopped/resumed completion delivery passed.
+- No new product/security regression was exposed by this batch. The tests establish emulator behavior only; they do not prove OS process kill/relaunch, OnePlus OEM behavior, KernelSU integration, process-tree cleanup, or Android destination-state verification.
+- Remaining audit focus: Root process lifecycle under Android runtime conditions, observable postconditions for platform intents, and real-device validation. Preserve fail-closed and no-automatic-replay invariants.

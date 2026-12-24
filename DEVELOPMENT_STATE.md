@@ -363,3 +363,14 @@
 - The primary-history parent directory is created before the secondary review bytes are written in `unavailablePrimaryHistoryDoesNotRewriteSecondaryReviewFile`; no directory-creation defect was found there.
 - The three runtime-level Android instrumentation cases are source changes only until a manual API 35 instrumentation workflow completes. No emulator or physical-device result is claimed.
 - Next: exact-SHA fast CI, then run the manual API 35 instrumentation suite. Do not expand recovery behavior until these failure boundaries pass.
+
+
+## Latest continuation record — API 35 recovery review validation (2026-12-24)
+
+- Live `main` HEAD: `08b01a574e80db3771032f0938fa5a598ff7373e`.
+- Fast CI #51583876330 passed for this exact SHA, including lint, JVM tests, Android instrumentation-source compilation, Debug APK build, Shell/KernelSU validation and artifact uploads.
+- Manual API 35 AOSP ATD instrumentation #51584776058 passed `connectedDebugAndroidTest`. Downloaded test XML: 17 tests, 0 failures, 0 errors, 0 skipped.
+- Test classes: `AndroidCapabilityAdapterInstrumentedTest` (4), `AtomicFileRecoveryReviewStoreInstrumentedTest` (3), `AtomicFileTaskSnapshotStoreInstrumentedTest` (5), and `TaskRuntimeLifecycleInstrumentedTest` (5).
+- The three previously pending runtime fault-isolation tests passed on emulator, including deterministic injected review-store save failure. This validates the secondary-store isolation behavior on API 35, not on the physical OnePlus device.
+- Next priorities: (1) targeted Root process lifecycle instrumentation/validation, especially cancellation, reader shutdown and child-process limitations; (2) define observable postconditions for supported Android intents before claiming destination success; (3) keep genuine OS process-death and physical-device validation explicitly pending. Do not add broad Accessibility/voice/provider features ahead of these reliability gates.
+- Evidence boundary: emulator pass is not a physical-device pass; Activity recreation is not OS process death; Intent dispatch acceptance is not destination verification.

@@ -150,3 +150,13 @@ These rules govern the implemented read-only surface and the still-pending fresh
 - The primary-history parent directory is created before the secondary review bytes are written in `unavailablePrimaryHistoryDoesNotRewriteSecondaryReviewFile`; no directory-creation defect was found there.
 - The three runtime-level Android instrumentation cases are source changes only until a manual API 35 instrumentation workflow completes. No emulator or physical-device result is claimed.
 - Next: exact-SHA fast CI, then run the manual API 35 instrumentation suite. Do not expand recovery behavior until these failure boundaries pass.
+
+
+## API 35 emulator validation — recovery review runtime isolation (2026-12-24)
+
+- Exact code checkpoint: `08b01a574e80db3771032f0938fa5a598ff7373e`.
+- Fast Android CI #51583876330 passed; manual API 35 AOSP ATD instrumentation #51584776058 passed `connectedDebugAndroidTest`.
+- The downloaded XML report confirms 17 tests, 0 failures, 0 errors and 0 skipped.
+- Passed cases include review-store AtomicFile round-trip, interrupted-write rollback and corruption preservation; task-snapshot AtomicFile round-trip/rollback/corruption/fail-closed recovery; and TaskRuntime isolation for corrupt secondary storage, unavailable primary storage and injected review-write failure.
+- The authoritative execution snapshot remains immutable when review persistence fails. Secondary metadata failure does not suppress healthy primary recovery history. No task replay, adapter invocation, Root command or grant restoration is introduced.
+- Validation scope: API 35 emulator only. It does not represent an OS process kill/relaunch or physical OnePlus test. Fresh-task revalidation remains a separate future flow and must use fresh user intent, a new task ID, current validation/policy and fresh authorization.

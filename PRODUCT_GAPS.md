@@ -204,3 +204,11 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - The primary-history parent directory is created before the secondary review bytes are written in `unavailablePrimaryHistoryDoesNotRewriteSecondaryReviewFile`; no directory-creation defect was found there.
 - The three runtime-level Android instrumentation cases are source changes only until a manual API 35 instrumentation workflow completes. No emulator or physical-device result is claimed.
 - Next: exact-SHA fast CI, then run the manual API 35 instrumentation suite. Do not expand recovery behavior until these failure boundaries pass.
+
+
+## Validation update — recovery review storage (2026-12-24)
+
+- The previously pending runtime fault-isolation batch is now validated: fast CI #51583876330 passed and API 35 AOSP ATD instrumentation #51584776058 passed all 17 tests (0 failures/errors/skips).
+- Secondary review-store corruption/failure is isolated from authoritative task history; failed review writes do not publish metadata or mutate execution snapshots. AtomicFile rollback/corruption handling and Activity lifecycle delivery also passed.
+- These results close the API 35 emulator validation gap for the current recovery-review implementation. They do not close physical OnePlus validation, true OS process-death/relaunch validation, or Root process-tree cleanup.
+- Next reliability gaps remain Root lifecycle validation and observable Android intent postconditions. A successful `startActivity()`/dispatch is not proof that the requested destination state was reached.

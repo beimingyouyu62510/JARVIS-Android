@@ -504,3 +504,16 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - The primary-history parent directory is created before the secondary review bytes are written in `unavailablePrimaryHistoryDoesNotRewriteSecondaryReviewFile`; no directory-creation defect was found there.
 - The three runtime-level Android instrumentation cases are source changes only until a manual API 35 instrumentation workflow completes. No emulator or physical-device result is claimed.
 - Next: exact-SHA fast CI, then run the manual API 35 instrumentation suite. Do not expand recovery behavior until these failure boundaries pass.
+
+
+## Latest verified checkpoint — recovery review instrumentation (2026-12-24)
+
+This section supersedes earlier pending-instrumentation statements in this file.
+
+- Live `main` HEAD: `08b01a574e80db3771032f0938fa5a598ff7373e` (`Make recovery review write-failure test deterministic`). The branch was re-fetched after validation and remained at this SHA.
+- Exact-SHA fast Android CI run #51583876330 completed successfully: Shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, Android instrumentation-source compilation, Debug APK build and both artifact uploads passed.
+- Exact-SHA manual API 35 AOSP ATD instrumentation run #51584776058 completed successfully. The full `connectedDebugAndroidTest` task passed and the report artifact was uploaded.
+- The downloaded XML report confirms **17 tests, 0 failures, 0 errors, 0 skipped**. Coverage includes Android capability adapter behavior (4), AtomicFile review store (3), AtomicFile task snapshot store (5), and TaskRuntime lifecycle/fault isolation (5).
+- In particular, the runtime-level tests now pass on Android for secondary review-store corruption isolation, primary-history failure gating, failed review-write non-publication, process-runtime identity across Activity recreation, and stopped/resumed Activity completion delivery.
+- This is emulator evidence only. It does not establish OnePlus/crDroid/Android 17/KernelSU Next compatibility, true OS process-kill/relaunch recovery, Root process-tree termination, or destination-state verification.
+- Next: preserve this green checkpoint; inspect and instrument the remaining Root process lifecycle and Android postcondition boundaries in a focused batch. Keep the no-replay rule. Physical OnePlus validation remains a user-only gate.
