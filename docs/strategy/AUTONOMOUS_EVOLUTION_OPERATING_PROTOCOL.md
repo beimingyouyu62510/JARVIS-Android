@@ -232,12 +232,12 @@ The live pilot evidence ledger is maintained in [Autonomous Evolution Batch Log]
 - Next action:
 ```
 
-## 12. Current rollout checkpoint
+## 12. Rollout status — 2026-12-25 retrospective
 
-- The existing consolidated-CI policy remains the first experiment; its outcome is not yet measured.
-- This operating protocol is now the working procedure, but its effectiveness is not yet proven. The pilot baseline is qualitative and incomplete; do not claim measured efficiency gains.
-- The two-batch pilot is active. Batch 1 is recorded in [Autonomous Evolution Batch Log](../process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md); Batch 2 should reuse the same lightweight record so outcomes can be compared without adding dashboards or new metrics.
-- Keep current Android UI / IME work as the product workstream only if it remains the highest-value near-term task; the engineering-system experiment should remain lightweight and must not become a reason to stop delivering JARVIS capability.
+- The user-approved 10-round engineering-efficiency foundation phase is complete. Its durable decisions are recorded in the strategy, this protocol and the batch log; no further process mechanism is authorized or needed by default.
+- The two-batch consolidated-CI pilot is **not evaluated**: Batch 1 remains active in the ledger and no comparable Batch 2 has been closed. Keep the policy as a provisional scheduling rule, not a proven efficiency gain. Revisit only when comparable product batches provide decision-useful evidence.
+- No measured reduction in lead time, CI frequency, cancellation or rework is established. The phase improved source-of-truth clarity and corrected stale guidance, but it also consumed meaningful attention without completing a product workflow. Product delivery now takes priority.
+- The next product slice is defined in the current checkpoint of [DEVELOPMENT_STATE.md](../../DEVELOPMENT_STATE.md) and [HANDOFF.md](../../HANDOFF.md): a single explicitly authorized launch of a named installed app, independently verified only at the app-foreground level. Existing safety and evidence gates remain unchanged.
 
 
 ## 13. User-approved 10-round foundation phase

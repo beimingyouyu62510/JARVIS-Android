@@ -75,11 +75,9 @@ Changes with material security, privacy, data-integrity, recurring-cost, release
 
 ## 6. Review cadence
 
-- **Every work session:** capture meaningful friction and update the active handoff if next steps or blockers changed. Do not create noise for trivial observations.
-- **At each batch boundary (normally ~5 sessions):** review accumulated observations, choose at most one or two high-value process experiments, and record a short batch retrospective alongside the code validation plan.
-- **Every 7 days:** include process health in the lightweight project health check.
-- **Every 14 days:** include an explicit efficiency-system review in the comprehensive project audit.
-- **At milestones:** review whether the process helped deliver the milestone and whether its validation evidence was sufficient.
+- **Every work session:** capture meaningful friction and update the active handoff only when the next action, blocker or evidence changes. Avoid status noise.
+- **Batch and periodic review:** follow the single review schedule in [Autonomous Evolution Operating Protocol §10](AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md). Do not maintain a second cadence here.
+- **At milestones:** review whether the process helped deliver the user outcome and whether its validation evidence was sufficient.
 - **Immediately:** investigate process failures that contributed to a P0/P1 security, data-integrity, authorization or release incident.
 
 ## 7. Batch retrospective template
@@ -107,7 +105,7 @@ Changes with material security, privacy, data-integrity, recurring-cost, release
 4. **Batch-level diff review:** inspect the aggregate diff and affected interfaces before full CI, rather than discovering related issues one commit at a time.
 5. **Reusable failure playbooks:** when a CI or device issue repeats, record its root cause and proven diagnostic steps once, then reuse them.
 
-The first experiment is the consolidated validation batch policy. Its first evaluation occurs at the next completed batch. Do not claim measured improvement until the before/after evidence exists.
+The consolidated validation policy remains provisional. Its two-batch pilot is not complete (only Batch 1 is recorded as active); evaluate it only after comparable product batches close. Do not claim measured improvement without before/after evidence.
 
 
 ## Consolidated CI trigger policy
