@@ -895,4 +895,4 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Add a dedicated stable Debug keystore for CI upgrade continuity and a separate protected Release keystore. The application ID remains `dev.jarvis.android`.
 - Signing setup and migration instructions: `docs/strategy/APP_SIGNING.md`.
 - Until the Debug key is created and all four Debug secrets are configured, CI APKs remain ephemeral-signed and cannot be promised as in-place upgrades. First migration may require one uninstall; export logs first because uninstall clears app data.
-- Never commit keys or passwords. User must generate and back up both keystores locally, then add GitHub Actions repository secrets.
+- Never commit keys or passwords. User must generate and back up the persistent Debug keystore locally, then add the four `JARVIS_DEBUG_*` repository secrets. The separate Release keystore and four Release secrets can be added before the first formal Release build.

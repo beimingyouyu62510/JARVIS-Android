@@ -10,7 +10,7 @@
 - A transition from an APK signed by an unavailable ephemeral key to the new persistent Debug key requires one uninstall/reinstall. Export diagnostic logs first; uninstalling clears app-local data. After the persistent Debug key is in use, later CI Debug builds can update in place.
 - Switching between Debug and Release channels also requires uninstall/reinstall because they intentionally use different certificates.
 
-## Create the two keystores on Windows
+## Create the Debug keystore now (Release key can be deferred)
 
 Use JDK 17's `keytool.exe` in PowerShell. Work in a private directory outside the repository. The commands prompt for passwords; do not put passwords in command history.
 
@@ -29,7 +29,7 @@ To copy one keystore's base64 value to the clipboard (repeat for the other file)
 
 ## Add GitHub Actions repository secrets
 
-Open **Repository → Settings → Secrets and variables → Actions → New repository secret**. Add these eight secrets, using the values from the corresponding keystore and the passwords/alias chosen during generation:
+Open **Repository → Settings → Secrets and variables → Actions → New repository secret**. To enable stable CI Debug updates now, add the four required Debug secrets. The four Release secrets are intentionally deferred until the first formal Release build:
 
 | Secret | Value |
 |---|---|
@@ -37,10 +37,10 @@ Open **Repository → Settings → Secrets and variables → Actions → New rep
 | `JARVIS_DEBUG_STORE_PASSWORD` | Debug keystore password |
 | `JARVIS_DEBUG_KEY_ALIAS` | `jarvis-debug` |
 | `JARVIS_DEBUG_KEY_PASSWORD` | Debug key password |
-| `JARVIS_RELEASE_KEYSTORE_BASE64` | Base64 of `jarvis-release.jks` |
-| `JARVIS_RELEASE_STORE_PASSWORD` | Release keystore password |
-| `JARVIS_RELEASE_KEY_ALIAS` | `jarvis-release` |
-| `JARVIS_RELEASE_KEY_PASSWORD` | Release key password |
+| `JARVIS_RELEASE_KEYSTORE_BASE64` | Base64 of `jarvis-release.jks` (add before first Release build) |
+| `JARVIS_RELEASE_STORE_PASSWORD` | Release keystore password (add before first Release build) |
+| `JARVIS_RELEASE_KEY_ALIAS` | `jarvis-release` (add before first Release build) |
+| `JARVIS_RELEASE_KEY_PASSWORD` | Release key password (add before first Release build) |
 
 The workflow writes decoded keys only to the temporary runner directory and removes them when the runner is destroyed. Passwords and base64 values are passed through Actions secrets, not source files. If a set is partially configured, CI fails rather than silently using a different signing identity.
 
