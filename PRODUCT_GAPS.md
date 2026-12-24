@@ -159,24 +159,14 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - These are JVM-level ownership/cancellation tests only. Descendant-process termination is explicitly not guaranteed. Keep process-tree cleanup as an open device-level validation gap; do not infer it from direct-process tests.
 
 
-### Recovered task history visibility — 2026-12-24
+### Recovered task history — visibility implemented; review and revalidation remain (2026-12-24)
 
-- Read-only Home summary and inspection dialog are now implemented; see ADR-0013. The remaining gap is fresh user-intent revalidation as a new task, not visibility.
-
-- Startup recovery is integrated into the process-owned `TaskRuntime`; the repository conservatively persists recovered states and exposes the initial results through `TaskRuntime.recoveryResults`.
-- Current `TaskOrchestrator` remains process-local and is not hydrated from recovered snapshots. `MainActivity` blocks execution when snapshot storage is unavailable, but does not yet present recovered tasks in a dedicated history/recovery UI.
-- Therefore, durable metadata recovery must not be described as a complete user-facing resume/handoff workflow. Add a read-only recovered-task summary and explicit inspect/revalidate flow before allowing any continuation. Never automatically replay a recovered task.
-- This is a product-completeness gap, not evidence that a Root command is replayed or that current task authorization is bypassed.
-
-
-### Recovered task history and safe user handoff — implementation contract (2026-12-24)
-
-- The current gap is specifically user visibility and explicit revalidation; durable metadata recovery itself is already integrated.
-- Accepted ADR-0013: present a compact read-only recovered-task summary, keep recovered snapshots out of the active orchestrator, and require fresh user intent plus a new task ID for any recheck/continuation.
-- Never expose persisted arguments, conversation text, Root output, grants or challenges; none are stored in the snapshot contract.
-- A recovered NEEDS_ATTENTION item must say the prior operation could not be confirmed. A dispatch record is not success evidence.
-- First implementation should be a small Home summary and read-only detail, not a complex task console. Unknown capability IDs remain generic historical entries.
-- Acceptance tests must prove inspection has no adapter/Root side effect, no recovered execution identity is minted, and a fresh recheck uses current validation and authorization.
+- Startup recovery is integrated into process-owned `TaskRuntime`; recovered results are exposed through `TaskRuntime.recoveryResults`.
+- The read-only Home summary and detail dialog are implemented at code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579`. They expose safe capability labels and do not invoke adapters, Root commands or verifiers.
+- Recovered snapshots are not hydrated into the active `TaskOrchestrator`. A prior dispatch is not success evidence.
+- Remaining work: separate persisted review state, a recovery-history view that retains reviewed entries, and fresh-task revalidation. See [ADR-0013](docs/decisions/ADR-0013-read-only-recovered-task-history.md) and [ADR-0014](docs/decisions/ADR-0014-separate-recovery-review-state.md).
+- User acknowledgement must never mutate the original execution outcome. User-reported completion must remain distinct from system verification.
+- Exact-SHA fast CI #51563314420 for code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579` remains in progress at the Gradle step; no success/failure result or artifacts are available. No API 35 emulator or physical-device validation has been run for this batch.
 
 ### Recovered task history — Home visibility implemented (2026-12-24)
 
