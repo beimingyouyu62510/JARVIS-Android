@@ -174,7 +174,7 @@ internal object TaskSnapshotInvariants {
             snapshot.state == TaskState.VERIFYING ||
             snapshot.state == TaskState.SUCCEEDED) {
             require(snapshot.dispatchStartedAtMillis != null) {
-                "Verification and success require persisted dispatch-boundary evidence"
+                "Execution, verification and success require persisted dispatch-boundary evidence"
             }
         }
     }
@@ -210,12 +210,7 @@ internal object TaskSnapshotInvariants {
             next.dispatchStartedAtMillis == previous.dispatchStartedAtMillis) {
             "Dispatch evidence cannot be cleared or rewritten"
         }
-        val dispatchCommit = previous.state == TaskState.RUNNING &&
-            next.state == TaskState.RUNNING &&
-            previous.dispatchStartedAtMillis == null &&
-            next.dispatchStartedAtMillis != null &&
-            previous.outcome == next.outcome
-        require(dispatchCommit || TaskStateMachine.canTransition(previous.state, next.state)) {
+        require(TaskStateMachine.canTransition(previous.state, next.state)) {
             "Illegal task snapshot lifecycle transition"
         }
         if (next.dispatchStartedAtMillis != null && previous.dispatchStartedAtMillis == null) {

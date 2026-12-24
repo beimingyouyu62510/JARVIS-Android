@@ -141,6 +141,9 @@ class TaskSnapshotRepositoryTest {
             ))
         }
         assertThrows(IllegalArgumentException::class.java) {
+            repository.put(initial.copy(revision = 1L, updatedAtMillis = 101L))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
             repository.put(initial.copy(state = TaskState.VALIDATING, revision = 2L, updatedAtMillis = 200L))
         }
         assertThrows(IllegalArgumentException::class.java) {

@@ -47,7 +47,7 @@ Snapshots are not arbitrary status labels. Repository, recovery policy and codec
 - Updates require a legal TaskStateMachine transition and exactly one revision increment.
 - Dispatch-boundary evidence is write-once. It is committed while entering or remaining RUNNING before adapter side effects; it cannot be cleared or rewritten later.
 - RUNNING, VERIFYING and SUCCEEDED require persisted dispatch-boundary evidence.
-- Same-state updates are rejected except the one-time RUNNING dispatch-boundary commit.
+- Same-state updates are rejected. Dispatch evidence is committed atomically with the transition into RUNNING.
 - Snapshot UTF-8 decoding is strict; malformed byte sequences are rejected rather than silently replaced.
 
 The persisted RUNNING/dispatch boundary is a write-ahead record, not proof that Android accepted or completed the operation. Recovery still never replays work. Live integration and Android AtomicFile/process-death tests remain outstanding.

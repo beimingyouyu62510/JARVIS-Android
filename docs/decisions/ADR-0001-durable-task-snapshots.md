@@ -22,7 +22,7 @@ The snapshot repository previously checked revision monotonicity and stable task
    - CANCELLED: CANCELLED.
    - NEEDS_ATTENTION: NEEDS_ATTENTION.
 4. RUNNING must be persisted with dispatch-boundary timestamp before any capability adapter side effect. VERIFYING and SUCCEEDED also require that evidence.
-5. Dispatch-boundary evidence is write-once. It cannot be cleared, moved or rewritten. The only same-state update permitted is a one-time RUNNING record that commits this timestamp before dispatch.
+5. Dispatch-boundary evidence is write-once. It is committed atomically with the transition into RUNNING and cannot be cleared, moved or rewritten. Same-state snapshot updates are rejected.
 6. Recovery never resumes or replays a capability. Uncertain in-flight tasks become NEEDS_ATTENTION.
 7. Snapshot UTF-8 decoding is strict and malformed byte sequences fail closed.
 8. Cancellation records the CANCELLED outcome; a task cannot retain an unrelated prior outcome after changing state.
