@@ -1,10 +1,9 @@
 ## Latest verified checkpoint — 2026-12-25
 
-- Code SHA `f87cc78696fec015b8c5f20471fdb290414f6f34` adds a dedicated 192 Ki-character bounded output budget for `system.logcat.capture` (fixed request: 500 lines); other Root diagnostics remain at 14,000 characters. The new budget remains below the 256 Ki-character local snapshot cap.
-- Registry regression assertions cover the dedicated logcat budget and unchanged defaults. Exact-SHA CI must be checked before validation is claimed.
-- Recovery-review cross-store retention fix in parent SHA `a337bb2bf62fbfbbcda362e48b58dd7e38f7d10e` passed exact-SHA fast CI run `51633143468`.
-- API 35 full instrumentation for the current SHA and OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remain pending.
-- Other open items: missing LICENSE (user decision required), CI action deprecation warnings, MainActivity size/maintainability.
+- Latest code SHA `f87cc78696fec015b8c5f20471fdb290414f6f34` passed exact-SHA Android CI Run #338 (`51635534416`), including Lint, JVM tests, Debug APK build, KernelSU ZIP validation, and artifact uploads.
+- Recovery-review cross-store retention and logcat output-budget implementation gaps are closed at the code/fast-CI level. `system.logcat.capture` has a dedicated 192 Ki-character cap for its fixed 500-line request; runtime capture may still truncate if a device emits more data than the bound.
+- API 35 full instrumentation for the current code remains pending manual execution; OnePlus 9 Pro / crDroid Android 17 / KernelSU Next physical-device validation remains pending.
+- Remaining product/release gaps include: no LICENSE (requires user decision), CI action deprecation warnings, MainActivity size/maintainability, no real multi-step cross-app workflow, and no trusted semantic completion verification for general app tasks.
 
 ## Latest verified checkpoint — 2026-12-25
 

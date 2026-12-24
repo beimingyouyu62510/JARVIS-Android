@@ -1,10 +1,10 @@
 ## Latest verified checkpoint — 2026-12-25
 
-- Code SHA `f87cc78696fec015b8c5f20471fdb290414f6f34` adds capability-specific Root output budgets: ordinary diagnostics remain 14,000 characters; `system.logcat.capture` receives a 192 Ki-character bounded capture for its fixed 500-line request. This is below the 256 Ki-character local snapshot cap.
-- Added registry regression assertions for the dedicated budget and unchanged defaults.
-- Exact-SHA fast CI for this commit must be checked before marking the change validated.
-- Recovery-review retention fix in parent SHA `a337bb2bf62fbfbbcda362e48b58dd7e38f7d10e` passed exact-SHA fast CI run `51633143468`.
-- API 35 full instrumentation for the current code and OnePlus 9 Pro / crDroid Android 17 / KernelSU Next device validation remain pending.
+- Latest code-bearing SHA `f87cc78696fec015b8c5f20471fdb290414f6f34` passed exact-SHA Android CI Run #338 (`51635534416`): Shell validation, KernelSU module ZIP validation, Android Lint, JVM tests, Debug APK build, and APK/module artifact uploads all succeeded.
+- `system.logcat.capture` receives a 192 Ki-character bounded output budget for its fixed 500-line request; ordinary Root diagnostics retain 14,000 characters. Registry regression assertions cover the dedicated budget and unchanged defaults. The budget is below the 256 Ki-character local snapshot cap; actual device-side truncation behavior remains to be observed.
+- Recovery-review retention fix in `a337bb2bf62fbfbbcda362e48b58dd7e38f7d10e` passed exact-SHA fast CI Run `51633143468`; reviewed terminal snapshots are protected from eviction and storage-unavailable behavior remains fail-closed.
+- Latest `main` HEAD is documentation-only commit `b1397b8164adeeff3af775834c8acce2ce85d95c`, whose parent is `f87cc78`; the code tree is unchanged.
+- API 35 full instrumentation for the current code remains a manual `workflow_dispatch` gate. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next physical-device validation remains separate and pending.
 
 ## Latest verified checkpoint — 2026-12-25
 

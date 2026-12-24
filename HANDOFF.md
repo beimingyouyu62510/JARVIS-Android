@@ -1,9 +1,12 @@
 ## Latest handoff — 2026-12-25
 
-- Live main code SHA: `f87cc78696fec015b8c5f20471fdb290414f6f34`.
-- Previous code SHA `a337bb2bf62fbfbbcda362e48b58dd7e38f7d10e` passed exact-SHA fast CI run `51633143468`.
-- Current batch adds a 192 Ki-character output cap specifically for the fixed 500-line logcat capability; ordinary Root diagnostics retain the 14,000-character default. This remains below the local 256 Ki-character snapshot cap.
-- Verify exact-SHA CI for `f87cc78`. If green, update status and proceed to current-SHA API 35 instrumentation (manual GitHub Actions UI) before physical-device validation.
+- Live `main` HEAD: documentation checkpoint `b1397b8164adeeff3af775834c8acce2ce85d95c`; latest code-bearing SHA: `f87cc78696fec015b8c5f20471fdb290414f6f34` (the documentation commit does not change the code tree).
+- Exact-SHA Android CI Run #338 (`51635534416`) for `f87cc78` completed successfully: shell validation, KernelSU ZIP validation, Android Lint, JVM tests, Debug APK build, and APK/module artifact uploads all passed.
+- Artifacts: `jarvis-android-apk-v0.5.0` and `jarvis-ksu-module-v0.1.1`; available from [Run #338](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51635534416), subject to the 14-day retention window.
+- `system.logcat.capture` now has a capability-specific 192 Ki-character bounded output budget for its fixed 500-line request; ordinary Root diagnostics remain at 14,000 characters. The logcat budget remains below the 256 Ki-character local snapshot cap. Runtime behavior and truncation on the target device are not yet validated.
+- Recovery-review cross-store retention fix (`a337bb2`) and logcat output-budget fix (`f87cc78`) both have exact-SHA fast CI evidence. The earlier audit findings for these two implementation gaps are closed at the code/fast-CI level, not at the full runtime/device-validation level.
+- Next gate: manually run [Android Instrumentation](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-instrumentation.yml) on branch `main`. This workflow is `workflow_dispatch` only. Verify the run's actual head SHA, inspect uploaded XML/report counts, and confirm zero failures/errors/skips before recording API 35 success.
+- After API 35 passes, perform the separate OnePlus 9 Pro / crDroid Android 17 / KernelSU Next physical-device smoke test. Do not infer device compatibility from emulator or CI results.
 - Preserve all existing handoff notes below; refresh only their latest checkpoint when new evidence is available.
 - Health review cadence: weekly lightweight, biweekly comprehensive, milestone audits. Policy: `docs/strategy/PROJECT_HEALTH_REVIEW_CADENCE.md`.
 
