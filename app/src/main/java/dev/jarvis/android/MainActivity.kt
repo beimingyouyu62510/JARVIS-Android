@@ -62,6 +62,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private var activityResumed = false
     private val handledCompletionIds = mutableSetOf<String>()
     private val handledAiPlanningIds = mutableSetOf<Long>()
+    private val presentedAiProposalIds = mutableSetOf<Long>()
 
     private val bg: Int get() = if (SettingsStore.theme == "light") Color.rgb(235,243,249) else Color.rgb(5,12,25)
     private val panel: Int get() = if (SettingsStore.theme == "light") Color.WHITE else Color.rgb(15,29,49)
@@ -709,11 +710,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private fun showAiPlanReview(plan: ValidatedAiPlan, requestId: Long) {
         pendingAiPlan = plan
         pendingAiRequestId = requestId
-        val summary = aiPlanSummary(plan)
-        addChatMessage(false, SettingsStore.text(
-            "我已经生成一个建议方案，尚未执行。请在对话下方检查目标并确认，或取消。",
-            "I've prepared a proposal. Nothing has been executed. Review the target below and approve or cancel it."
-        ) + "\n" + summary)
+        if (ChatTranscriptMessages.markProposalSummaryPresented(presentedAiProposalIds, requestId)) {
+            val summary = aiPlanSummary(plan)
+            addChatMessage(false, SettingsStore.text(
+                "我已经生成一个建议方案，尚未执行。请在对话下方检查目标并确认，或取消。",
+                "I've prepared a proposal. Nothing has been executed. Review the target below and approve or cancel it."
+            ) + "\n" + summary)
+        }
         showHome()
     }
 
@@ -1472,11 +1475,39 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun restoreConversation(state: Bundle?) {
         if (state == null) return
+        val app = application as JarvisApplication
+        val sameProcess = state.getString("jarvis_process_session_id") == app.processSessionId
+        if (sameProcess) {
+            state.getLongArray("jarvis_presented_ai_proposal_ids")
+                ?.forEach(presentedAiProposalIds::add)
+        }
         latestDiagnostic = state.getString("jarvis_latest_diagnostic") ?: latestDiagnostic
         val texts = state.getStringArrayList("jarvis_chat_texts") ?: return
         val flags = state.getBooleanArray("jarvis_chat_senders") ?: return
         for (index in 0 until minOf(texts.size, flags.size, 40)) {
             addChatMessage(flags[index], texts[index] ?: continue)
+        }
+        if (!sameProcess) {
+            val interrupted = ChatTranscriptMessages.reconcileAfterProcessRestart(
+                messages = chatMessages,
+                pendingTexts = setOf(
+                    "正在安全地分析你的任务…",
+                    "Planning your task securely…"
+                ),
+                reviewPrefixes = listOf(
+                    "我已经生成一个建议方案，尚未执行。",
+                    "I've prepared a proposal. Nothing has been executed."
+                ),
+                interruptionText = SettingsStore.text(
+                    "上次 AI 请求因应用进程重启而中断，未执行操作。请重新提交任务。",
+                    "The previous AI request was interrupted when the app process restarted. No action was executed; please submit the task again."
+                ),
+                hadUnresolvedRequest = state.getBoolean("jarvis_ai_unresolved_at_save", false)
+            )
+            if (interrupted) AppLogger.info(
+                "ai_transcript_reconciled",
+                "Stale AI planning transcript was marked interrupted after process replacement"
+            )
         }
     }
 
@@ -1485,6 +1516,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         outState.putStringArrayList("jarvis_chat_texts", ArrayList(recent.map { it.second }))
         outState.putBooleanArray("jarvis_chat_senders", recent.map { it.first }.toBooleanArray())
         outState.putString("jarvis_latest_diagnostic", latestDiagnostic.take(4_000))
+        val app = application as JarvisApplication
+        outState.putString("jarvis_process_session_id", app.processSessionId)
+        outState.putBoolean("jarvis_ai_unresolved_at_save", runtime.aiPlanningCoordinator.hasUnresolvedRequest())
+        outState.putLongArray("jarvis_presented_ai_proposal_ids", presentedAiProposalIds.toLongArray())
         super.onSaveInstanceState(outState)
     }
 
