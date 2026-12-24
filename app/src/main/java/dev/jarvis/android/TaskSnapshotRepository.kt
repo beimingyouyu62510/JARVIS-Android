@@ -60,9 +60,10 @@ internal class TaskSnapshotRepository(
 
         val candidate = LinkedHashMap(snapshots)
         if (previous == null && candidate.size >= maxSnapshots) {
+            // Match TaskOrchestrator's insertion-order eviction so its in-memory
+            // terminal history and durable snapshots do not drift apart.
             val oldestEvictable = candidate.values
-                .filter(::isEvictable)
-                .minByOrNull { it.updatedAtMillis }
+                .firstOrNull(::isEvictable)
                 ?: throw IllegalStateException("Task snapshot capacity reached; active tasks cannot be evicted")
             candidate.remove(oldestEvictable.taskId)
         }

@@ -225,6 +225,20 @@ class TaskSnapshotRepositoryTest {
         assertEquals(TaskState.PROPOSED, repository.get("new-proposed")?.state)
     }
 
+    @Test fun capacityEvictionUsesInsertionOrderToMatchTaskOrchestrator() {
+        val repository = TaskSnapshotRepository(MemoryStore(), maxSnapshots = 2)
+        repository.initialize()
+        // Deliberately make the later-inserted task look older by timestamp.
+        insertCancelled(repository, "first-inserted", 300L)
+        insertCancelled(repository, "second-inserted", 100L)
+
+        repository.put(snapshot("new-proposed", created = 400L))
+
+        assertNull(repository.get("first-inserted"))
+        assertTrue(repository.get("second-inserted") != null)
+        assertEquals(TaskState.PROPOSED, repository.get("new-proposed")?.state)
+    }
+
     @Test fun repeatedInitializeDoesNotRecoverTheSameTaskTwice() {
         val store = MemoryStore(listOf(snapshot("running", TaskState.RUNNING, dispatchAt = 100L)))
         val repository = TaskSnapshotRepository(store, nowMillis = { 300L })
