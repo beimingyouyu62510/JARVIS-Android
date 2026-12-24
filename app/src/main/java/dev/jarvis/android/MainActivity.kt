@@ -1636,7 +1636,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 ))
             }
 
-            if (pendingCommand != null && !pendingForegroundSetupConfirmationShown) {
+            if (AppForegroundVerificationPolicy.shouldShowLaunchConfirmation(
+                    launchWasPending, pendingCommand != null, pendingForegroundSetupConfirmationShown
+                )
+            ) {
                 pendingForegroundSetupConfirmationShown = true
                 if (granted) {
                     AlertDialog.Builder(this)
