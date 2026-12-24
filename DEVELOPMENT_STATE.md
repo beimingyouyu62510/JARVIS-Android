@@ -103,6 +103,16 @@ Open audit questions:
 2. Add Activity-level regression coverage for suppressing the first-use Usage Access prompt on unknown/ambiguous targets only if it can be tested robustly without brittle UI coupling.
 3. Validate the actual flow separately on OnePlus 9 Pro / crDroid Android 17; capture device evidence rather than inferring it from emulator runs.
 4. Keep PR #1 Draft and unmerged. Do not make another build solely for documentation changes.
-5. Close the small UX gap in the first-use Usage Access dialog: selecting “Cancel this operation” should provide an explicit chat acknowledgement that nothing was launched and no additional permission was enabled.
+5. Continue the first app-launch vertical slice and validate on the OnePlus 9 Pro; do not broaden scope until the integrated journey is evidenced.
 
 Do not restart the completed engineering-efficiency phase. Product delivery remains the priority.
+
+
+## First-use Usage Access prompt interruption — regression closed on emulator (2026-12-25)
+
+- Dedicated ActivityScenario test: `TaskRuntimeLifecycleInstrumentedTest.recreatedActivityReportsPendingFirstUsePromptAsInterruptedWithoutReplayingIt`.
+- Exact code candidate: `8887b154d5e5a549f118a03d58298d73f791aff8`.
+- Android CI #380 (run ID `51685521434`) passed for that exact SHA: shell/KernelSU checks, Android Lint, JVM tests, Debug build, APK and KernelSU module uploads.
+- Android Instrumentation #64 (run ID `51685521401`) passed for the same exact SHA on API 35 AOSP ATD. The uploaded report artifact `android-instrumentation-results-51685521401` explicitly records the named ActivityScenario test as **PASSED**; the run executed 31 instrumentation tests.
+- Disposition: `PREVENTION_CLOSED` for the Activity-recreation regression on the API 35 emulator. This is not evidence of actual process-kill recovery or OnePlus 9 Pro behavior; physical-device lifecycle validation and the full chat-to-launch-to-verification journey remain pending.
+- PR #1 remains open, Draft and unmerged. Documentation updates do not authorize merge.
