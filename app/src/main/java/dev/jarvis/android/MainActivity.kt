@@ -45,6 +45,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     // Kept only in this Activity instance while the user visits system settings.
     // Never persisted or replayed after process death.
     private var pendingForegroundSetupCommand: LocalTaskCommand.InvokeCapability? = null
+    private var pendingForegroundSetupConfirmationShown = false
     private val voiceInputRequestCode = 8101
     private val runtime: TaskRuntime get() = (application as JarvisApplication).taskRuntime
     private val busy: AtomicBoolean get() = runtime.busy
@@ -1602,7 +1603,6 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             SettingsStore.appForegroundVerificationSetupPending = false
             val launchWasPending = SettingsStore.appForegroundVerificationLaunchPending
             val pendingCommand = pendingForegroundSetupCommand
-            pendingForegroundSetupCommand = null
             val supported = AppForegroundObserver.isSupported()
             val usageAccessGranted = supported &&
                 AppForegroundObserver.hasUsageAccess(applicationContext)
@@ -1636,7 +1636,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 ))
             }
 
-            if (pendingCommand != null) {
+            if (pendingCommand != null && !pendingForegroundSetupConfirmationShown) {
+                pendingForegroundSetupConfirmationShown = true
                 if (granted) {
                     AlertDialog.Builder(this)
                         .setTitle(SettingsStore.text("验证权限已启用", "Verification access enabled"))
@@ -1645,13 +1646,20 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                             "Usage Access is now granted. Continue with the app-launch request you already approved?"
                         ))
                         .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
+                            pendingForegroundSetupCommand = null
+                            pendingForegroundSetupConfirmationShown = false
                             SettingsStore.appForegroundVerificationLaunchPending = false
                             addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
                             showHome()
                         }
                         .setPositiveButton(SettingsStore.text("继续打开", "Continue opening")) { _, _ ->
+                            pendingForegroundSetupCommand = null
+                            pendingForegroundSetupConfirmationShown = false
                             executeCapability(pendingCommand, showStatusMessage = false)
                             SettingsStore.appForegroundVerificationLaunchPending = false
+                        }
+                        .setOnCancelListener {
+                            pendingForegroundSetupConfirmationShown = false
                         }
                         .show()
                 } else {
@@ -1662,13 +1670,20 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                             "Usage Access was not granted. You can still open the app, but JARVIS cannot automatically confirm that it entered the foreground."
                         ))
                         .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
+                            pendingForegroundSetupCommand = null
+                            pendingForegroundSetupConfirmationShown = false
                             SettingsStore.appForegroundVerificationLaunchPending = false
                             addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
                             showHome()
                         }
                         .setPositiveButton(SettingsStore.text("继续打开（不验证）", "Open without verification")) { _, _ ->
+                            pendingForegroundSetupCommand = null
+                            pendingForegroundSetupConfirmationShown = false
                             executeCapability(pendingCommand, showStatusMessage = false)
                             SettingsStore.appForegroundVerificationLaunchPending = false
+                        }
+                        .setOnCancelListener {
+                            pendingForegroundSetupConfirmationShown = false
                         }
                         .show()
                 }
