@@ -52,3 +52,9 @@
 - No executable command or app target is stored. The pending request is still never replayed after process loss.
 - Android CI #384 (`51687017102`) and Instrumentation #68 (`51687017051`) passed for the exact SHA. API 35 report: 31 tests, zero failures/errors/skips; all three relevant lifecycle/settings-handoff tests passed.
 - Abrupt process-kill timing and OnePlus 9 Pro / crDroid Android 17 remain pending.
+
+
+## Open policy semantics question
+
+- `app.launch` is currently classified `READ_ONLY`, and `ExecutionPolicy` therefore allows execution at confidence >=85 without a separate capability-risk confirmation. It does dispatch an external Android Intent, but only opens a uniquely resolved app and does not perform an in-app transaction.
+- Review whether the taxonomy should distinguish `LOW_IMPACT_NAVIGATION` from genuinely read-only observation. Do not change execution behavior or confirmation requirements until this contract is explicitly settled.
