@@ -1,6 +1,6 @@
 ## Latest handoff — 2026-12-25
 
-- Live `main` HEAD: documentation checkpoint `b1397b8164adeeff3af775834c8acce2ce85d95c`; latest code-bearing SHA: `f87cc78696fec015b8c5f20471fdb290414f6f34` (the documentation commit does not change the code tree).
+- Live `main` HEAD: documentation checkpoint `d704b3fc887de3c16157ddccd5cc4e7e23d4d531` (parent `b1397b8164adeeff3af775834c8acce2ce85d95c`); latest code-bearing SHA: `f87cc78696fec015b8c5f20471fdb290414f6f34` (the documentation commit does not change the code tree).
 - Exact-SHA Android CI Run #338 (`51635534416`) for `f87cc78` completed successfully: shell validation, KernelSU ZIP validation, Android Lint, JVM tests, Debug APK build, and APK/module artifact uploads all passed.
 - Artifacts: `jarvis-android-apk-v0.5.0` and `jarvis-ksu-module-v0.1.1`; available from [Run #338](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51635534416), subject to the 14-day retention window.
 - `system.logcat.capture` now has a capability-specific 192 Ki-character bounded output budget for its fixed 500-line request; ordinary Root diagnostics remain at 14,000 characters. The logcat budget remains below the 256 Ki-character local snapshot cap. Runtime behavior and truncation on the target device are not yet validated.
