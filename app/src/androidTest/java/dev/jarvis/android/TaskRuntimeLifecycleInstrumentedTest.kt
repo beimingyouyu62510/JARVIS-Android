@@ -256,4 +256,68 @@ class TaskRuntimeLifecycleInstrumentedTest {
         }
     }
 
+
+    @Test
+    fun recreatedActivityReportsPendingLaunchAsInterruptedWithoutReplayingIt() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationSetupPending = false
+                SettingsStore.appForegroundVerificationLaunchPending = true
+            }
+
+            scenario.recreate()
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+                val field = MainActivity::class.java.getDeclaredField("chatMessages")
+                field.isAccessible = true
+                @Suppress("UNCHECKED_CAST")
+                val messages = field.get(activity) as MutableList<Pair<Boolean, String>>
+                assertTrue(messages.any { (_, message) ->
+                    message.contains("上次") || message.contains("previous app-launch request")
+                })
+            }
+        } finally {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationSetupPending = false
+                SettingsStore.appForegroundVerificationLaunchPending = false
+            }
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun settingsOnlyReturnDoesNotReportAnInterruptedAppLaunch() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationLaunchPending = false
+                SettingsStore.appForegroundVerificationSetupPending = true
+            }
+
+            scenario.recreate()
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertFalse(SettingsStore.appForegroundVerificationSetupPending)
+                assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+                val field = MainActivity::class.java.getDeclaredField("chatMessages")
+                field.isAccessible = true
+                @Suppress("UNCHECKED_CAST")
+                val messages = field.get(activity) as MutableList<Pair<Boolean, String>>
+                assertFalse(messages.any { (_, message) ->
+                    message.contains("上次") || message.contains("previous app-launch request")
+                })
+            }
+        } finally {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationSetupPending = false
+                SettingsStore.appForegroundVerificationLaunchPending = false
+            }
+            scenario.close()
+        }
+    }
+
 }
