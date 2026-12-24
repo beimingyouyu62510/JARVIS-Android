@@ -494,3 +494,13 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Current batch adds Android instrumentation around actual `TaskRuntime` construction: corrupt secondary review data must not hide healthy primary history; corrupt/unavailable primary history must prevent review-store initialization; a failed review write must leave the authoritative task snapshot and published review state unchanged.
 - Validation boundary: fast CI compiles Android instrumentation sources but does not execute them. No API 35 emulator run or physical OnePlus 9 Pro validation has been performed for the new runtime fault-isolation cases.
 - Next: inspect exact-SHA fast CI result; after it passes, run the manual API 35 instrumentation workflow for this batch. Do not start fresh-task revalidation until these failure boundaries are exercised. Never replay a recovered task or restore stale authorization.
+
+
+## Current checkpoint — review-store write failure injection (2026-12-24)
+
+- Main HEAD before this batch: `04824e9635478d1d5d0c872a5433d07dc3c26a9c`; exact-SHA Android CI #51582016474 completed successfully.
+- `TaskRuntime` now accepts an internal `RecoveryReviewStore` dependency, defaulting to the same app-private AtomicFile store. Production construction remains unchanged; tests can inject deterministic storage failures.
+- Replaced filesystem-directory manipulation in `failedReviewWriteLeavesAuthoritativeRecoverySnapshotUnchanged` with a store that loads from the real AtomicFile store and throws `IOException` on save. The test asserts review storage initializes, the write fails, the authoritative snapshot remains identical, and in-memory review state remains `NOT_REVIEWED`.
+- The primary-history parent directory is created before the secondary review bytes are written in `unavailablePrimaryHistoryDoesNotRewriteSecondaryReviewFile`; no directory-creation defect was found there.
+- The three runtime-level Android instrumentation cases are source changes only until a manual API 35 instrumentation workflow completes. No emulator or physical-device result is claimed.
+- Next: exact-SHA fast CI, then run the manual API 35 instrumentation suite. Do not expand recovery behavior until these failure boundaries pass.

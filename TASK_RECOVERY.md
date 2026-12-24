@@ -140,3 +140,13 @@ These rules govern the implemented read-only surface and the still-pending fresh
 - Review storage is secondary to authoritative task history. If review metadata is corrupt/unavailable, the UI retains the read-only recovery records and disables review mutations; it must not silently display NOT_REVIEWED or reset corrupt bytes.
 - Exact-SHA fast CI #51581477424 for UI code SHA `2fafb6072dbf3ed8e242025344e6464ccf008ac7` passed. This was fast CI, not emulator execution.
 - Runtime-level Android instrumentation is being added for three boundaries: secondary-store corruption isolation, primary-history failure gating, and failed review-write non-publication. Run the manual API 35 instrumentation workflow before calling these runtime cases verified.
+
+
+## Current checkpoint — review-store write failure injection (2026-12-24)
+
+- Main HEAD before this batch: `04824e9635478d1d5d0c872a5433d07dc3c26a9c`; exact-SHA Android CI #51582016474 completed successfully.
+- `TaskRuntime` now accepts an internal `RecoveryReviewStore` dependency, defaulting to the same app-private AtomicFile store. Production construction remains unchanged; tests can inject deterministic storage failures.
+- Replaced filesystem-directory manipulation in `failedReviewWriteLeavesAuthoritativeRecoverySnapshotUnchanged` with a store that loads from the real AtomicFile store and throws `IOException` on save. The test asserts review storage initializes, the write fails, the authoritative snapshot remains identical, and in-memory review state remains `NOT_REVIEWED`.
+- The primary-history parent directory is created before the secondary review bytes are written in `unavailablePrimaryHistoryDoesNotRewriteSecondaryReviewFile`; no directory-creation defect was found there.
+- The three runtime-level Android instrumentation cases are source changes only until a manual API 35 instrumentation workflow completes. No emulator or physical-device result is claimed.
+- Next: exact-SHA fast CI, then run the manual API 35 instrumentation suite. Do not expand recovery behavior until these failure boundaries pass.

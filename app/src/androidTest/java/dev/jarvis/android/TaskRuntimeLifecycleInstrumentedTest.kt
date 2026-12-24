@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 class TaskRuntimeLifecycleInstrumentedTest {
@@ -151,15 +152,20 @@ class TaskRuntimeLifecycleInstrumentedTest {
         val snapshot = attentionSnapshot()
         AtomicFileTaskSnapshotStore(snapshotFile).save(listOf(snapshot))
 
-        val runtime = TaskRuntime(context)
+        val backingStore = AtomicFileRecoveryReviewStore(reviewFile)
+        val failingStore = object : RecoveryReviewStore {
+            override fun load(): List<RecoveryReviewRecord> = backingStore.load()
+
+            override fun save(records: List<RecoveryReviewRecord>) {
+                throw IOException("injected review write failure")
+            }
+        }
+        val runtime = TaskRuntime(context, failingStore)
         try {
             assertTrue(runtime.snapshotStorageReady)
             assertTrue(runtime.recoveryReviewStorageReady)
-            // Make AtomicFile's destination undeletable so its commit cannot replace it.
-            reviewFile.mkdirs()
-            File(reviewFile, "blocker").writeText("keep directory non-empty")
 
-            assertThrows(Exception::class.java) {
+            assertThrows(IOException::class.java) {
                 runtime.recordRecoveryReview(
                     snapshot.taskId,
                     RecoveryReviewState.USER_REPORTED_COMPLETED,

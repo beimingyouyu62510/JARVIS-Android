@@ -10,7 +10,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Process-owned task runtime. Activity recreation must not destroy task state,
  * authorization coordination, cancellation state or the worker executor.
  */
-internal class TaskRuntime(context: Context) {
+internal class TaskRuntime(
+    context: Context,
+    reviewStore: RecoveryReviewStore = AtomicFileRecoveryReviewStore(
+        File(context.filesDir, "task-recovery/review.v1")
+    )
+) {
     val snapshotRepository = TaskSnapshotRepository(
         AtomicFileTaskSnapshotStore(File(context.filesDir, "task-recovery/snapshots.v1"))
     )
@@ -27,7 +32,7 @@ internal class TaskRuntime(context: Context) {
     // Review metadata is deliberately isolated from the authoritative execution history.
     // A review-store failure must never disable task execution or hide recovered snapshots.
     val recoveryReviewRepository = RecoveryReviewRepository(
-        AtomicFileRecoveryReviewStore(File(context.filesDir, "task-recovery/review.v1"))
+        reviewStore
     )
     private val reviewInitialization = initializeRecoveryReviewSafely(
         repository = recoveryReviewRepository,

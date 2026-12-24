@@ -539,3 +539,13 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - Exact-SHA Android CI #51581477424 for code SHA `2fafb6072dbf3ed8e242025344e6464ccf008ac7` completed successfully. The full fast workflow passed shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, Android instrumentation-source compilation, Debug APK build and both APK/module artifact uploads.
 - Added all-items recovery history and explicit user review/self-report actions backed only by the separate review metadata store. Original execution snapshots remain immutable; user reports are not verification and never initiate retry, adapter, or Root side effects.
 - Next validation batch adds Android runtime instrumentation for secondary review-store corruption, primary-history unavailability, and failed review writes. No emulator execution or physical-device validation is claimed until the matching exact-SHA instrumentation workflow completes.
+
+
+## Current checkpoint — review-store write failure injection (2026-12-24)
+
+- Main HEAD before this batch: `04824e9635478d1d5d0c872a5433d07dc3c26a9c`; exact-SHA Android CI #51582016474 completed successfully.
+- `TaskRuntime` now accepts an internal `RecoveryReviewStore` dependency, defaulting to the same app-private AtomicFile store. Production construction remains unchanged; tests can inject deterministic storage failures.
+- Replaced filesystem-directory manipulation in `failedReviewWriteLeavesAuthoritativeRecoverySnapshotUnchanged` with a store that loads from the real AtomicFile store and throws `IOException` on save. The test asserts review storage initializes, the write fails, the authoritative snapshot remains identical, and in-memory review state remains `NOT_REVIEWED`.
+- The primary-history parent directory is created before the secondary review bytes are written in `unavailablePrimaryHistoryDoesNotRewriteSecondaryReviewFile`; no directory-creation defect was found there.
+- The three runtime-level Android instrumentation cases are source changes only until a manual API 35 instrumentation workflow completes. No emulator or physical-device result is claimed.
+- Next: exact-SHA fast CI, then run the manual API 35 instrumentation suite. Do not expand recovery behavior until these failure boundaries pass.
