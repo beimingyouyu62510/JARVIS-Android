@@ -184,3 +184,13 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - The runtime now uses a separately testable initialization boundary for secondary review metadata.
 - JVM regression tests cover corrupt review-store isolation from healthy primary task history and the rule that review storage is not touched when primary task history is unavailable.
 - This verifies the failure-boundary logic, not Android process-death behavior or physical-device storage behavior. Review controls/history UI remain outstanding.
+
+
+## Recovered-task review UI — implementation batch (2026-12-24)
+
+- Added an all-items recovery history entry point from the Home recovery card; reviewed items remain visible and display their independent review state.
+- Read-only detail now offers three explicit user feedback actions: reviewed but unresolved, user-reported completed, and user-reported not completed.
+- Feedback writes only to the separate RecoveryReviewRepository; the original TaskRecoverySnapshot remains unchanged. No adapter, verifier, Root command, retry, or grant restoration is called.
+- Review-store unavailability is shown explicitly and disables feedback actions while preserving the read-only history.
+- Runtime timestamp handling is monotonic and repository persistence remains write-before-publish. Failed writes are surfaced without changing the original recovery record.
+- Exact-SHA CI and emulator/device validation are pending for this batch.

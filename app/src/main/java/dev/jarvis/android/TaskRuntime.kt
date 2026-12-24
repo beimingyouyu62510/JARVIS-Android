@@ -61,6 +61,14 @@ internal class TaskRuntime(context: Context) {
     fun dispatchPendingCompletions() = completionMailbox.dispatchPending()
     fun acknowledgeCompletion(taskId: String) = completionMailbox.acknowledge(taskId)
     fun publishCompletion(event: DiagnosticCompletion) = completionMailbox.publish(event)
+
+    fun recordRecoveryReview(taskId: String, state: RecoveryReviewState, nowMillis: Long = System.currentTimeMillis()) {
+        check(recoveryReviewStorageReady) { "Recovery review storage is unavailable" }
+        val previousTimestamp = recoveryReviewRepository.all()
+            .firstOrNull { it.taskId == taskId }
+            ?.updatedAtMillis ?: 0L
+        recoveryReviewRepository.put(taskId, state, maxOf(nowMillis, previousTimestamp))
+    }
 }
 
 class JarvisApplication : Application() {

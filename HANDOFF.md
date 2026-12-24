@@ -7,12 +7,12 @@
 
 ## Authoritative live checkpoint — 2026-12-24
 
-- Latest code SHA: `35e1acb6aa03bc5895716470db84a955931ca19b` (`Test Root invocation cancellation boundaries`). Subsequent commits only refresh handoff/development-state/product-gap documentation; always fetch live `main` before editing.
+- Latest verified code SHA: `d949bdc79561fe07c1408fdc689e1e6b0a3f4c3a`; latest documentation/workflow HEAD before this batch: `c66d7466ef5cf7a315575ade9725caf7423a5173`. Exact-SHA CI #51580930470 for `c66d746` passed all steps, including Lint, JVM tests, Android test-source compilation, Debug APK build and artifact uploads.
 - Root direct-process termination and output-reader close/join are isolated in `RootProcessLifecycle`; JVM coverage includes graceful exit, force escalation, bounded non-exit, already-exited process, pipe-close reader completion and reader join timeout.
 - Added explicit `RootInvocationGate` tests for cancellation before process attachment, cancellation after attachment, and cancellation after detachment. These verify the late-attach cleanup and prevent cancellation from touching a detached/completed process.
-- Exact-SHA Android CI #51560400042 for this HEAD is **pending**; previous run #51558021690 for parent SHA `cb8051ef...` was still in progress at last check. Do not treat either as green until the current HEAD run completes.
+- CI hang incident was resolved: `Thread.join(0)` had been treated as a non-blocking wait although Java defines it as indefinite. Fix is in `d949bdc`; CI timeout guards are in `c66d746`.
 - No emulator instrumentation or physical-device validation has been run for this batch. Direct process cleanup is bounded; descendant processes are not guaranteed to be terminated. See `PRODUCT_GAPS.md`.
-- Next: inspect exact-SHA CI #51560400042, fix any failures, then update the lifecycle reliability gap with verified evidence. Preserve the explicit OnePlus device validation gate.
+- Next: finish and exact-SHA validate recovery review/history UI. Then add focused Android instrumentation for review-store runtime isolation; physical OnePlus validation remains a separate user-only gate.
 
 ## 1. Historical checkpoint notes (do not override live status)
 
@@ -473,3 +473,13 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Exact-SHA Android CI #51580336041 passed on the fix commit. Gradle reported `BUILD SUCCESSFUL in 57s`; the complete workflow took about 102 seconds. Lint, JVM unit tests, Android test-source compilation, Debug APK assembly and artifact uploads completed.
 - Added CI safety limits: validation job timeout 15 minutes and combined Gradle validation step timeout 10 minutes. The single Gradle invocation is retained to avoid repeated configuration/startup overhead; task progress remains visible in its log.
 - This closes the 2026-12-24 CI hang. It does not constitute emulator instrumentation or physical-device validation.
+
+
+## Recovered-task review UI — implementation batch (2026-12-24)
+
+- Added an all-items recovery history entry point from the Home recovery card; reviewed items remain visible and display their independent review state.
+- Read-only detail now offers three explicit user feedback actions: reviewed but unresolved, user-reported completed, and user-reported not completed.
+- Feedback writes only to the separate RecoveryReviewRepository; the original TaskRecoverySnapshot remains unchanged. No adapter, verifier, Root command, retry, or grant restoration is called.
+- Review-store unavailability is shown explicitly and disables feedback actions while preserving the read-only history.
+- Runtime timestamp handling is monotonic and repository persistence remains write-before-publish. Failed writes are surfaced without changing the original recovery record.
+- Exact-SHA CI and emulator/device validation are pending for this batch.

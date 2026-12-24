@@ -182,23 +182,103 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
                 10f, muted
             ))
         }
+        recoveryCard.addView(space(8))
+        recoveryCard.addView(smallButton(SettingsStore.text("查看全部恢复历史", "View recovery history")) {
+            showRecoveryHistory(pending)
+        })
+        if (!runtime.recoveryReviewStorageReady) {
+            recoveryCard.addView(space(5))
+            recoveryCard.addView(label(
+                SettingsStore.text("审核记录暂不可用；原始恢复记录仍可查看。", "Review metadata is unavailable; original recovery records remain readable."),
+                10f, muted
+            ))
+        }
         content.addView(space(12))
         content.addView(recoveryCard)
     }
 
-    private fun showRecoveredTaskDetail(summary: RecoveredTaskSummary) {
+    private fun showRecoveryHistory(items: List<RecoveredTaskSummary>) {
+        if (items.isEmpty()) return
+        val labels = items.map {
+            val name = if (SettingsStore.isChinese()) it.capabilityLabelZh else it.capabilityLabelEn
+            "${name} · ${recoveryReviewLabel(it.taskId)}"
+        }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle(SettingsStore.text("上次操作未确认完成", "Previous action not confirmed"))
-            .setMessage(
-                (if (SettingsStore.isChinese()) summary.capabilityLabelZh else summary.capabilityLabelEn) +
-                    "\n\n" +
-                    SettingsStore.text(
-                        "JARVIS 无法确认上次操作是否完成。请先检查设备当前状态。此页面仅展示恢复记录，不会重试或执行任何命令。若要再次操作，请在对话输入框重新提出请求；系统会创建新任务并重新检查权限。",
-                        "JARVIS cannot confirm whether the previous action completed. Check the device's current state first. This screen only displays recovery metadata; it will not retry or execute commands. To act again, submit a new request in the conversation. JARVIS will create a new task and revalidate permissions."
-                    )
-            )
-            .setPositiveButton(SettingsStore.text("知道了", "OK"), null)
+            .setTitle(SettingsStore.text("恢复历史", "Recovery history"))
+            .setItems(labels) { _, index -> showRecoveredTaskDetail(items[index]) }
+            .setPositiveButton(SettingsStore.text("关闭", "Close"), null)
             .show()
+    }
+
+    private fun recoveryReviewLabel(taskId: String): String {
+        if (!runtime.recoveryReviewStorageReady) {
+            return SettingsStore.text("审核状态不可用", "Review unavailable")
+        }
+        return try {
+            when (runtime.recoveryReviewRepository.get(taskId)) {
+                RecoveryReviewState.NOT_REVIEWED -> SettingsStore.text("未查看", "Not reviewed")
+                RecoveryReviewState.REVIEWED_UNRESOLVED -> SettingsStore.text("已查看 · 结果未知", "Reviewed · unresolved")
+                RecoveryReviewState.USER_REPORTED_COMPLETED -> SettingsStore.text("用户报告已完成", "User reported completed")
+                RecoveryReviewState.USER_REPORTED_NOT_COMPLETED -> SettingsStore.text("用户报告未完成", "User reported not completed")
+            }
+        } catch (_: Exception) {
+            SettingsStore.text("审核状态不可用", "Review unavailable")
+        }
+    }
+
+    private fun showRecoveredTaskDetail(summary: RecoveredTaskSummary) {
+        val capability = if (SettingsStore.isChinese()) summary.capabilityLabelZh else summary.capabilityLabelEn
+        val message = capability + "\n\n" +
+            SettingsStore.text(
+                "JARVIS 无法确认上次操作是否完成。请先检查设备当前状态。这里的记录不会重试或执行任何命令。",
+                "JARVIS cannot confirm whether the previous action completed. Check the device's current state first. This record never retries or executes commands."
+            ) + "\n\n" +
+            SettingsStore.text("当前记录：", "Current review: ") + recoveryReviewLabel(summary.taskId) +
+            if (runtime.recoveryReviewStorageReady) {
+                "\n\n" + SettingsStore.text(
+                    "你的反馈只会作为独立备注保存，不会改变原任务结果，也不会授权重试。",
+                    "Your feedback is stored separately. It does not change the original task outcome or authorize a retry."
+                )
+            } else {
+                "\n\n" + SettingsStore.text(
+                    "审核存储不可用，因此暂时不能保存反馈。原始执行记录未受影响。",
+                    "Review storage is unavailable, so feedback cannot be saved. The original execution record is unchanged."
+                )
+            }
+        val builder = AlertDialog.Builder(this)
+            .setTitle(SettingsStore.text("上次操作未确认完成", "Previous action not confirmed"))
+            .setMessage(message)
+        if (runtime.recoveryReviewStorageReady) {
+            builder.setPositiveButton(SettingsStore.text("已查看，结果未知", "Reviewed, still unknown")) { _, _ ->
+                recordRecoveryReview(summary, RecoveryReviewState.REVIEWED_UNRESOLVED)
+            }.setNeutralButton(SettingsStore.text("我报告：已完成", "I report: completed")) { _, _ ->
+                recordRecoveryReview(summary, RecoveryReviewState.USER_REPORTED_COMPLETED)
+            }.setNegativeButton(SettingsStore.text("我报告：未完成", "I report: not completed")) { _, _ ->
+                recordRecoveryReview(summary, RecoveryReviewState.USER_REPORTED_NOT_COMPLETED)
+            }
+        } else {
+            builder.setPositiveButton(SettingsStore.text("知道了", "OK"), null)
+        }
+        builder.show()
+    }
+
+    private fun recordRecoveryReview(summary: RecoveredTaskSummary, state: RecoveryReviewState) {
+        try {
+            runtime.recordRecoveryReview(summary.taskId, state)
+            AlertDialog.Builder(this)
+                .setMessage(SettingsStore.text("反馈已保存。原始任务仍保持“结果未知”，不会自动重试。", "Feedback saved. The original task remains unresolved; nothing was retried."))
+                .setPositiveButton(SettingsStore.text("确定", "OK"), null)
+                .show()
+            if (currentTab == "home") showHome()
+        } catch (failure: Exception) {
+            AppLogger.warn("recovery_review_write_failed", "Recovery review feedback could not be saved", mapOf(
+                "exception" to failure.javaClass.simpleName
+            ))
+            AlertDialog.Builder(this)
+                .setMessage(SettingsStore.text("反馈保存失败，原始恢复记录未改变。", "Feedback could not be saved. The original recovery record is unchanged."))
+                .setPositiveButton(SettingsStore.text("确定", "OK"), null)
+                .show()
+        }
     }
 
     private fun buildNavigation(): View {

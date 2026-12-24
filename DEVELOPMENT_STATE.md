@@ -333,3 +333,13 @@
 - Exact-SHA Android CI #51580336041 passed on the fix commit. Gradle reported `BUILD SUCCESSFUL in 57s`; the complete workflow took about 102 seconds. Lint, JVM unit tests, Android test-source compilation, Debug APK assembly and artifact uploads completed.
 - Added CI safety limits: validation job timeout 15 minutes and combined Gradle validation step timeout 10 minutes. The single Gradle invocation is retained to avoid repeated configuration/startup overhead; task progress remains visible in its log.
 - This closes the 2026-12-24 CI hang. It does not constitute emulator instrumentation or physical-device validation.
+
+
+## Recovered-task review UI — implementation batch (2026-12-24)
+
+- Added an all-items recovery history entry point from the Home recovery card; reviewed items remain visible and display their independent review state.
+- Read-only detail now offers three explicit user feedback actions: reviewed but unresolved, user-reported completed, and user-reported not completed.
+- Feedback writes only to the separate RecoveryReviewRepository; the original TaskRecoverySnapshot remains unchanged. No adapter, verifier, Root command, retry, or grant restoration is called.
+- Review-store unavailability is shown explicitly and disables feedback actions while preserving the read-only history.
+- Runtime timestamp handling is monotonic and repository persistence remains write-before-publish. Failed writes are surfaced without changing the original recovery record.
+- Exact-SHA CI and emulator/device validation are pending for this batch.
