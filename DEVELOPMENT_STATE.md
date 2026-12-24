@@ -1,3 +1,10 @@
+## Privacy refinement — API 35 package-filtered foreground observation (2026-12-24)
+
+- Final implementation narrows ADR-0019 further: foreground verification is supported only on Android 15 / API 35 and later. This avoids using the older Usage Events API that cannot filter by package at the system query layer.
+- API 35+ uses UsageEventsQuery.Builder with both setPackageNames(exactTargetPackage) and setEventTypes(ACTIVITY_RESUMED). No other app's event records are returned by the filtered query.
+- On Android 8–14 (API 26–34), the optional verification feature reports unsupported and does not query UsageStats events. Normal app launching remains available.
+- This supersedes the earlier draft's API 26–28 MOVE_TO_FOREGROUND fallback. The permission remains explicit opt-in, disabled by default, and revocable.
+- Current code SHA: 71abfb5d9c87d9a62d93a421d441e876f10ef346. Exact-SHA fast CI Run #321 is pending; API 35 Instrumentation for this implementation is pending a manual run. No physical-device verification claim.
 ## Accepted app foreground observation — implementation checkpoint (2026-12-24)
 
 - User approved ADR-0019; status is now Accepted.

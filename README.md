@@ -36,7 +36,7 @@ JARVIS Android 是一个仍在积极开发中的开源 Android 个人助手项�
 | AI 模型接口 | 可选 OpenAI 云端规划；单步提案需用户确认；本地规则 fallback |
 | Root 能力 | 仅限当前注册的只读诊断，不提供通用 Shell |
 | 任务与恢复 | 已有受控任务生命周期、持久化快照和保守恢复基础 |
-| 结果验证 | Android Intent 被接受不等于目标任务成功；完整端到端验证尚未实现 |
+| 结果验证 | Android 15+ 可选验证目标应用是否进入前台；不验证应用内目标是否完成 |
 | 语音 / 唤醒词 | 尚未实现 |
 | 无障碍自动化 / 跨应用编排 | 尚未实现 |
 | 正式 Release | 尚未建立正式签名发布流程 |
@@ -59,13 +59,14 @@ JARVIS Android 是一个仍在积极开发中的开源 Android 个人助手项�
 - **任务生命周期：** 有任务状态协调、取消处理、持久化快照和执行前写入边界。
 - **保守任务恢复：** 对可能已经产生副作用的任务，不会在进程重启后自动重放。
 - **恢复历史与用户反馈：** 可以查看需要人工确认的历史记录，并单独记录用户反馈；用户报告不会被伪装成系统验证结果，也不会自动触发重试。
+- **可选应用前台验证：** 默认关闭；仅在用户启用并授予 Usage Access 后，于 Android 15（API 35）及以上按目标包名和前台事件类型进行系统级过滤。它只证明目标应用进入过前台，不证明应用内操作完成。
 
 ### 当前能力范围
 
 | 能力 | 是否需要 Root | 说明 |
 |---|---:|---|
 | 打开系统设置 | 否 | 仅确认 Intent 分发，不代表设置页面内的目标操作已完成 |
-| 启动已安装应用 | 否 | 按精确标签匹配；匹配不唯一时拒绝猜测 |
+| 启动已安装应用 | 否 | 按精确标签匹配；可选验证目标应用是否进入前台（Android 15+） |
 | 本地界面与设置 | 否 | 使用应用自身功能 |
 | 设备 / 电池只读诊断 | 是 | 通过受控 Root 诊断路径读取信息 |
 | Root 状态检查 | 是 | 只读检查 |
@@ -94,9 +95,9 @@ Root 只读诊断需要设备上的 Root 管理器授权。安装 APK 不会自�
 5. **先持久化再执行。** 关键任务状态在允许副作用发生前写入持久化存储；存储异常时采取 fail-closed 策略。
 6. **不自动重放不确定任务。** 进程中断后，可能已经执行过的任务进入待确认状态，不自动再次执行。
 7. **用户反馈不等于事实验证。** 用户可以报告结果，但这不会把任务状态伪装成系统验证成功。
-8. **最小权限优先。** 当前不要求默认开启 Accessibility 或 Usage Access；也不使用 `QUERY_ALL_PACKAGES` 作为应用匹配捷径。
+8. **最小权限优先。** Accessibility 不默认开启；Usage Access 仅在用户明确选择后用于 Android 15+ 的 `app.launch` 前台验证，并由系统查询按目标包名和 `ACTIVITY_RESUMED` 过滤；不使用 `QUERY_ALL_PACKAGES`。
 
-当前 Android Intent 适配器只能确认系统接受了启动请求。它不能证明目标应用已经进入预期页面，更不能证明用户目标已完成。因此这类任务会保留为待确认状态，而不是报告成功。
+未启用前台验证时，Android Intent 适配器只能确认系统接受了启动请求。启用后，Android 15+ 可验证指定应用是否在本次请求后进入前台；这仍不能证明目标页面或应用内操作已经完成。缺少匹配事件时，任务继续保持待确认状态。
 
 详见 [SECURITY.md](SECURITY.md)、[ARCHITECTURE.md](ARCHITECTURE.md) 和 [TASK_RECOVERY.md](TASK_RECOVERY.md)。
 
@@ -149,6 +150,7 @@ Root 只读诊断需要设备上的 Root 管理器授权。安装 APK 不会自�
 2. 在首页输入框中尝试当前版本支持的明确指令。
 3. 使用 Root 诊断功能时，按系统提示在 Root 管理器中审查并决定是否授权。
 4. 在本地日志界面查看事件；分享日志前请先检查并脱敏。
+5. 如需自动确认应用是否进入前台，可在「设置 → 应用前台验证」主动开启，并按系统提示授予 Usage Access。该选项默认关闭，仅支持 Android 15（API 35）及以上；不开启不影响启动应用。
 
 当前可尝试的指令示例（实际识别范围以当前代码为准）：
 
@@ -316,7 +318,7 @@ This is not a Root command launcher or a chat wrapper around scripts. The projec
 | AI provider | Optional OpenAI remote planning; one-action proposal review; deterministic local fallback |
 | Root capabilities | Registered read-only diagnostics only; no general-purpose shell |
 | Task and recovery | Controlled lifecycle, durable snapshots, and conservative recovery foundations |
-| Outcome verification | Intent acceptance is not task success; full end-to-end verification is not implemented |
+| Outcome verification | Optional Android 15+ foreground observation for app launch; no semantic in-app verification |
 | Voice / wake word | Not implemented |
 | Accessibility automation / cross-app orchestration | Not implemented |
 | Production release | No production signing/release pipeline yet |
@@ -339,13 +341,14 @@ Architecture documents describe the intended direction, not necessarily features
 - **Task lifecycle:** coordinated task states, cancellation handling, durable snapshots, and a write-ahead boundary before dispatch.
 - **Conservative recovery:** potentially side-effecting work is never automatically replayed after process restart.
 - **Recovery history and user feedback:** unresolved history can be inspected and user feedback recorded separately. A user report is not treated as system verification and never triggers an automatic retry.
+- **Optional app foreground verification:** disabled by default; after explicit opt-in and Usage Access grant, Android 15 (API 35)+ filters the system query by the exact target package and foreground event type. It proves only that the target app entered foreground, not that an in-app action completed.
 
 ### Current capability scope
 
 | Capability | Root required? | Notes |
 |---|---:|---|
 | Open Android Settings | No | Confirms Intent dispatch only, not completion of an action inside Settings |
-| Launch an installed app | No | Exact label matching; ambiguous matches are rejected |
+| Launch an installed app | No | Exact label matching; optional target foreground observation on Android 15+ |
 | Local UI and settings | No | App-local functionality |
 | Read-only device / battery diagnostics | Yes | Uses the controlled Root diagnostic path |
 | Root status check | Yes | Read-only |
@@ -374,9 +377,9 @@ Security is part of the execution architecture:
 5. **Persist before side effects.** Critical task state is durably written before dispatch; storage failures fail closed.
 6. **No blind replay.** Potentially dispatched tasks become unresolved after interruption and are not automatically executed again.
 7. **User reports are not verification.** A user may report an outcome, but that report does not become trusted system evidence.
-8. **Least privilege by default.** Accessibility and Usage Access are not default requirements; app discovery does not rely on `QUERY_ALL_PACKAGES`.
+8. **Least privilege by default.** Accessibility is not enabled by default. Usage Access is used only after explicit opt-in for `app.launch` foreground verification on Android 15+; Android's query filters by target package and `ACTIVITY_RESUMED`. App discovery does not rely on `QUERY_ALL_PACKAGES`.
 
-The current Android Intent adapter can establish that Android accepted a launch request. It cannot prove that the destination app reached the intended screen or that the user's goal was completed. Such tasks remain unresolved instead of being reported as successful.
+Without foreground verification, the Android Intent adapter proves only that Android accepted a launch request. With opt-in enabled on Android 15+, JARVIS can verify that the exact target app entered the foreground after this request. It still cannot prove that the intended screen appeared or that the user's in-app goal was completed. Missing evidence remains unresolved.
 
 See [SECURITY.md](SECURITY.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [TASK_RECOVERY.md](TASK_RECOVERY.md).
 
@@ -429,6 +432,7 @@ This is a CI-built Debug APK, **not a production-signed release**. Artifacts exp
 2. Try an explicit command currently supported by the local planner.
 3. For Root diagnostics, review and approve the request in your device's Root manager if you choose to.
 4. Inspect local events in the log screen. Review and redact logs before sharing.
+5. If you want JARVIS to confirm that a launched app entered the foreground, explicitly enable Settings → App foreground verification and grant Usage Access in Android Settings. This is off by default, requires Android 15 (API 35)+, and is not needed to launch apps.
 
 Example commands (recognition is limited and depends on the current implementation):
 
@@ -509,13 +513,14 @@ Latest known verification evidence:
 
 | Check | Result |
 |---|---|
-| Android CI for code commit `97c89581`, Run #51590325821 | Passed |
+| Previous Android CI, code commit `2f156313`, Run #51613458023 | Passed |
 | Lint / JVM tests / instrumentation-source compilation / Debug build for that commit | Passed |
 | Previous full API 35 emulator run, #51586283287 | 19 passed, 0 failed |
-| Full API 35 execution for the latest live-session task-recovery code | Pending manual run |
+| Foreground verification implementation, code commit `71abfb5d`, Android CI Run #321 | Pending | 
+| Full API 35 Instrumentation for the foreground verification implementation | Pending manual run |
 | OnePlus 9 Pro / crDroid / KernelSU Next physical-device validation | Pending |
 
-The previous 19-test emulator result must not be presented as a full test result for the latest code. A green fast CI run is not proof of physical-device compatibility.
+The previous 23-test emulator result (#32) predates the foreground-observation implementation and must not be presented as validation of it. A green fast CI run is not proof of physical-device compatibility.
 
 See [Android CI](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-ci.yml) for fast validation. Start the full emulator suite manually from [Android Instrumentation](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-instrumentation.yml). Test reports are retained as Actions artifacts for 14 days.
 
