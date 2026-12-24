@@ -290,6 +290,11 @@ class TaskRuntimeLifecycleInstrumentedTest {
 
     @Test
     fun recreatedActivityReportsPendingFirstUsePromptAsInterruptedWithoutReplayingIt() {
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("jarvis_settings", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("app_foreground_verification_prompt_pending", false)
+            .commit()
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
             scenario.onActivity {
