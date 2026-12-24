@@ -120,3 +120,12 @@ For current operational status, HANDOFF.md supersedes older chronology/status bu
 ## Trusted execution policy connected (2026-12-24)
 
 The deterministic planner now emits code-owned confidence only for exact recognized command forms; compound or ambiguous requests remain UNKNOWN. Explicit UI entry points and explicitly confirmed log capture use separate code-owned confidence values. The dispatcher carries this internal assessment to the authorization coordinator. After one-shot grant consumption and before any platform side effect, the coordinator evaluates ExecutionPolicy using canonical CapabilityRegistry risk, capability availability, consumed permission and explicit approval. Non-EXECUTE decisions do not dispatch; low confidence moves the task to AWAITING_USER without an execution identity. Regression tests cover exact boundaries, confidence propagation, low-confidence handoff and sensitive approval. Design rationale: [ADR-0004](docs/decisions/ADR-0004-live-trusted-execution-policy.md). Exact-SHA CI result is recorded after this commit's workflow completes.
+
+
+## Trusted execution and planner boundary verified (2026-12-24)
+
+- `921838a0a47241ddd760f2a6f01a231c4cd37fdb` connected code-owned confidence and canonical capability risk to the live authorization decision; its intermediate CI #230 failed.
+- Follow-up `21901c20c415a7a0268ac71e5691d32beff07239` tightened compound app-intent rejection and fixed app-name suffix truncation. Exact-SHA Android CI #231 (`51473984147`) completed successfully.
+- The failed intermediate run is retained as historical evidence; the current main HEAD is green.
+- The snapshot repository/codec contract remains hardened, but is not connected to live task execution or process startup. Process-level ownership and persist-before-side-effect integration remain the next P1 milestone.
+- No physical-device or Android instrumentation validation is claimed.

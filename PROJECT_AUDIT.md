@@ -381,7 +381,7 @@ No P0 issue was confirmed in this static audit. In particular, the reviewed impl
 | P1 | Bind verification evidence to task, step, capability and attempt identity | Task execution identity | Cross-task/cross-attempt evidence substitution tests rejected |
 | P1 | Make Root process state invocation-scoped or strictly single-owner; guarantee bounded cleanup | Root executor redesign | Deterministic overlap, cancel, timeout, interrupt and reader cleanup tests |
 | P2 | Correct logcat capture size/save semantics; stream bounded chunks rather than readLine whole lines | Root output pipeline | Short/typical/oversized capture tests and explicit truncation UX |
-| P2 | Implement strict UTF-8 snapshot decoding and validate semantic payloads | Snapshot codec | Malformed/truncated byte tests |
+| P2 | [x] Implement strict UTF-8 snapshot decoding and validate semantic payloads | Snapshot codec | Malformed/truncated byte tests; exact-SHA CI passed with snapshot hardening |
 | P2 | Add Android 15+/17 edge-to-edge and WindowInsets handling | UI layout policy | API 35+ and target-ROM visual regression |
 | P2 | Prevent stale KernelSU module marker from implying current active status | Module lifecycle contract | Disable/reboot/uninstall matrix |
 | P2 | Add tests for Android adapter, Root process runner, logger, settings and real AtomicFile | Test seams/instrumentation | CI includes relevant unit/instrumentation tests |
@@ -393,7 +393,7 @@ No P0 issue was confirmed in this static audit. In particular, the reviewed impl
 
 - [x] P1 planner false-positive guard: commit `958a891`, exact-SHA CI #222 success.
 - [x] P1 Root invocation isolation and bounded streaming: commit `15e4569`, exact-SHA CI #223 success.
-- [x] P1 snapshot repository/codec state-outcome invariants, legal transition enforcement, write-once dispatch boundary and strict UTF-8: implementation submitted in this batch; exact-SHA CI result pending.
+- [x] P1 snapshot repository/codec state-outcome invariants, legal transition enforcement, write-once dispatch boundary and strict UTF-8: implemented and exact-SHA CI verified in the snapshot hardening milestone.
 - [x] P1 verifier evidence identity (task/step/capability/attempt); current implementation is in-memory and single-step.
 - [ ] P1 process-level task/worker owner and live persistence integration.
 - [x] P1 trusted confidence policy integrated into live authorization path; see ADR-0004.
@@ -416,3 +416,12 @@ The audit is complete only when all production code paths, security boundaries, 
 ## Verification evidence provenance remediation (2026-12-24)
 
 The earlier finding that verification evidence lacked task/step/capability/attempt identity has been addressed in source and JVM tests. The verifier requires an immutable identity tuple and checks evidence equality; the lifecycle coordinator independently checks the same identity against the active task before recording an outcome. Tests cover cross-task, cross-step, cross-capability and cross-attempt evidence, plus stale identity at lifecycle commit. The current trusted in-process path prevents accidental misbinding; this is not a cryptographic defense against malicious code already executing inside the process. Step identity is currently `step-1`, and identity remains in-memory pending process-level task ownership and snapshot integration.
+
+
+#### Current execution-policy and planner verification (2026-12-24)
+
+- Current `main` HEAD is `21901c20c415a7a0268ac71e5691d32beff07239` (`Reject compound app intents and preserve app labels`).
+- Android CI #231 (`51473984147`) completed successfully for that exact SHA.
+- The immediately preceding commit `921838a0a47241ddd760f2a6f01a231c4cd37fdb` had CI #230 fail; the follow-up fix is what is verified green. This historical failure is not a failure of current HEAD.
+- Compound app-intent guard and app-name suffix regression tests are included in the passing current-HEAD workflow.
+- Next P1 remains moving task/worker ownership to process scope and connecting the hardened snapshot repository to live execution with persist-before-side-effect and conservative startup recovery.

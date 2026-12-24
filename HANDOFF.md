@@ -7,10 +7,11 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
-- Verified HEAD at handoff authoring: `a3e1d52e3a5b559b441f68f0405257f0fb8787a2`
-- Commit: `Correct identity-bound verification call sites and tests`
-- Android CI: [run #228](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51471558351) — completed successfully for the exact HEAD above.
-- This confirms the repository's configured automated checks for that commit. It does **not** establish physical-device, ROM, Root-manager, battery, thermal, or process-death validation.
+- Verified HEAD: `21901c20c415a7a0268ac71e5691d32beff07239`
+- Commit: `Reject compound app intents and preserve app labels`
+- Android CI: [run #231](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51473984147) — completed successfully for this exact SHA.
+- The immediately preceding intermediate commit `921838a0a47241ddd760f2a6f01a231c4cd37fdb` had CI #230 fail; the current follow-up commit above passed CI #231. Do not treat the intermediate failure as a current-HEAD failure.
+- This confirms configured automated checks only. It does **not** establish physical-device, ROM, Root-manager, battery, thermal, AtomicFile or process-death validation.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
 **Mandatory freshness check:** Before any code edit, fetch `main` and confirm its HEAD. Fetch the workflow run associated with that exact SHA; never assume the checkpoint above is still current. If HEAD has moved, inspect the intervening commits and use the new state.
