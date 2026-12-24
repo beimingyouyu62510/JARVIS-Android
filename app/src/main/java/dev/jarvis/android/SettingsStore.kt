@@ -57,9 +57,9 @@ object SettingsStore {
         set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_launch_pending", value).apply() }
 
     /** True after the user has made an explicit first-use choice about foreground verification. */
-    var appForegroundVerificationConsentPromptShown: Boolean
-        get() = ready() && prefs.getBoolean("app_foreground_verification_consent_prompt_shown", false)
-        set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_consent_prompt_shown", value).apply() }
+    var appForegroundVerificationConsentChoiceRecorded: Boolean
+        get() = ready() && prefs.getBoolean("app_foreground_verification_consent_choice_recorded", false)
+        set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_consent_choice_recorded", value).apply() }
 
     var logLevel: String
         get() = if (ready()) prefs.getString("log_level", "ALL") ?: "ALL" else "ALL"
