@@ -769,9 +769,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             AppForegroundObserver.hasUsageAccess(applicationContext)
         ) {
             Thread({
-                val observation = AppForegroundObserver(applicationContext).awaitForeground(
-                    result.packageName, result.dispatchStartedAtMillis
-                )
+                val observation = try {
+                    AppForegroundObserver(applicationContext).awaitForeground(
+                        result.packageName, result.dispatchStartedAtMillis
+                    )
+                } catch (_: Exception) {
+                    AppForegroundObservation.Unavailable(AppForegroundObservation.Reason.SERVICE_UNAVAILABLE)
+                }
                 val observedResult = when (observation) {
                     is AppForegroundObservation.Observed ->
                         result.copy(foregroundObservedAtMillis = observation.timestampMillis)
