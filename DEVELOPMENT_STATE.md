@@ -52,11 +52,8 @@
 - Clearly distinguish source implementation, JVM CI, emulator instrumentation and physical-device validation.
 - The user has authorized autonomous continuation when they say “继续”; pause only for material risk, irreversible action, missing user-only device validation or a genuinely ambiguous decision.
 
-## Latest continuation record — 2026-12-24 (instrumentation runner diagnosis)
+## Latest continuation record — 2026-12-24 (instrumentation runner)
 
-- Live main before the workflow fix: `9d18979e73367af700aad7d1ff45973a8493c1a2`.
-- Android CI run #51483728646: **success** for that exact SHA.
-- Android Instrumentation run #51483728760: **failure before tests**. Logs show the runner launched Android Emulator 37.3.10 with `-accel off`; that emulator build rejects software CPU emulation unless `ANDROID_I_WANT_MY_TCG=yes` is set. ADB consequently never found `emulator-5554`, and the action timed out waiting for boot.
-- Classification: CI infrastructure/configuration failure, not an app compile failure or failing instrumentation assertion. No emulator test actually ran.
-- Workflow change: set job-level `ANDROID_I_WANT_MY_TCG=yes` so TCG software CPU emulation is explicitly allowed when KVM is unavailable.
-- Next: inspect the exact-SHA rerun, verify emulator boot and `connectedDebugAndroidTest` execution, then fix any actual test failures. Emulator and physical-device verification remain pending.
+- On `9d18979e73367af700aad7d1ff45973a8493c1a2`, Android CI #51483728646 passed; instrumentation #51483728760 failed before tests because Android Emulator 37.3.10 rejected `-accel off` without `ANDROID_I_WANT_MY_TCG=yes`.
+- The first attempted workflow correction accidentally mapped the three file contents to the wrong paths. This was detected through live file and job verification; the recovery commit restores each file from the known-good parent and applies the intended workflow change with path-to-content mapping checked explicitly.
+- No app instrumentation test has run successfully yet. Verify the next exact-SHA emulator boot and `connectedDebugAndroidTest` execution before expanding test scope.

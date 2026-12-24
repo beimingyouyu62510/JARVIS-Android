@@ -1,50 +1,206 @@
-name: Android Instrumentation
+# Development handoff
 
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-  workflow_dispatch:
+> **Purpose:** Make every development session restartable from repository evidence, without depending on chat history or an individual assistant's memory.
+>
+> **Start here:** Read this file first, then [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md), [PRODUCT_GAPS.md](PRODUCT_GAPS.md), and the relevant source/tests. The live GitHub branch and exact-SHA CI results always override copied status text.
 
-permissions:
-  contents: read
+## 1. Current verified checkpoint
 
-jobs:
-  instrumentation:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # GitHub-hosted runners may not expose KVM. New emulator builds reject
-    # the action's automatic -accel off unless TCG is explicitly allowed.
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+- Branch: `main`
+- Last code-bearing checkpoint: `1d376b0f5ac9372f77bf6b80971ec07d3e0db148` (`Preserve invocation handle compile fix`). This handoff/documentation refresh is a docs-only follow-up; always fetch live `main` and its exact-SHA runs before coding.
+- At the code-bearing checkpoint, Android CI #51483463069 was queued; the subsequent docs-only commit triggers a fresh run.
+- At the code-bearing checkpoint, Android instrumentation #51483463041 was queued; the subsequent docs-only commit triggers a fresh run.
+- Previous exact-SHA Android CI #51481861632 passed for `b9a7c98323453f30e5d9c695a5061e4d5fa0c13b`; later invocation-evidence changes require the pending workflows above.
+- Invocation-bound one-shot evidence is implemented in `AuthorizedExecutionHandle` and documented in ADR-0006. An intermediate compile failure caused by a missing import during code relocation was corrected; the current HEAD includes the fix.
+- Android instrumentation source covers AtomicFile round-trip, interrupted-write rollback, corruption preservation, and process-runtime identity across MainActivity recreation. Emulator execution is pending.
+- CI and emulator results do not establish OnePlus 9 Pro / Android 17 / KernelSU Next physical-device behavior, Root-manager compatibility, battery/thermal behavior or real process-death behavior.
+- Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+**Mandatory freshness check:** Before any code edit, fetch `main` and confirm its HEAD. Fetch the workflow run associated with that exact SHA; never assume the checkpoint above is still current. If HEAD has moved, inspect the intervening commits and use the new state.
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools platforms;android-35 build-tools;35.0.0 emulator
+## 2. Product and engineering invariants
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+1. JARVIS is a practical goal-driven Android assistant, not a Root command launcher.
+2. The intended loop is Understand → Plan → Act → Verify → Learn. Do not claim a task succeeded merely because an API accepted a request.
+3. Local deterministic capabilities are the first execution layer; AI is a later proposal/planning layer.
+4. Model output is untrusted. Never execute model-generated shell text or let a model authorize its own capability calls.
+5. Every capability is code-defined, schema-validated, least-privilege, risk-checked, authorized and independently verified.
+6. Fail closed on uncertain authorization, invalid state, persistence failure, stale evidence or ambiguous intent.
+7. Never automatically replay a possibly side-effecting task after process death.
+8. Keep advanced permission/execution/recovery complexity internal; keep the user experience simple.
+9. Reliability, privacy, low resource use and offline usefulness take precedence over feature count.
+10. Do not begin broad Accessibility, always-on wake word, skill learning or provider expansion while task ownership, persistence and recovery remain incomplete.
 
-      - name: Run Android instrumentation tests on API 35 emulator
-        uses: ReactiveCircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          script: gradle --no-daemon connectedDebugAndroidTest
+## 3. What is implemented — and what is not
+
+### Implemented foundation (source and tests exist)
+
+- Typed capability registry, argument validation and execution routing.
+- One-shot grants bound to task, step, capability and normalized arguments.
+- Fresh Root preflight checks and explicit sensitive-log confirmation.
+- Task lifecycle and authorized task coordination.
+- Root invocation isolation, bounded chunked output, timeout/cancellation cleanup.
+- Unified route-bound verification; Android Intent acceptance remains unverified.
+- `AuthorizedExecutionHandle` binds immutable task/step/capability/attempt identity and canonical route; adapters complete it once, and a private token allows one verification only.
+- Snapshot codec/repository/storage foundation with PROPOSED-only creation, legal transitions, state/outcome consistency, write-once dispatch evidence and strict UTF-8 decoding; repository is live-wired to lifecycle and process startup with persist-before-side-effect behavior.
+- Pure Kotlin crash-recovery policy that does not replay potentially side-effecting operations; process-scoped runtime and acknowledgement-based Activity-safe completion mailbox are implemented.
+- Planner guards against common negation/quotation/conditional false positives; exact phrase boundaries now feed code-owned route confidence into the live execution policy.
+
+### Known limitations (not implemented or not yet verified)
+
+- Execution identity remains in-memory and single-step (`step-1`); the invocation token is not cryptographic attestation or a persisted multi-step execution record.
+- No complete Accessibility observation, destination-state verification or multi-app task closure.
+- No AI provider, voice pipeline, custom wake-word engine or persistent user-memory engine.
+- Android instrumentation tests and an API 35 emulator workflow are present, but the first successful exact-HEAD emulator run is pending.
+- No signed production release pipeline or physical-device validation is claimed.
+- OnePlus 9 Pro / crDroid / Android 17 / KernelSU Next real-device validation remains pending.
+
+When status is uncertain, inspect code and tests; do not promote a design document or TODO into an implementation claim.
+
+## 4. Next execution queue
+
+Work in this dependency order. Finish and verify one coherent batch before starting the next.
+
+### Completed — Trusted confidence policy in the live execution path
+- Exact local command grammar matches receive a code-owned route-confidence score; ambiguous/compound requests remain UNKNOWN.
+- The model/user text cannot set its own confidence field. Direct capability UI actions and explicitly confirmed system-log capture use distinct code-owned explicit-origin scores.
+- After the one-shot authorization grant is consumed, the live coordinator evaluates `ExecutionPolicy` using the canonical registry risk, trusted confidence, capability availability, confirmed permission and explicit approval.
+- Any non-EXECUTE decision transitions to confirmation, user handoff or blocked state before the platform side effect. Low-confidence handoff carries no execution identity and cannot dispatch.
+- Regression tests cover exact command boundaries, confidence propagation, low-confidence handoff and sensitive-action approval.
+- See [ADR-0004](docs/decisions/ADR-0004-live-trusted-execution-policy.md).
+
+### P1 — Process-level task ownership and durable task closure
+- [x] Introduce a process-level runtime owner; Activity recreation no longer shuts down the task worker or recreates task/auth/verification coordinators.
+- [x] Wire the hardened snapshot repository to live lifecycle transitions, with durable state changes committed before in-memory lifecycle publication.
+- [x] Persist the RUNNING write-ahead boundary before any capability side effect; persistence failure prevents authorization/dispatch.
+- [x] Keep grants, challenges, raw arguments, conversations and Root output out of snapshots.
+- [x] Restore state on startup without replay. Any task that may have dispatched becomes needs-attention/unknown until safely reconciled.
+- [x] Add JVM coverage for durable RUNNING boundary, persist-failure fail-closed behavior, dispatch/verification persistence and conservative process-restart recovery.
+- [x] Replace Activity-capturing worker completion callbacks with a lifecycle-safe process event/result channel; JVM mailbox tests cover listener replacement, pending retention and acknowledgement.
+- [x] Add instrumentation coverage for AtomicFile round-trip, interrupted-write rollback, corruption preservation, and Application runtime identity across Activity recreation. Exact-HEAD emulator result remains pending.
+- Evaluate Service/WorkManager only if task duration/background execution requirements justify them; do not add infrastructure speculatively.
+
+### P1 — Execution evidence provenance (implemented) and remaining platform validation
+- [x] Issue a route-bound `AuthorizedExecutionHandle` only after authorization consumption and durable RUNNING transition.
+- [x] Require adapters to complete the handle once; verifier validates the private token and consumes evidence once. Wrong-route, forged-token and replay attempts fail closed.
+- [x] Document the boundary and its limitations in [ADR-0006](docs/decisions/ADR-0006-authorized-execution-evidence.md).
+- [x] Add Android instrumentation source for AtomicFile round-trip/rollback/corruption and Application runtime identity across Activity recreation.
+- [ ] Obtain a successful exact-HEAD API 35 emulator run; then extend Activity background/foreground mailbox delivery and process-death tests.
+- Replace the placeholder single-step identity with real step/attempt records only when multi-step orchestration is introduced; persist only minimum safe recovery provenance.
+
+### P3 — Focused reliability and device validation
+- AtomicFile instrumentation source is present; after its emulator run, add targeted Root process, logger and Android adapter tests.
+- Resolve streamed log capture/truncation semantics, Android edge-to-edge/WindowInsets, KernelSU stale marker behavior, debug APK signer continuity and supply-chain hardening.
+- Build a repeatable manual test matrix for the user's OnePlus 9 Pro / current ROM / Android version / KernelSU Next, recording device, build SHA, steps, expected and actual results.
+- Distinguish CI, emulator, instrumentation and physical-device evidence.
+
+The detailed product priority order remains in [PRODUCT_GAPS.md](PRODUCT_GAPS.md); this queue is the immediate engineering handoff, not a competing roadmap.
+
+## 5. Session start protocol
+
+Every new development session must:
+
+1. Read this file and the latest [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md).
+2. Fetch the live `main` ref and latest commit; compare it with the checkpoint above.
+3. Fetch the Android CI run for the exact live HEAD. Record status and conclusion separately; an in-progress run is not green.
+4. Inspect commits since the last verified checkpoint and any changed files relevant to the next task.
+5. Read the actual source, tests and related ADR before editing. Do not rely on old chat summaries for current implementation details.
+6. Select the highest-priority unblocked task in Section 4; identify its acceptance criteria and regression risks before changing code.
+7. If a critical ambiguity or destructive/irreversible decision exists, stop and ask the user. Otherwise proceed autonomously within the agreed product contract.
+
+## 6. Definition of Ready and Done
+
+A change is **Ready** only when:
+- The user-visible/product problem is clear.
+- The affected module and current behavior are identified from source.
+- Dependencies, security/privacy impact and failure modes are understood.
+- Acceptance criteria and tests are specified.
+
+A change is **Done** only when:
+- Implementation, focused tests and necessary regression tests are committed together.
+- Lint and relevant test/build checks pass.
+- The exact commit SHA is known and the workflow for that exact SHA is completed successfully.
+- Documentation, roadmap, audit findings and ADRs are updated when the change alters architecture, behavior, risk or project direction.
+- Unverified device behavior is explicitly marked pending.
+- No unsupported success claim, hidden failing check or known regression is left behind.
+
+A green CI run is necessary evidence, not proof of physical-device correctness.
+
+## 7. Commit, CI and failure protocol
+
+- Work on the current mainline in one active code batch; avoid parallel edits to the same files.
+- Keep commits small, coherent, reviewable and revertible. Include source + tests + docs for the same change where practical.
+- Read the latest file/blob SHAs before creating replacements. Update `main` with expected-HEAD protection; if rejected, fetch and reconcile rather than force-pushing.
+- After a commit, verify the new branch HEAD equals the intended commit and fetch its exact workflow run.
+- If CI is red: stop feature work, inspect the failing job/step/log, fix the cause, add a regression test where appropriate, commit the fix and verify the new exact SHA.
+- Do not call a run successful while it is queued/in-progress, and do not infer success from only one job.
+- Never overwrite a user's intervening changes or rewrite shared history.
+
+## 8. Evidence and reporting vocabulary
+
+Use these labels consistently:
+
+- **Implemented:** present in source and supported by relevant tests.
+- **CI-verified:** the exact commit's full required workflow completed successfully.
+- **Device-verified:** tested on a named physical device, OS/ROM and build.
+- **Designed / planned:** documented but not implemented.
+- **Pending:** evidence or user action is still required.
+- **Blocked:** a concrete dependency or unresolved decision prevents safe progress.
+
+For each milestone, record: date, commit SHA, changed areas, tests, exact CI run/result, device validation state, known limitations and next action.
+
+Do not report every small operation to the user. Report milestone outcomes, meaningful risks, CI status, and only the device actions or decisions the user must perform.
+
+## 9. Session end / handoff update protocol
+
+Before ending a work session:
+
+1. Ensure all intended changes are committed, or clearly identify any uncommitted/unfinished work (prefer not to leave partial repository edits).
+2. Update this file's checkpoint, implementation status and next execution queue if they changed.
+3. Append a concise dated entry to [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md) containing commit SHA, exact CI run/result and any caveats.
+4. Update [PROJECT_AUDIT.md](PROJECT_AUDIT.md), [PRODUCT_GAPS.md](PRODUCT_GAPS.md) or an ADR when the change affects audit status, roadmap priority or architecture decisions.
+5. Verify that links and filenames are correct and that the live branch HEAD matches the handoff checkpoint.
+6. Leave one clear next action, not a vague instruction such as "continue improving."
+
+## 10. User interaction contract
+
+The user has authorized autonomous continuation when they say **“继续”**. Continue with the highest-priority unfinished task in this handoff and the live repository; do not ask for routine approval or repeat known context. Pause only for material risk, irreversible action, missing user-only device validation, or a genuinely ambiguous product decision. Keep progress reports concise.
+
+
+## 11. Latest continuation record — 2026-12-24
+
+- Confirmed CI #236 completed successfully for current HEAD `0e26b641ea48d47c1cca49428c8e52515497ec37`.
+- CI #235 passed the preceding failure-after-dispatch fix. Both full workflows completed successfully, including lint, JVM tests, Debug APK build and APK/KernelSU artifact upload.
+- Follow-up lifecycle fix: execution failures are legal from RUNNING and VERIFYING in both coordinator and orchestrator; MainActivity records failures from either state. Regression tests cover non-persisted and persisted lifecycle paths.
+- Immediate next task: remove Activity capture from process-owned worker completion paths using a process-level event/result channel; then add actual AtomicFile/instrumentation coverage.
+- Current device status: OnePlus 9 Pro / crDroid / Android 17 / KernelSU Next validation remains pending. Do not install an unverified module or describe CI as device validation.
+
+
+## 12. Latest continuation record — 2026-12-24 (Activity-safe completion)
+
+- Current HEAD `5d0f2987d3057ca31c32f37de5ce7283f631ba49`; exact-SHA Android CI #51480272422 completed successfully.
+- Added `DiagnosticTaskRunner` to remove Activity ownership from the process worker's execution closure.
+- Added `DiagnosticCompletionMailbox`: pending completions survive Activity replacement, listeners are weak references, UI delivery is acknowledged, and busy remains asserted until the resumed Activity acknowledges the result.
+- Added JVM tests for delivery after Activity replacement, acknowledgement, no redelivery after acknowledgement and pending completion retention.
+- Initial compile failure on `743c2f4` was a public/internal Kotlin API visibility mismatch; corrected in `57d0b7b`. The exact current HEAD CI passes.
+- Next: add platform-level AtomicFile/Activity recreation tests and test the new event flow on OnePlus 9 Pro / Android 17. No physical-device validation is claimed.
+
+
+## 13. Fail-closed task snapshot startup (2026-12-24)
+
+- [x] Application startup no longer fails solely because task snapshot initialization throws: TaskRuntime records the failure and continues in degraded mode.
+- [x] Repository remains uninitialized; all snapshot reads/writes remain rejected. No empty history is substituted and no corrupt file is overwritten.
+- [x] MainActivity displays a task-storage warning and blocks capability execution while durable history is unavailable.
+- [x] JVM test covers load failure, no empty-history fallback and no write attempt after failed load.
+- [ ] No automatic corruption repair/reset is performed. Preserve the original bytes for user-controlled diagnosis; a future export/repair workflow must be explicit and backup-first.
+- [ ] Android AtomicFile recovery and actual device validation remain pending.
+
+
+## 14. Latest continuation record — 2026-12-24 (API 35 emulator runner)
+
+- Live main before the runner fix: `9d18979e73367af700aad7d1ff45973a8493c1a2`.
+- Android CI #51483728646 completed successfully for that exact SHA.
+- Android Instrumentation #51483728760 failed before Gradle tests started. Logs show Android Emulator 37.3.10 exited because software CPU emulation was not explicitly enabled after the hosted runner disabled hardware acceleration. The emulator error recommends `ANDROID_I_WANT_MY_TCG=yes`.
+- A subsequent documentation/workflow commit accidentally mismapped file contents to paths. This was detected immediately by verifying the live workflow and job list; the next commit restores all three files from the known-good parent and applies only the intended workflow setting.
+- No instrumentation assertion or app test result has yet been produced. The next exact-SHA run must confirm that the emulator boots and executes `connectedDebugAndroidTest`.
+- Physical OnePlus 9 Pro validation remains pending.
