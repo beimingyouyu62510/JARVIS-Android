@@ -23,8 +23,8 @@ class AndroidCapabilityAdapterInstrumentedTest {
 
                 val result = adapter.launchInstalledApp("JARVIS Android")
 
-                assertTrue(result is AndroidCapabilityResult.AppLaunched)
-                result as AndroidCapabilityResult.AppLaunched
+                assertTrue(result is AndroidCapabilityResult.AppLaunchDispatched)
+                result as AndroidCapabilityResult.AppLaunchDispatched
                 assertEquals(activity.packageName, result.packageName)
                 assertEquals(activity.packageName, dispatched?.component?.packageName)
                 assertEquals(Intent.ACTION_MAIN, dispatched?.action)

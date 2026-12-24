@@ -97,7 +97,7 @@ jobs:
           PY
 
       - name: Run Android Lint, unit tests and debug build
-        run: gradle --no-daemon lintDebug testDebugUnitTest assembleDebug
+        run: gradle --no-daemon lintDebug testDebugUnitTest compileDebugAndroidTestKotlin assembleDebug
 
       # Keep installable outputs separate. The module artifact must contain
       # module.prop at the ZIP root so KernelSU can install it directly.

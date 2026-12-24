@@ -1,5 +1,7 @@
 # Development state
 
+> **Checkpoint (2026-12-24):** live `main` HEAD at session start was `4b0edbe5b6a3719fea404eade98335592a2d681e`. Android CI #51497274258 passed. API 35 instrumentation #51497274123 failed during `compileDebugAndroidTestKotlin` because two assertions still referenced the renamed `AppLaunched` result. The current batch fixes the stale test references, adds instrumentation-source compilation to fast CI, and makes emulator execution manual/batch-triggered. This checkpoint is not yet validated; fetch live `main` and exact-SHA runs before further edits.
+
 > **Checkpoint (2026-12-24):** attempted `main` checkpoint `0450a0d2813f2677746511358e8dc278de38c245` failed exact-SHA Android CI #51496944357 because one completion-handler consumer retained the old `AppLaunched` symbol. The fix is being applied to `AndroidCapabilityTaskCompletionHandler.kt`; do not treat this checkpoint as buildable. Its API 35 instrumentation run #51496944392 was still in progress at last check. The prior `fa2597b...` checkpoint passed Android CI #51496081963 and API 35 instrumentation #51496081974. Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
@@ -155,3 +157,14 @@
 - `AndroidCapabilityAdapter` now accepts an injectable dispatch function, keeping test dispatch isolated from actual Activity navigation.
 - Exact-SHA Android CI #51495461805 and API 35 instrumentation #51495461845 succeeded. The emulator used hardware acceleration and `connectedDebugAndroidTest` completed with `BUILD SUCCESSFUL`; report artifact ID `17731816372`.
 - These tests do not establish destination postconditions. Android Intent outcomes remain `NEEDS_ATTENTION` until independently observed, per ADR-0009.
+
+
+## Batch CI policy — 2026-12-24
+
+- Related implementation, regression tests and documentation are developed as one coherent batch and committed together where practical.
+- Every build-relevant push runs fast Android CI: shell and KernelSU package checks, Lint, JVM unit tests, Android instrumentation Kotlin source compilation, and Debug APK build/artifact upload.
+- Fast CI compiles `compileDebugAndroidTestKotlin` but does not boot an emulator. This catches stale instrumentation APIs/types early at lower cost.
+- API 35 AOSP ATD `connectedDebugAndroidTest` is manual-only through `workflow_dispatch`, triggered after a coherent Android batch, for milestone gates, or when framework behavior needs emulator evidence. The full instrumentation suite remains required at those gates.
+- Emulator concurrency no longer cancels an in-progress batch validation. Fast CI retains same-ref cancellation for superseded pushes.
+- A green fast CI does not imply emulator validation; report the two evidence levels separately. Never skip emulator validation at milestone/release gates.
+- Initial defect motivating this policy: exact-SHA Android CI #51497274258 passed because Android test sources were not compiled, while API 35 instrumentation #51497274123 failed at test-source compilation due to two stale `AppLaunched` references.

@@ -7,18 +7,12 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
-- Current `main` HEAD: `0450a0d2813f2677746511358e8dc278de38c245` (`Clarify Android app launch dispatch outcome semantics`). The next commit fixes a missed completion-handler reference discovered by exact-SHA CI.
-- Latest attempted code checkpoint: `0450a0d2813f2677746511358e8dc278de38c245`.
-- Exact-SHA Android CI #51496944357 failed at Kotlin compilation because `AndroidCapabilityTaskCompletionHandler.kt` still referenced the renamed `AppLaunched` result. Shell and KernelSU module checks passed; APK/module uploads were skipped. Treat this as a source compile failure, not an environment failure.
-- Exact-SHA API 35 instrumentation #51496944392 was still running at handoff refresh; it does not override the failed compile result. Earlier checkpoint `fa2597b...` passed both Android CI #51496081963 and API 35 instrumentation #51496081974 (report artifact ID `17731084429`).
-- The earlier `61b57c4...` checkpoint remains a historical passing checkpoint, not current `main`.
-- APK/module artifact IDs from the earlier run are not evidence that those artifacts were built from the current SHA; use the exact-SHA run artifacts when distributing builds. These are CI artifacts, not device-installation proof.
-- Seven Android instrumentation cases cover AtomicFile round-trip, interrupted-write rollback, corruption preservation, fresh-repository recovery, Activity recreation identity, stopped/resumed completion delivery, and actual `TaskRuntime` startup with corrupt durable history.
-- Corrupt-history startup confirms `snapshotStorageReady=false`, original bytes remain unchanged and repository reads stay unavailable rather than substituting empty history.
-- Hosted runner KVM setup succeeded. Emulator success does not prove OS-level process kill/relaunch or physical-device behavior.
-- Android Intent dispatch remains deliberately unverified: `startActivity()` acceptance only yields `NEEDS_ATTENTION`, never `VERIFIED`. The adapter result is named `AppLaunchDispatched`; all consumers must use this exact name. No destination read-back observer is implemented yet (ADR-0009).
+- Current `main` HEAD: `4b0edbe5b6a3719fea404eade98335592a2d681e` (`Fix renamed Android launch outcome consumer`).
+- Exact-SHA Android CI #51497274258 passed Lint, JVM unit tests, Debug APK build, shell validation, KernelSU module metadata/ZIP validation and artifact uploads.
+- Exact-SHA API 35 instrumentation #51497274123 failed before executing tests: `AndroidCapabilityAdapterInstrumentedTest.kt` still referenced the old `AppLaunched` type twice. This is a test-source compilation defect, not an emulator/runtime failure.
+- The next batch corrects those references, makes ordinary Android CI compile Android instrumentation sources (without booting an emulator), and changes the emulator workflow to manual batch-only dispatch.
+- Android Intent dispatch remains deliberately unverified: `startActivity()` acceptance only yields `NEEDS_ATTENTION`, never `VERIFIED`. The adapter result is `AppLaunchDispatched`; no destination read-back observer is implemented yet (ADR-0009).
 - Root output capture polls reader failures while the process runs. Ordinary IO failures terminate the child promptly and become typed `OutputReaderFailure`; fatal `Error` values are rethrown by the command thread after cleanup. Process-tree termination on all OEM Root implementations still needs device validation.
-- Failed task creation after a durable `PROPOSED` write removes only the unstarted in-memory task. Durable `PROPOSED` snapshots are safely evictable; active tasks remain protected. Durable and in-memory eviction use the same insertion order.
 - Physical OnePlus 9 Pro / Android 17 / KernelSU Next validation, Root-manager compatibility, battery/thermal behavior, and real OS process-death behavior remain pending.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
@@ -315,3 +309,13 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Exact-SHA Android CI #51495461805 and API 35 instrumentation #51495461845 both completed successfully. Instrumentation log confirms `disable-linux-hw-accel: false`, `connectedDebugAndroidTest`, `BUILD SUCCESSFUL`, and report artifact ID `17731816372`.
 - This validates framework query/Intent construction and dispatch boundaries on API 35. It does not verify that a destination Activity reached its intended state; dispatch remains `NEEDS_ATTENTION` under ADR-0009.
 - The package visibility `<queries>` declaration currently uses the launcher intent signature rather than `QUERY_ALL_PACKAGES`; retain least-privilege visibility and test it on supported OS versions.
+
+
+## Batch development and validation policy
+
+- Group related source fixes, regression tests and documentation into one coherent, reviewable batch before committing. Do not create a commit solely to trigger another full validation run for each tiny correction.
+- Every push still runs the fast Android CI. It includes `compileDebugAndroidTestKotlin`, so Android instrumentation source compilation errors are caught without starting an emulator.
+- API 35 emulator instrumentation is manual-only via GitHub Actions `workflow_dispatch`. Trigger it after a coherent Android batch, before a milestone, or when a change specifically needs framework/emulator evidence.
+- A manual emulator run validates the complete current instrumentation suite, not only the newest test. Keep regression cases in that suite.
+- If fast CI fails, stop the batch and fix it before requesting emulator validation. If emulator tests fail, inspect the exact failing test/log, fix and rerun the batch suite.
+- Never trade away required validation: manual-only means fewer duplicate emulator runs, not skipping emulator tests at meaningful gates. Record exact SHA and both workflow outcomes separately.
