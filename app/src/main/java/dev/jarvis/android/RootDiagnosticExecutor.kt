@@ -176,7 +176,7 @@ internal object RootCommandExecutor {
             } else {
                 reader?.join(1500)
                 if (reader?.isAlive == true) {
-                    truncated.set(true)
+                    capture.markIncomplete()
                     closeReader(runningProcess)
                 }
                 val resultOutput = output()
@@ -212,6 +212,8 @@ internal object RootCommandExecutor {
                 closeReader(it)
                 invocation.detachProcess(it)
             }
+            // Also propagate fatal reader errors on interruption/exceptional exits.
+            capture.throwIfFatalError()
         }
     }
 }

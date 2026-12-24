@@ -1,6 +1,6 @@
 # Development state
 
-> **Checkpoint (2026-12-24):** current `main` is `b73bb59ed3d0368b64f06fc74c639a068b6917e5` (workflow-only change). Android CI #51489048698 passed. Instrumentation #51489048706 completed its emulator test step successfully and is finishing cleanup. The preceding code-bearing SHA `95d9a1a1714c062f512d2859f7b11a8211b752a4` passed five API 35 instrumentation tests (0 skipped, 0 failed). Fetch live `main` and exact-SHA runs before every new edit.
+> **Checkpoint (2026-12-24):** current `main` is `7761728a3fcd2222adcd0edceb834de7727bdc29` (workflow-only change). Android CI #51489048698 passed. Instrumentation #51489048706 completed its emulator test step successfully and is finishing cleanup. The preceding code-bearing SHA `95d9a1a1714c062f512d2859f7b11a8211b752a4` passed five API 35 instrumentation tests (0 skipped, 0 failed). Fetch live `main` and exact-SHA runs before every new edit.
 
 ## Product contract
 
@@ -83,3 +83,9 @@
 - Root output-reader IOException is a partial/incomplete result, never silently complete output. Fatal Errors must not be swallowed on the reader thread; propagate them to the command thread after cleanup.
 - New fault-injection and output-capture JVM tests are included in the next code batch and require exact-SHA CI confirmation.
 - Hosted emulator baseline: five API 35 instrumentation tests passed on `95d9a1a...`; current workflow revision `b73bb59...` passed its instrumentation step and was awaiting final job cleanup at this checkpoint.
+
+
+### Root reader finalization correction
+
+- Final source review found a stale truncation flag reference after output capture was extracted. The follow-up uses `RootOutputCapture.markIncomplete()` and propagates remembered fatal reader Errors from the executor's `finally` block.
+- This correction is not validated until the next exact-SHA CI and emulator runs pass.

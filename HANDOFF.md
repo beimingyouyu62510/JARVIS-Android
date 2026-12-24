@@ -7,12 +7,12 @@
 ## 1. Current verified checkpoint
 
 - Branch: `main`
-- Current `main` checkpoint: `b73bb59ed3d0368b64f06fc74c639a068b6917e5` (`Stabilize hosted Android emulator workflow`). This commit changes CI configuration only; the immediately preceding code-bearing checkpoint is `95d9a1a1714c062f512d2859f7b11a8211b752a4`.
+- Current `main` checkpoint: `7761728a3fcd2222adcd0edceb834de7727bdc29` (`Stabilize hosted Android emulator workflow`). This commit changes CI configuration only; the immediately preceding code-bearing checkpoint is `95d9a1a1714c062f512d2859f7b11a8211b752a4`.
 - Android CI #51489048698 passed for the current workflow checkpoint. Android instrumentation #51489048706 has completed its emulator test step successfully; the overall job is still finishing post-job cleanup at this checkpoint.
 - Exact-SHA Android instrumentation #51487431942 passed on `95d9a1a1714c062f512d2859f7b11a8211b752a4`: five instrumentation tests completed, zero skipped and zero failed. This includes AtomicFile storage tests and Activity lifecycle/mailbox coverage.
 - The instrumentation workflow now filters out documentation-only changes, uses branch concurrency cancellation, attempts KVM permission setup and retains automatic software-emulation fallback. The exact-SHA `b73bb59...` run is the first validation of this revised workflow.
 - Invocation-bound one-shot evidence is implemented in `AuthorizedExecutionHandle` and documented in ADR-0006.
-- The next code batch (prepared but not yet on `main` at this checkpoint) adds a volatile runtime-fault marker for failed durable task closure, surfaces an explicit warning alongside diagnostic output, and isolates Root output capture so ordinary stream failures mark output incomplete while fatal Errors propagate to the command thread.
+- The current code batch adds a volatile runtime-fault marker for failed durable task closure, surfaces an explicit warning alongside diagnostic output, and isolates Root output capture so ordinary stream failures mark output incomplete while fatal Errors propagate to the command thread. A follow-up source review caught and is correcting a stale truncation-variable reference in the reader-timeout branch; the current exact-SHA CI run must validate the corrected follow-up.
 - CI and emulator results do not establish OnePlus 9 Pro / Android 17 / KernelSU Next physical-device behavior, Root-manager compatibility, battery/thermal behavior or real process-death behavior.
 - Product version remains V0.5.0; internal architecture commits do not imply a user-facing release.
 
@@ -233,3 +233,10 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Root output capture is isolated in `RootOutputCapture`: ordinary reader exceptions preserve bounded partial output but mark it incomplete; fatal `Error` values are remembered and rethrown on the command thread after reader cleanup.
 - JVM fault-injection tests cover repeated snapshot write failure and Root output reader IOException/Error/truncation. These tests require exact-SHA CI confirmation.
 - Physical OnePlus 9 Pro validation remains pending.
+
+
+## 18. Root reader cleanup follow-up — 2026-12-24
+
+- A final source review found one stale reference to the removed local truncation flag in the reader-still-alive branch.
+- The follow-up adds an explicit capture-level incomplete marker and checks for fatal reader Errors in the executor's `finally` block, covering interruption and exceptional exits as well as normal completion.
+- Treat the fix as unverified until the next exact-SHA Android CI and instrumentation runs complete.

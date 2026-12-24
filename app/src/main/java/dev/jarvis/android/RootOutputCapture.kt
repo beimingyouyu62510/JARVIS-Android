@@ -45,6 +45,8 @@ internal class RootOutputCapture(private val maxOutputChars: Int) {
 
     fun failure(): Throwable? = readerFailure.get()
 
+    fun markIncomplete() { incomplete.set(true) }
+
     fun isIncomplete(): Boolean = incomplete.get() || readerFailure.get() != null
 
     /** Must be called on the command thread after the reader has been joined. */
