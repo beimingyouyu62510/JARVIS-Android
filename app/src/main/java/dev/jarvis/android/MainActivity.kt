@@ -1710,6 +1710,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         }
                         .setPositiveButton(SettingsStore.text("继续打开", "Continue opening")) { _, _ ->
                             pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
                             pendingForegroundSetupConfirmationShown = false
                             executeCapability(commandToResume, showStatusMessage = false, expectedAppTarget = pendingTarget)
                             SettingsStore.appForegroundVerificationLaunchPending = false
@@ -1739,7 +1740,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         .setPositiveButton(SettingsStore.text("继续打开（不验证）", "Open without verification")) { _, _ ->
                             pendingForegroundSetupCommand = null
                             pendingForegroundSetupConfirmationShown = false
-                            executeCapability(commandToResume, showStatusMessage = false)
+                            executeCapability(commandToResume, showStatusMessage = false, expectedAppTarget = pendingTarget)
                             SettingsStore.appForegroundVerificationLaunchPending = false
                         }
                         .setOnCancelListener {
