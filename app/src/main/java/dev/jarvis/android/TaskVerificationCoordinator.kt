@@ -1,5 +1,7 @@
 package dev.jarvis.android
 
+import java.util.concurrent.atomic.AtomicBoolean
+
 /**
  * One-shot capability invocation ticket issued only after grant consumption and the
  * durable RUNNING transition. Adapters complete this ticket to produce bound evidence.
@@ -28,12 +30,12 @@ internal class AuthorizedExecutionHandle private constructor(
         return CapabilityExecutionEvidence.AndroidIntent(this, result, token)
     }
 
-    internal fun owns(evidence: CapabilityExecutionEvidence): Boolean =
-        evidence.invocation === this &&
-            completed.get() &&
-            completionToken != null &&
-            evidence.completionToken === completionToken &&
-            verified.compareAndSet(false, true)
+    internal fun owns(evidence: CapabilityExecutionEvidence): Boolean {
+        if (evidence.invocation !== this || !completed.get()) return false
+        val issuedToken = completionToken ?: return false
+        if (evidence.completionToken !== issuedToken) return false
+        return verified.compareAndSet(false, true)
+    }
 
     companion object {
         internal fun issue(identity: TaskExecutionIdentity, route: CapabilityRoute) =
