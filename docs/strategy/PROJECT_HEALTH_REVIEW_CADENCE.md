@@ -63,3 +63,8 @@ A lightweight check updates the authoritative checkpoint and handoff only when f
 ## Scheduling convention
 
 The cadence is measured from the adoption date and should be maintained in the handoff. If a scheduled review is missed, perform it at the next development session rather than silently shifting or skipping it. The first lightweight check is due 7 days after adoption; the first comprehensive audit is due 14 days after adoption. Milestone reviews are event-driven.
+
+
+## Engineering efficiency evolution
+
+The project uses `docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md` as the process-improvement policy. At every ~5-session development-batch boundary, review accumulated friction and trial at most one or two measurable process improvements. Include efficiency signals in the 7-day lightweight check and 14-day comprehensive audit. Routine reversible process improvements may be documented and implemented autonomously; material security, privacy, data-integrity, recurring-cost, release or product-direction changes require explicit approval. Do not trade away safety or validation quality for fewer CI runs.

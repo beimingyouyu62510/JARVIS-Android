@@ -939,3 +939,13 @@ This section supersedes earlier pending-instrumentation statements in this file.
 3. Ensure the transcript scroll viewport ends above the composer and the final message can be fully scrolled into view with the keyboard both open and closed.
 4. Add/adjust focused tests where feasible; then request a short OnePlus 9 Pro validation pass for keyboard open/close, long multi-line messages, TTS unavailable and speech-recognition unavailable states.
 5. Keep the home conversation-only. Do not reintroduce dashboard cards or persistent diagnostic notices.
+
+
+## Engineering process improvement system — 2026-12-25
+
+- Adopted `docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md` as an active policy for continuously improving planning, implementation, validation, handoff and release practices.
+- The mechanism is an evidence-led loop: observe → diagnose → propose → experiment → evaluate → standardize/revert → revisit.
+- Default full Android CI cadence is approximately one run per five meaningful work sessions, with earlier builds for coherent vertical slices or integration blockers and immediate focused validation for security, authorization, data-integrity, persistence/recovery or release-signing risks.
+- Do not weaken tests or safety gates to reduce CI frequency. Track completed outcomes, redundant/cancelled CI runs, rework, handoff friction, quality/safety and product alignment.
+- First experiment: use consolidated validation batches and evaluate actual CI/rework data at the next batch boundary. No efficiency gain is claimed before measurement.
+- Routine low-risk, reversible workflow improvements may be proposed and implemented autonomously with documentation. Material security/privacy/data/release/cost/product-direction changes still require user approval.

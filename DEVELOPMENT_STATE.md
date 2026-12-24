@@ -729,3 +729,12 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Screenshot review identified repeated Text-to-Speech-unavailable notices being appended as ordinary assistant chat messages. Changed unavailable speech-recognition / speech-playback feedback to short Toast notices; transient device-service availability must not pollute or duplicate the conversation transcript.
 - The same screenshots show the composer disappearing behind the IME in one state and the transcript being obscured by the composer in another. Manifest already requests `adjustResize`; this is not considered fixed by source inspection. Next batch must reproduce and address IME/window-inset sizing and transcript bottom-padding/scroll behavior on API 35+ and the OnePlus 9 Pro.
 - CI success is build/test evidence only. Keyboard behavior, font scaling, long messages and actual TTS/recognition availability remain physical-device validation items.
+
+
+## Engineering Efficiency Evolution System — 2026-12-25
+
+- Established `docs/strategy/ENGINEERING_EFFICIENCY_EVOLUTION.md` as the active process-improvement policy.
+- Process improvement now follows an evidence-led loop: observe, diagnose, propose, experiment, evaluate, standardize or revert, and revisit.
+- Default full Android CI cadence: approximately every five meaningful work sessions, not every user message. Earlier coherent integration builds and immediate risk-triggered validation remain allowed/required.
+- Track delivery flow, CI efficiency, rework, handoff/context quality, safety/quality and product alignment. Do not optimize CI count at the expense of tests or reliability.
+- First process experiment is consolidated validation batching. Its effectiveness is not yet measured; evaluate after the next completed batch.
