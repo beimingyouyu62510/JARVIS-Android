@@ -106,3 +106,12 @@ Operating rules now include: one active code batch at a time; small independentl
 ## Verification evidence provenance (2026-12-24)
 
 Implemented immutable `TaskExecutionIdentity` with task ID, step ID, capability ID and per-task attempt ID. It is created only when the trusted lifecycle enters RUNNING after authorization, retained through dispatch, attached to adapter evidence, and checked by both verifier and lifecycle coordinator before a result can be recorded. New attempts receive distinct IDs; revalidation clears the previous identity. Current scope remains single-step (`step-1`) and in-memory; explicit multi-step records and persistence are deferred to the process-level task owner milestone.
+
+
+## Handoff system established (2026-12-24)
+
+A dedicated [HANDOFF.md](HANDOFF.md) is the operational entry point for every development session. It defines the live-HEAD/exact-SHA CI freshness check, product invariants, implemented-vs-incomplete boundary, ordered next-work queue, session-start protocol, Ready/Done criteria, stop-the-line CI failure handling, evidence vocabulary, session-end update protocol and the user's "继续" continuation contract.
+
+The checkpoint recorded when this handoff was authored is `a3e1d52e3a5b559b441f68f0405257f0fb8787a2`; Android CI run #228 completed successfully for that exact SHA. HANDOFF.md requires rechecking live main and exact-SHA CI at the start of every later session. This CI result is not physical-device validation.
+
+For current operational status, HANDOFF.md supersedes older chronology/status bullets in this file when they conflict. This file remains the technical development log and history; PRODUCT_GAPS.md remains the authoritative product roadmap.
