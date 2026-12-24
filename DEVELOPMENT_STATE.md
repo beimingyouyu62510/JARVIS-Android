@@ -695,3 +695,12 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Signing audit: Debug build currently has no explicit signing config; CI runs `assembleDebug` on a fresh hosted runner, so the default debug keystore is not persistent across runs.
 - Planned implementation: optional persistent CI Debug signing from `JARVIS_DEBUG_*` Actions secrets, separate Release signing from `JARVIS_RELEASE_*` secrets, and a hard guard against unsigned Release builds.
 - Until Debug secrets are configured, CI artifacts remain ephemeral-signed and are not guaranteed to update previous CI installs. See `docs/strategy/APP_SIGNING.md`.
+
+
+## Unified conversation interface MVP — 2026-12-25
+
+- User approved making the conversation-first assistant experience the primary interaction model.
+- Scope: unify text composer, Android system speech recognition draft input, optional on-device TTS playback, inline AI proposal approval, task progress messages and execution outcomes.
+- Safety: speech transcripts are drafts only and require explicit send; AI proposal approval remains a separate explicit user action and is revalidated by local capability/authorization/task lifecycle; no wake-word/background microphone service or new microphone permission is added.
+- The primary home screen is conversation-first; detailed diagnostics remain in Logs/diagnostic history rather than competing with the conversation.
+- Exact code SHA and CI status: pending commit. Physical-device voice/IME/accessibility checks remain open.

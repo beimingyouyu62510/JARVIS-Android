@@ -59,3 +59,15 @@
 - Voice interaction is a first-class future mode, not a decorative microphone button. When speech recognition is implemented, the composer should switch states in place (idle / listening / transcribing / ready-to-send / sending / error), preserve a visible cancel/stop action, and never auto-execute a low-confidence transcript. Keep text input available as fallback.
 - Future conversation content must support long assistant responses, task progress cards, permission/confirmation prompts, recoverable errors, attachments and playback controls without covering the composer. Transcript scroll position should follow new messages only when the user is already near the bottom; otherwise show a “new response” affordance.
 - Device verification must cover Gboard and at least one alternate keyboard, gesture and 3-button navigation, portrait/landscape, 115% and 140% app font scales, long Chinese/English prompts, multiline drafts, keyboard open/close animation, and all three tabs.
+
+
+## Unified assistant conversation MVP — 2026-12-25
+
+- Product direction: one continuous conversation surface is the primary home experience. Text input, voice input/output, task progress, approval and outcome messages belong to the same interaction flow.
+- Home is conversation-first: remove the oversized system overview, duplicated device-tools panel and separate latest-diagnostic panel from the primary path. Keep local-core/AI mode as compact status, recovery attention visible, and contextual suggestions only for a new conversation.
+- Text remains the always-available fallback. Speech input uses Android's system `RecognizerIntent` handoff; recognized speech is placed in the composer as an editable draft and is never auto-submitted. This avoids adding a direct microphone permission or background recording service in this MVP.
+- Assistant replies expose optional on-device TextToSpeech playback. Speech output is user-triggered, can be interrupted by starting voice input, and degrades to text when no TTS engine is ready.
+- Remote AI proposals are rendered as inline conversation approval cards with explicit Cancel and Approve actions. Approval still flows through the existing local capability/authorization/task-lifecycle checks; no model response can bypass them.
+- Capability dispatch adds a conversational progress update. Existing dispatch/verification outcomes and diagnostic completions remain assistant messages, including explicit wording when the destination action cannot be verified.
+- This is an interaction MVP, not a full voice agent: no wake word, continuous listening, streaming transcription, full-duplex interruption, persistent conversation database, or multi-step agent plan is included. These require separate lifecycle, privacy, battery and safety design.
+- Follow-up acceptance: keyboard/IME visibility, voice recognition cancellation/no-result/provider missing, transcript editing before send, TTS missing/unsupported locale, long responses, inline approval/cancel, Root task cancellation/completion, rotation/process recreation and accessibility font scaling.

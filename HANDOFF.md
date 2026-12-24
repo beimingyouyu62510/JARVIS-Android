@@ -896,3 +896,12 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Signing setup and migration instructions: `docs/strategy/APP_SIGNING.md`.
 - Until the Debug key is created and all four Debug secrets are configured, CI APKs remain ephemeral-signed and cannot be promised as in-place upgrades. First migration may require one uninstall; export logs first because uninstall clears app data.
 - Never commit keys or passwords. User must generate and back up the persistent Debug keystore locally, then add the four `JARVIS_DEBUG_*` repository secrets. The separate Release keystore and four Release secrets can be added before the first formal Release build.
+
+
+## Unified conversation interface — 2026-12-25
+
+- Product direction accepted: JARVIS is a conversation-first assistant. Text, voice, task progress, approvals and outcomes share one continuous interaction surface.
+- MVP implementation: home conversation-first layout; system overview/tools/latest-result panels removed from the main path; compact core/AI status; contextual starter prompts; inline AI proposal review; capability progress and result messages.
+- Voice input delegates to Android system speech recognition and returns an editable draft; it never auto-submits. Assistant messages can be read aloud using Android TextToSpeech. Text remains the fallback. No direct microphone permission or always-on listener is added.
+- Code-bearing SHA for this work: pending commit/CI. Verify exact-SHA CI before installation. Physical OnePlus 9 Pro verification is still required.
+- Explicitly out of scope for this MVP: wake word, background recording, streaming speech, full-duplex interruption, persistent chat database, multi-step plan execution and Accessibility UI automation.

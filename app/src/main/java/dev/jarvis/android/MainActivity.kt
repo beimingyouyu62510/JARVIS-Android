@@ -9,6 +9,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.provider.Settings
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -21,15 +23,22 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningCompletionListener {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
+    private lateinit var conversationScroll: ScrollView
     private lateinit var composerHost: LinearLayout
     private lateinit var navigationBar: View
     private lateinit var chatInput: EditText
     private var keyboardVisible = false
+    private var speechOutput: TextToSpeech? = null
+    private var speechOutputReady = false
+    private var pendingAiPlan: ValidatedAiPlan? = null
+    private var pendingAiRequestId: Long? = null
+    private val voiceInputRequestCode = 8101
     private val runtime: TaskRuntime get() = (application as JarvisApplication).taskRuntime
     private val busy: AtomicBoolean get() = runtime.busy
     private val diagnosticCancellationRequested: AtomicBoolean get() = runtime.diagnosticCancellationRequested
@@ -88,7 +97,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             background = screenBackground()
         }
         root.addView(buildHeader(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(8), dp(12), dp(4)) })
-        val scroll = ScrollView(this).apply {
+        conversationScroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
         }
@@ -96,8 +105,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(16), dp(18), dp(24))
         }
-        scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(
+        conversationScroll.addView(content)
+        root.addView(conversationScroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
@@ -135,6 +144,9 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }
         applyTheme()
         showHome()
+        speechOutput = TextToSpeech(this) { status ->
+            speechOutputReady = status == TextToSpeech.SUCCESS
+        }
     }
 
     private fun buildHeader(): View {
@@ -323,16 +335,27 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(5), dp(7), dp(5))
-            background = glassBackground(20, accented = true)
-            minimumHeight = dp(56)
+            setPadding(dp(6), dp(5), dp(6), dp(5))
+            background = glassBackground(22, accented = true)
+            minimumHeight = dp(60)
         }
+        val voice = TextView(this).apply {
+            text = "🎙"
+            textSize = scaledTextSize(18f)
+            gravity = Gravity.CENTER
+            contentDescription = SettingsStore.text("语音输入", "Voice input")
+            setTextColor(cyan)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { startVoiceInput() }
+        }
+        composer.addView(voice, LinearLayout.LayoutParams(dp(46), dp(48)))
         chatInput = EditText(this).apply {
-            hint = SettingsStore.text("输入任务，描述你想完成的事…", "Describe what you want JARVIS to do…")
+            hint = SettingsStore.text("发送消息或描述任务…", "Message JARVIS or describe a task…")
             textSize = scaledTextSize(15f)
             setTextColor(white)
             setHintTextColor(muted)
-            setPadding(dp(9), dp(8), dp(9), dp(8))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             minLines = 1
             maxLines = 4
             minHeight = dp(48)
@@ -351,19 +374,56 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
         ))
         val send = TextView(this).apply {
-            contentDescription = SettingsStore.text("发送任务", "Send task")
+            contentDescription = SettingsStore.text("发送消息", "Send message")
             text = "↑"
             textSize = scaledTextSize(23f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(5, 20, 34))
-            background = roundedBackground(cyan, 14)
+            background = roundedBackground(cyan, 16)
             isClickable = true
             isFocusable = true
             setOnClickListener { submitComposerMessage() }
         }
         composer.addView(send, LinearLayout.LayoutParams(dp(48), dp(48)))
         return composer
+    }
+
+    private fun startVoiceInput() {
+        speechOutput?.stop()
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE,
+                if (SettingsStore.isChinese()) "zh-CN" else Locale.getDefault().toLanguageTag()
+            )
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(
+                RecognizerIntent.EXTRA_PROMPT,
+                SettingsStore.text("请说出你希望 JARVIS 完成的事情", "Speak the task you want JARVIS to do")
+            )
+        }
+        try {
+            startActivityForResult(intent, voiceInputRequestCode)
+        } catch (_: Exception) {
+            addChatMessage(false, SettingsStore.text(
+                "当前设备没有可用的语音识别服务。你仍然可以使用文字输入。",
+                "No speech recognition service is available. You can continue using text input."
+            ))
+            showHome()
+        }
+    }
+
+    private fun speakAssistantMessage(message: String) {
+        if (!speechOutputReady) {
+            addChatMessage(false, SettingsStore.text(
+                "当前设备的语音朗读服务尚未就绪；文字回复仍然可用。",
+                "Text-to-speech is not ready on this device. The written reply is still available."
+            ))
+            return
+        }
+        speechOutput?.language = if (SettingsStore.isChinese()) Locale.SIMPLIFIED_CHINESE else Locale.getDefault()
+        speechOutput?.speak(message.take(3_000), TextToSpeech.QUEUE_FLUSH, null, "jarvis-assistant-reply")
     }
 
     private fun submitComposerMessage() {
@@ -407,85 +467,76 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         content.removeAllViews()
         diagnosticButtons.clear()
 
-        content.addView(label(SettingsStore.text("个人智能助手  /  PERSONAL ASSISTANT", "PERSONAL ASSISTANT  /  LOCAL CORE"), 9f, cyan, true))
-        content.addView(space(8))
-        content.addView(label(SettingsStore.text("有什么我可以帮你？", "What can I do for you?"), 27f, white, true))
-        content.addView(space(4))
-        content.addView(label(SettingsStore.text("直接告诉 JARVIS 你的目的。", "Tell JARVIS what you want to get done."), 12f, muted))
-        content.addView(space(16))
-
-        val statusCard = card().apply {
-            background = glassBackground(20)
-            setPadding(dp(15), dp(14), dp(15), dp(14))
-        }
-        statusCard.addView(label(SettingsStore.text("系统概况", "SYSTEM OVERVIEW"), 9f, muted, true))
-        statusCard.addView(space(9))
-        statusCard.addView(statusLine(
-            SettingsStore.text("本地任务核心", "LOCAL TASK CORE"),
-            if (runtime.snapshotStorageReady) SettingsStore.text("已就绪", "READY") else SettingsStore.text("存储异常 · 已禁用", "STORAGE ERROR · DISABLED"),
-            if (runtime.snapshotStorageReady) green else Color.rgb(225, 155, 65)
+        content.addView(label(
+            SettingsStore.text("你的助手", "YOUR ASSISTANT"), 11f, cyan, true
         ))
+        content.addView(space(4))
+        content.addView(label(
+            SettingsStore.text("我们开始吧。", "What can I help you with?"), 24f, white, true
+        ))
+        content.addView(space(8))
+
+        val statusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val coreStatus = label(
+            if (runtime.snapshotStorageReady) SettingsStore.text("● 本地核心就绪", "● LOCAL CORE READY")
+            else SettingsStore.text("● 核心受限", "● CORE LIMITED"),
+            11f, if (runtime.snapshotStorageReady) green else Color.rgb(225, 155, 65), true
+        )
+        statusRow.addView(coreStatus, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val aiConfigured = runCatching { runtime.aiCredentialStore.hasApiKey() }.getOrDefault(false)
+        statusRow.addView(label(
+            if (aiConfigured) SettingsStore.text("云端规划已启用", "REMOTE AI ON")
+            else SettingsStore.text("本地模式", "LOCAL MODE"),
+            10f, muted
+        ))
+        content.addView(statusRow)
+
         if (!runtime.snapshotStorageReady) {
             content.addView(space(10))
             val warning = card().apply {
                 background = roundedBackground(Color.rgb(92, 54, 24), 14)
-                setPadding(dp(14), dp(12), dp(14), dp(12))
             }
             warning.addView(label(
                 SettingsStore.text(
                     "任务历史无法安全读取。为防止覆盖旧记录或重复执行，JARVIS 已暂时禁用所有任务操作。现有数据不会被自动删除或重置。",
-                    "Task history could not be read safely. To prevent overwriting records or replaying work, task execution is disabled. Existing data has not been deleted or reset."
+                    "Task history could not be read safely. Actions are disabled to prevent overwriting records or replaying work. Existing data has not been deleted."
                 ), 12f, Color.WHITE, true
             ))
             content.addView(warning)
         }
-        statusCard.addView(statusLine(SettingsStore.text("Root 能力", "ROOT ACCESS"), SettingsStore.text("按需授权", "ON DEMAND"), cyan))
-        val aiConfigured = runCatching { runtime.aiCredentialStore.hasApiKey() }.getOrDefault(false)
-        statusCard.addView(statusLine(
-            SettingsStore.text("AI 服务", "AI PROVIDER"),
-            if (aiConfigured) SettingsStore.text("已配置 · 云端规划", "CONFIGURED · REMOTE PLANNING")
-            else SettingsStore.text("未配置 · 本地规划", "NOT CONFIGURED · LOCAL PLANNER"),
-            if (aiConfigured) cyan else muted
-        ))
-        content.addView(statusCard)
-        addRecoveredTaskCard()
-        content.addView(space(18))
 
-        content.addView(label(SettingsStore.text("与 JARVIS 对话", "JARVIS CONVERSATION"), 10f, muted, true))
-        content.addView(space(8))
+        addRecoveredTaskCard()
+        content.addView(space(14))
+        content.addView(label(
+            SettingsStore.text("对话", "CONVERSATION"), 10f, muted, true
+        ))
+        content.addView(space(6))
         val conversation = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setPadding(dp(10), dp(8), dp(10), dp(8))
             background = glassBackground(20)
         }
         if (chatMessages.isEmpty()) {
             addChatBubble(conversation, false, SettingsStore.text(
-                "你好，我是 JARVIS。你可以直接告诉我想做什么。\n\n目前我可以打开系统设置和已安装应用、读取设备与电池信息、检查 Root 和 KernelSU 模块。更多能力正在构建中。",
-                "Hello, I'm JARVIS. Tell me what you'd like to do.\n\nI can currently open Android Settings, read device and battery information, and inspect Root and KernelSU modules. More capabilities are being built."
+                "你好，我是 JARVIS。你可以打字，也可以使用语音告诉我目标。\n\n我会先理解请求，再检查本机能力和授权；需要你确认时会停下来，不会擅自执行不确定的操作。",
+                "Hello, I'm JARVIS. Type a message or use voice to tell me your goal.\n\nI'll interpret it, check local capabilities and authorization, and pause for your confirmation when needed. I won't guess or execute uncertain actions."
             ))
         } else {
-            chatMessages.takeLast(12).forEach { (fromUser, message) ->
+            chatMessages.takeLast(30).forEach { (fromUser, message) ->
                 addChatBubble(conversation, fromUser, message)
             }
         }
-        content.addView(conversation, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        content.addView(space(10))
+        content.addView(conversation, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
 
-        val quickTitle = label(SettingsStore.text("试试这些指令", "TRY A COMMAND"), 9f, muted, true)
-        content.addView(quickTitle)
-        content.addView(space(7))
-        val quickRowOne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        quickRowOne.addView(quickAction(SettingsStore.text("打开系统设置", "Open Settings")) { handleChatMessage(SettingsStore.text("打开系统设置", "Open Settings")) }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        quickRowOne.addView(View(this), LinearLayout.LayoutParams(dp(6), 1))
-        quickRowOne.addView(quickAction(SettingsStore.text("查看电池信息", "Battery report")) { handleChatMessage(SettingsStore.text("查看电池信息", "Show battery information")) }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        content.addView(quickRowOne)
-        content.addView(space(6))
-        val quickRowTwo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        quickRowTwo.addView(quickAction(SettingsStore.text("检查 Root", "Check Root")) { handleChatMessage(SettingsStore.text("检查 Root", "Check Root")) }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        quickRowTwo.addView(View(this), LinearLayout.LayoutParams(dp(6), 1))
-        quickRowTwo.addView(quickAction(SettingsStore.text("查看模块", "List modules")) { handleChatMessage(SettingsStore.text("查看模块", "List KernelSU modules")) }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        content.addView(quickRowTwo)
-        content.addView(space(10))
+        pendingAiPlan?.let { plan ->
+            content.addView(space(8))
+            addAiPlanReviewCard(content, plan, pendingAiRequestId ?: return@let)
+        }
 
         if (busy.get()) {
             content.addView(space(8))
@@ -495,61 +546,68 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 diagnosticCancellationRequested.set(true)
                 val processStopped = RootCommandExecutor.cancelActive()
                 addChatMessage(false, if (processStopped) {
-                    SettingsStore.text("已请求取消任务，正在停止 Root 进程并保留部分结果。", "Task cancellation requested; stopping the Root process and preserving partial output.")
+                    SettingsStore.text("已请求取消任务，正在停止 Root 进程并保留部分结果。", "Cancellation requested. Stopping the Root process and preserving partial output.")
                 } else {
-                    SettingsStore.text("已请求取消任务，后台将在当前授权或预检步骤结束后停止。", "Task cancellation requested; background work will stop after the current authorization or preflight step.")
+                    SettingsStore.text("已请求取消任务，后台将在当前授权或预检步骤结束后停止。", "Cancellation requested. Work will stop after the current authorization or preflight step.")
                 })
                 showHome()
             })
         }
-        content.addView(space(18))
 
-        val toolsCard = card().apply {
-            background = glassBackground(20)
-            setPadding(dp(14), dp(13), dp(14), dp(13))
+        if (chatMessages.isEmpty()) {
+            content.addView(space(12))
+            content.addView(label(SettingsStore.text("可以这样开始", "TRY ASKING"), 10f, muted, true))
+            content.addView(space(6))
+            val suggestions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            listOf(
+                SettingsStore.text("打开系统设置", "Open Android Settings"),
+                SettingsStore.text("查看设备和电池信息", "Show device and battery information"),
+                SettingsStore.text("检查 Root 和 KernelSU 模块", "Check Root and KernelSU modules")
+            ).forEach { suggestion ->
+                suggestions.addView(quickAction(suggestion) { handleChatMessage(suggestion) }, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
+                ))
+                suggestions.addView(space(5))
+            }
+            content.addView(suggestions)
         }
-        toolsCard.addView(label(SettingsStore.text("设备工具", "DEVICE TOOLS"), 9f, muted, true))
-        toolsCard.addView(space(8))
-        val toolRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        toolRow.addView(smallButton(SettingsStore.text("设备报告", "REPORT")) { requestCapability("device.report") }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        toolRow.addView(smallButton(SettingsStore.text("Root", "ROOT")) { requestCapability("root.status") }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        toolRow.addView(smallButton(SettingsStore.text("模块", "MODULES")) { requestCapability("kernelsu.modules") }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        toolsCard.addView(toolRow)
-        content.addView(toolsCard)
-        content.addView(space(12))
 
-        val resultCard = card().apply {
-            background = glassBackground(18)
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-        }
-        resultCard.addView(label(SettingsStore.text("最近检测结果", "LATEST DIAGNOSTIC"), 9f, muted, true))
-        resultCard.addView(space(6))
-        resultCard.addView(TextView(this).apply {
-            text = latestDiagnostic
-            textSize = scaledTextSize(12f)
-            setTextColor(white)
-            typeface = Typeface.MONOSPACE
-            setTextIsSelectable(true)
-        })
-        content.addView(resultCard)
+        conversationScroll.post { conversationScroll.fullScroll(View.FOCUS_DOWN) }
     }
 
     private fun addChatBubble(parent: LinearLayout, fromUser: Boolean, message: String) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = if (fromUser) Gravity.END else Gravity.START
-            setPadding(0, dp(3), 0, dp(3))
+            setPadding(0, dp(4), 0, dp(4))
         }
-        val bubble = TextView(this).apply {
-            text = message
+        val bubbleColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(13), dp(10), dp(13), dp(8))
+            background = if (fromUser) glassBackground(17, accented = true) else glassBackground(17)
+        }
+        val text = TextView(this).apply {
+            this.text = message
             textSize = scaledTextSize(14f)
             setTextColor(if (fromUser) Color.WHITE else white)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = if (fromUser) glassBackground(16, accented = true) else glassBackground(16)
-            maxWidth = dp(300)
             setTextIsSelectable(true)
         }
-        row.addView(bubble, LinearLayout.LayoutParams(-2, -2))
+        bubbleColumn.addView(text)
+        if (!fromUser) {
+            val speak = TextView(this).apply {
+                text = SettingsStore.text("▶ 朗读", "▶ Read aloud")
+                textSize = scaledTextSize(11f)
+                setTextColor(cyan)
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                setPadding(0, dp(7), 0, 0)
+                contentDescription = SettingsStore.text("朗读这条回复", "Read this reply aloud")
+                setOnClickListener { speakAssistantMessage(message) }
+            }
+            bubbleColumn.addView(speak)
+        }
+        row.addView(bubbleColumn, LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, if (fromUser) 0.88f else 0.94f
+        ))
         parent.addView(row)
     }
 
@@ -670,38 +728,58 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     }
 
     private fun showAiPlanReview(plan: ValidatedAiPlan, requestId: Long) {
+        pendingAiPlan = plan
+        pendingAiRequestId = requestId
+        val summary = aiPlanSummary(plan)
+        addChatMessage(false, SettingsStore.text(
+            "我已经生成一个建议方案，尚未执行。请在对话下方检查目标并确认，或取消。",
+            "I've prepared a proposal. Nothing has been executed. Review the target below and approve or cancel it."
+        ) + "\n" + summary)
         showHome()
-        val summary = when (plan.definition.id) {
-            "android.settings.open" -> SettingsStore.text("打开 Android 系统设置", "Open Android system Settings")
-            "app.launch" -> SettingsStore.text("启动应用：", "Launch app: ") + plan.arguments["label"].orEmpty()
-            else -> SettingsStore.text("未知操作", "Unknown action")
+    }
+
+    private fun aiPlanSummary(plan: ValidatedAiPlan): String = when (plan.definition.id) {
+        "android.settings.open" -> SettingsStore.text("打开 Android 系统设置", "Open Android system Settings")
+        "app.launch" -> SettingsStore.text("启动应用：", "Launch app: ") + plan.arguments["label"].orEmpty()
+        else -> SettingsStore.text("未知操作", "Unknown action")
+    }
+
+    private fun addAiPlanReviewCard(parent: LinearLayout, plan: ValidatedAiPlan, requestId: Long) {
+        val review = card().apply {
+            background = glassBackground(18, accented = true)
+            setPadding(dp(14), dp(13), dp(14), dp(13))
         }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(SettingsStore.text("请确认 AI 计划", "Review AI plan"))
-            .setMessage(
-                summary + "\n\n" + SettingsStore.text(
-                    "这是 AI 提出的单步建议，尚未执行。确认后仍会经过 JARVIS 本机能力、权限和任务生命周期校验。目标应用的最终状态目前不能被自动验证。",
-                    "This is a single-step AI proposal and has not been executed. If you approve, it will still pass JARVIS local capability, authorization and task-lifecycle checks. The destination app's final state cannot yet be automatically verified."
-                )
-            )
-            .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
-                runtime.aiPlanningCoordinator.acknowledge(requestId)
-                addChatMessage(false, SettingsStore.text("已取消，未执行任何操作。", "Cancelled. Nothing was executed."))
-                showHome()
-            }
-            .setPositiveButton(SettingsStore.text("确认并继续", "Approve and continue")) { _, _ ->
-                runtime.aiPlanningCoordinator.acknowledge(requestId)
-                AppLogger.info("ai_plan_user_approved", "User explicitly approved a validated AI proposal", mapOf(
-                    "capability" to plan.definition.id
-                ))
-                val command = plan.toCommandAfterUserReview(userConfirmed = true)
-                executeCapability(command)
-            }
-            .create()
-        // Keep the process-owned proposal pending across Activity recreation until the
-        // user explicitly approves or cancels it. Back/outside dismissal cannot lose it.
-        dialog.setCancelable(false)
-        dialog.show()
+        review.addView(label(SettingsStore.text("等待你的确认", "AWAITING YOUR APPROVAL"), 10f, cyan, true))
+        review.addView(space(7))
+        review.addView(label(aiPlanSummary(plan), 15f, white, true))
+        review.addView(space(6))
+        review.addView(label(SettingsStore.text(
+            "这是单步建议，尚未执行。确认后仍会经过本机能力、权限和任务生命周期校验。",
+            "This single-step proposal has not run. Approval still passes local capability, permission and task-lifecycle checks."
+        ), 12f, muted))
+        review.addView(space(10))
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(smallButton(SettingsStore.text("取消", "Cancel")) {
+            runtime.aiPlanningCoordinator.acknowledge(requestId)
+            pendingAiPlan = null
+            pendingAiRequestId = null
+            addChatMessage(false, SettingsStore.text("已取消建议，未执行任何操作。", "Proposal cancelled. Nothing was executed."))
+            showHome()
+        }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        actions.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        actions.addView(smallButton(SettingsStore.text("确认并继续", "Approve and continue")) {
+            runtime.aiPlanningCoordinator.acknowledge(requestId)
+            pendingAiPlan = null
+            pendingAiRequestId = null
+            AppLogger.info("ai_plan_user_approved", "User explicitly approved a validated AI proposal", mapOf(
+                "capability" to plan.definition.id
+            ))
+            addChatMessage(false, SettingsStore.text("已收到确认，正在进行执行前校验。", "Approval received. Running pre-execution checks."))
+            showHome()
+            executeCapability(plan.toCommandAfterUserReview(userConfirmed = true))
+        }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        review.addView(actions)
+        parent.addView(review)
     }
 
     private fun requestCapability(capabilityId: String) {
@@ -725,6 +803,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         command: LocalTaskCommand.InvokeCapability,
         explicitUserConfirmation: Boolean = false
     ) {
+        addChatMessage(false, SettingsStore.text(
+            "已识别任务：${command.definition.id}。正在进行本机能力、权限和任务状态检查；尚未确认执行成功。",
+            "Task identified: ${command.definition.id}. Checking local capability, authorization and task state; success has not yet been confirmed."
+        ))
+        if (currentTab == "home") showHome()
         if (!runtime.snapshotStorageReady) {
             AppLogger.warn("capability_blocked_storage_unavailable", "Capability execution blocked because durable task history is unavailable")
             addChatMessage(false, SettingsStore.text(
@@ -1458,6 +1541,25 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != voiceInputRequestCode) return
+        if (resultCode == RESULT_OK) {
+            val transcript = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (transcript.isNotBlank()) {
+                chatInput.setText(transcript)
+                chatInput.setSelection(chatInput.text.length)
+                chatInput.requestFocus()
+                AppLogger.info("voice_input_transcribed", "Speech recognition returned a draft for user review", mapOf(
+                    "transcript_chars" to transcript.length.toString()
+                ))
+            } else {
+                addChatMessage(false, SettingsStore.text("没有识别到内容，请再试一次或使用文字输入。", "I didn't catch that. Try again or use text input."))
+                showHome()
+            }
+        }
+    }
+
     override fun onPause() {
         activityResumed = false
         runtime.removeAiPlanningListener(this)
@@ -1487,6 +1589,9 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     override fun onDestroy() {
         runtime.removeCompletionListener(this)
         runtime.removeAiPlanningListener(this)
+        speechOutput?.stop()
+        speechOutput?.shutdown()
+        speechOutput = null
         super.onDestroy()
     }
 }
