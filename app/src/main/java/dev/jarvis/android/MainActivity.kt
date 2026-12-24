@@ -1111,6 +1111,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 addChatMessage(false, SettingsStore.text("存在多个同名应用，为避免误打开，请提供更完整名称。", "Multiple apps share that name. Please provide a more specific name."))
             AndroidCapabilityResult.MissingLaunchIntent ->
                 addChatMessage(false, SettingsStore.text("找到应用，但没有可用启动入口。", "App found, but no launch intent is available."))
+            AndroidCapabilityResult.ResolvedTargetChanged ->
+                addChatMessage(false, SettingsStore.text(
+                    "确认期间应用目标发生变化，为避免误启动其他应用，本次已停止。请重新发出指令。",
+                    "The app target changed during confirmation. JARVIS stopped to avoid launching a different app. Please issue the request again."
+                ))
             is AndroidCapabilityResult.Failed -> {
                 addChatMessage(false, SettingsStore.text("操作失败：", "Operation failed: ") + result.message)
                 AppLogger.error("platform_capability_failed", "Android capability dispatch failed", mapOf(
