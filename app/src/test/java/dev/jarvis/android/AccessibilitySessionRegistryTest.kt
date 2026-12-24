@@ -195,7 +195,12 @@ class AccessibilitySessionRegistryTest {
 
     @Test fun forgedTicketCannotSubstituteAnotherAllowedOperation() {
         val expandedDefinition = definition.copy(
-            allowedOperationIds = setOf("focus_search", "submit_search"), maxActions = 2
+            allowedOperationIds = setOf("focus_search", "submit_search"),
+            postconditionIdsByOperation = mapOf(
+                "focus_search" to "search_field_focused",
+                "submit_search" to "results_visible"
+            ),
+            maxActions = 2
         )
         val expandedRegistry = AccessibilitySessionRegistry(
             AccessibilityWorkflowRegistry.forTesting(listOf(expandedDefinition))
