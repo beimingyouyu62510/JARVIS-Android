@@ -49,7 +49,7 @@ jobs:
           fi
           changed_files="$(git diff --no-renames --name-only HEAD^ HEAD)"
           printf '%s\n' "$changed_files"
-          if printf '%s\n' "$changed_files" | grep -Eq '^(app/|ksu-module/|gradle/|gradle[.]properties$|gradlew$|gradlew[.]bat$|build[.]gradle([.]kts)?$|settings[.]gradle([.]kts)?$|scripts/))'; then
+          if printf '%s\n' "$changed_files" | grep -Eq '^(app/|ksu-module/|gradle/|gradle[.]properties$|gradlew$|gradlew[.]bat$|build[.]gradle([.]kts)?$|settings[.]gradle([.]kts)?$|scripts/)'; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
