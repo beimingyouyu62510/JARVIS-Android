@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -763,6 +764,33 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             )
         }
 
+        if (result is AndroidCapabilityResult.AppLaunchDispatched &&
+            SettingsStore.appForegroundVerificationEnabled &&
+            AppForegroundObserver.hasUsageAccess(applicationContext)
+        ) {
+            Thread({
+                val observation = AppForegroundObserver(applicationContext).awaitForeground(
+                    result.packageName, result.dispatchStartedAtMillis
+                )
+                val observedResult = when (observation) {
+                    is AppForegroundObservation.Observed ->
+                        result.copy(foregroundObservedAtMillis = observation.timestampMillis)
+                    is AppForegroundObservation.Unavailable -> result
+                }
+                finishAndroidCapabilityTask(taskId, capabilityId, invocation, observedResult)
+            }, "jarvis-app-foreground-observer").apply { isDaemon = true }.start()
+            return
+        }
+
+        finishAndroidCapabilityTask(taskId, capabilityId, invocation, result)
+    }
+
+    private fun finishAndroidCapabilityTask(
+        taskId: String,
+        capabilityId: String,
+        invocation: AuthorizedExecutionHandle,
+        result: AndroidCapabilityResult
+    ) {
         val completion = AndroidCapabilityTaskCompletionHandler(
             taskCoordinator, verificationCoordinator
         ).complete(taskId, invocation, result)
@@ -792,7 +820,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             "outcome" to (completion.task ?: taskCoordinator.get(taskId))?.outcome?.name.orEmpty(),
             "closure_warning" to (closureFailureNotice != null).toString()
         ))
-        handleAndroidCapabilityResult(result, closureFailureNotice)
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
+                handleAndroidCapabilityResult(result, closureFailureNotice)
+            }
+        }
     }
 
     private fun handleAndroidCapabilityResult(
@@ -808,8 +840,16 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 AppLogger.info("task_action_dispatched", "System settings intent dispatched")
             }
             is AndroidCapabilityResult.AppLaunchDispatched -> {
-                addChatMessage(false, SettingsStore.text("已请求打开：", "Launch requested: ") + result.label)
-                AppLogger.info("app_launch_dispatched", "Installed app launch requested", mapOf("package" to result.packageName))
+                if (result.foregroundObservedAtMillis != null) {
+                    addChatMessage(false, SettingsStore.text(
+                        "已观察到目标应用进入前台：", "Observed target app enter the foreground: "
+                    ) + result.label + SettingsStore.text("。这不代表应用内操作已经完成。", ". This does not mean an in-app task has completed."))
+                    AppLogger.info("app_foreground_observed", "Target app foreground event observed for this launch attempt")
+                } else {
+                    addChatMessage(false, SettingsStore.text("已请求打开：", "Launch requested: ") + result.label +
+                        if (SettingsStore.appForegroundVerificationEnabled) SettingsStore.text("；未能验证应用是否进入前台。", "; foreground could not be verified.") else "")
+                    AppLogger.info("app_launch_dispatched", "Installed app launch requested; destination foreground not verified")
+                }
             }
             is AndroidCapabilityResult.AppNotFound ->
                 addChatMessage(false, SettingsStore.text("没有找到名称完全匹配的已安装应用：", "No installed app with an exact matching name: ") + result.requestedLabel)
@@ -893,6 +933,23 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         settingsSection(SettingsStore.text("安全与权限","SECURITY & PERMISSIONS"))
         settingsRow(SettingsStore.text("Root 操作确认","Root action confirmation"),SettingsStore.text("强制开启","Always on")) { AlertDialog.Builder(this).setMessage(SettingsStore.text("安全确认目前固定开启。当前 Root 诊断为只读，未来任何写入或修改操作都必须单独确认。","Safety confirmation is enforced. Current Root diagnostics are read-only; all future write or modification actions must require explicit confirmation.")).setPositiveButton(SettingsStore.text("知道了","OK"),null).show() }
         content.addView(label(SettingsStore.text("当前 Root 诊断均为只读；此项为未来写入操作预留。","Root diagnostics are read-only; this preference is reserved for future write actions."),10f,muted))
+        settingsSection(SettingsStore.text("应用前台验证","APP FOREGROUND VERIFICATION"))
+        val usageAccess = AppForegroundObserver.hasUsageAccess(applicationContext)
+        val foregroundStatus = when {
+            !SettingsStore.appForegroundVerificationEnabled -> SettingsStore.text("关闭","Off")
+            usageAccess -> SettingsStore.text("已启用","Enabled")
+            else -> SettingsStore.text("权限未授予或已撤销","Access not granted or revoked")
+        }
+        settingsRow(
+            SettingsStore.text("验证应用是否进入前台","Verify app foreground"),
+            foregroundStatus
+        ) { showAppForegroundVerificationDialog() }
+        content.addView(label(
+            SettingsStore.text(
+                "仅在你明确开启后，检查本次启动的目标应用是否进入前台。不读取或保存其他应用的使用历史；不会验证应用内部操作是否完成。",
+                "Only after you explicitly enable it, JARVIS checks whether the app launched by this request entered the foreground. It does not read or store other apps' usage history and cannot verify completion of actions inside the app."
+            ),10f,muted
+        ))
         settingsSection(SettingsStore.text("长期记忆","LONG-TERM MEMORY"))
         settingsRow(SettingsStore.text("存储策略","Storage policy"),when(SettingsStore.memoryMode) { "local_only"->SettingsStore.text("仅本地","Local only"); "disabled"->SettingsStore.text("关闭","Off"); else->SettingsStore.text("本地优先","Local first") }) { chooseSetting("memory_mode",arrayOf("local_first","local_only","disabled"),arrayOf(SettingsStore.text("本地优先","Local first"),SettingsStore.text("仅本地","Local only"),SettingsStore.text("关闭","Off"))) }
         content.addView(label(SettingsStore.text("记忆引擎尚未接入；当前只保存策略，不创建或上传记忆。","Memory engine is not connected; this only stores the policy and does not create or upload memories."),10f,muted))
@@ -915,8 +972,44 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         content.addView(actionButton(SettingsStore.text("恢复默认设置","RESTORE DEFAULTS")) {
             SettingsStore.language="system"; SettingsStore.theme="dark"; SettingsStore.accent="cyan"; SettingsStore.fontScale=100
             SettingsStore.confirmRootActions=true; SettingsStore.memoryMode="local_first"; SettingsStore.logLevel="ALL"; currentLogFilter="ALL"
+            SettingsStore.appForegroundVerificationEnabled=false; SettingsStore.appForegroundVerificationSetupPending=false
             applyTheme(); showSettings(); AppLogger.info("settings_reset","Settings restored to defaults")
         })
+    }
+
+    private fun showAppForegroundVerificationDialog() {
+        if (SettingsStore.appForegroundVerificationEnabled) {
+            AlertDialog.Builder(this)
+                .setTitle(SettingsStore.text("关闭应用前台验证？", "Disable app foreground verification?"))
+                .setMessage(SettingsStore.text(
+                    "关闭后，启动应用仍可正常使用，但 JARVIS 不再尝试自动确认目标应用是否进入前台。你也可以随时在 Android 系统设置中撤销 Usage Access。",
+                    "Disabling this keeps app launching available, but JARVIS will no longer attempt to confirm whether the target app entered the foreground. You can also revoke Usage Access at any time in Android Settings."
+                ))
+                .setNegativeButton(SettingsStore.text("取消","Cancel"), null)
+                .setPositiveButton(SettingsStore.text("关闭","Disable")) { _, _ ->
+                    SettingsStore.appForegroundVerificationEnabled = false
+                    SettingsStore.appForegroundVerificationSetupPending = false
+                    showSettings()
+                }.show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(SettingsStore.text("启用应用前台验证？", "Enable app foreground verification?"))
+            .setMessage(SettingsStore.text(
+                "Android 会授予 JARVIS 读取应用使用事件的特殊访问权限。JARVIS 只会在你明确发起打开应用的任务后，短暂检查指定应用是否在本次请求后进入前台；不会建立使用统计、保存事件历史或上传数据。它不能确认应用内部操作是否完成。你可以随时关闭此功能或撤销系统权限。",
+                "Android grants JARVIS special access to app-usage events. Only after you explicitly launch an app, JARVIS briefly checks whether that exact app entered the foreground after this request. It does not build usage analytics, save event history or upload data. It cannot confirm actions inside the app. You can disable this feature or revoke system access at any time."
+            ))
+            .setNegativeButton(SettingsStore.text("暂不启用","Not now"), null)
+            .setPositiveButton(SettingsStore.text("前往系统设置","Open system settings")) { _, _ ->
+                SettingsStore.appForegroundVerificationSetupPending = true
+                try {
+                    startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                } catch (_: Exception) {
+                    SettingsStore.appForegroundVerificationSetupPending = false
+                    addChatMessage(false, SettingsStore.text("无法打开 Usage Access 设置。", "Could not open Usage Access settings."))
+                    showSettings()
+                }
+            }.show()
     }
 
     private fun showAiCredentialDialog() {
@@ -1200,6 +1293,19 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         runtime.addAiPlanningListener(this)
         runtime.dispatchPendingAiPlanning()
         runtime.dispatchPendingCompletions()
+        if (SettingsStore.appForegroundVerificationSetupPending) {
+            SettingsStore.appForegroundVerificationSetupPending = false
+            if (AppForegroundObserver.hasUsageAccess(applicationContext)) {
+                SettingsStore.appForegroundVerificationEnabled = true
+                AppLogger.info("app_foreground_verification_enabled", "User enabled app foreground verification")
+            } else {
+                addChatMessage(false, SettingsStore.text(
+                    "未授予 Usage Access，应用前台验证保持关闭。",
+                    "Usage Access was not granted; app foreground verification remains disabled."
+                ))
+            }
+            if (currentTab == "settings") showSettings()
+        }
     }
 
     override fun onPause() {

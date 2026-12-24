@@ -103,8 +103,15 @@ internal class AndroidIntentCapabilityVerifier : CapabilityVerifier {
         val result = (evidence as? CapabilityExecutionEvidence.AndroidIntent)?.result
             ?: return TaskVerificationResult.FAILED
         return when (result) {
-            AndroidCapabilityResult.SettingsDispatched,
-            is AndroidCapabilityResult.AppLaunchDispatched -> TaskVerificationResult.NEEDS_ATTENTION
+            AndroidCapabilityResult.SettingsDispatched -> TaskVerificationResult.NEEDS_ATTENTION
+            is AndroidCapabilityResult.AppLaunchDispatched -> {
+                val observedAt = result.foregroundObservedAtMillis
+                if (observedAt != null && observedAt >= result.dispatchStartedAtMillis) {
+                    TaskVerificationResult.VERIFIED
+                } else {
+                    TaskVerificationResult.NEEDS_ATTENTION
+                }
+            }
             is AndroidCapabilityResult.AppNotFound,
             AndroidCapabilityResult.AmbiguousAppName,
             AndroidCapabilityResult.MissingLaunchIntent,

@@ -43,6 +43,14 @@ object SettingsStore {
         get() = if (ready()) prefs.getString("memory_mode", "local_first") ?: "local_first" else "local_first"
         set(value) { if (ready()) prefs.edit().putString("memory_mode", value).apply() }
 
+    var appForegroundVerificationEnabled: Boolean
+        get() = ready() && prefs.getBoolean("app_foreground_verification_enabled", false)
+        set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_enabled", value).apply() }
+
+    var appForegroundVerificationSetupPending: Boolean
+        get() = ready() && prefs.getBoolean("app_foreground_verification_setup_pending", false)
+        set(value) { if (ready()) prefs.edit().putBoolean("app_foreground_verification_setup_pending", value).apply() }
+
     var logLevel: String
         get() = if (ready()) prefs.getString("log_level", "ALL") ?: "ALL" else "ALL"
         set(value) { if (ready()) prefs.edit().putString("log_level", value).apply() }

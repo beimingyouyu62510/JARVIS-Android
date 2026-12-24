@@ -7,7 +7,7 @@ import android.provider.Settings
 /** Results describe dispatch only; they do not claim that the destination task completed. */
 internal sealed class AndroidCapabilityResult {
     object SettingsDispatched : AndroidCapabilityResult()
-    data class AppLaunchDispatched(val label: String, val packageName: String) : AndroidCapabilityResult()
+    data class AppLaunchDispatched(val label: String, val packageName: String, val dispatchStartedAtMillis: Long, val foregroundObservedAtMillis: Long? = null) : AndroidCapabilityResult()
     data class AppNotFound(val requestedLabel: String) : AndroidCapabilityResult()
     object AmbiguousAppName : AndroidCapabilityResult()
     object MissingLaunchIntent : AndroidCapabilityResult()
@@ -48,8 +48,9 @@ internal class AndroidCapabilityAdapter(
                 if (launchIntent == null) {
                     AndroidCapabilityResult.MissingLaunchIntent
                 } else {
+                    val dispatchStartedAtMillis = System.currentTimeMillis()
                     dispatchIntent(launchIntent)
-                    AndroidCapabilityResult.AppLaunchDispatched(label, packageName)
+                    AndroidCapabilityResult.AppLaunchDispatched(label, packageName, dispatchStartedAtMillis)
                 }
             }
             else -> AndroidCapabilityResult.AmbiguousAppName

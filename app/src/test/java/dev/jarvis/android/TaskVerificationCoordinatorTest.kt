@@ -51,6 +51,22 @@ class TaskVerificationCoordinatorTest {
         assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(app))
     }
 
+    @Test fun appForegroundEvidenceCanVerifyOnlyTheRequestedAppLaunch() {
+        val observed = invocation("app.launch").completeAndroidIntent(
+            AndroidCapabilityResult.AppLaunchDispatched(
+                "Target", "com.target.app", 1_000L, foregroundObservedAtMillis = 1_250L
+            )
+        )!!
+        assertEquals(TaskVerificationResult.VERIFIED, coordinator.verify(observed))
+
+        val stale = invocation("app.launch", attempt = "attempt-stale").completeAndroidIntent(
+            AndroidCapabilityResult.AppLaunchDispatched(
+                "Target", "com.target.app", 1_000L, foregroundObservedAtMillis = 999L
+            )
+        )!!
+        assertEquals(TaskVerificationResult.NEEDS_ATTENTION, coordinator.verify(stale))
+    }
+
     @Test fun androidDispatchErrorsAreFailures() {
         val evidence = invocation("app.launch").completeAndroidIntent(AndroidCapabilityResult.AppNotFound("unknown"))!!
         assertEquals(TaskVerificationResult.FAILED, coordinator.verify(evidence))
