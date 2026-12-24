@@ -3,6 +3,7 @@ package dev.jarvis.android
 import android.app.Application
 import android.content.Context
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -102,6 +103,9 @@ internal class TaskRuntime(
 }
 
 class JarvisApplication : Application() {
+    /** Unique to this Android process; intentionally not persisted across process death. */
+    internal val processSessionId: String = UUID.randomUUID().toString()
+
     internal lateinit var taskRuntime: TaskRuntime
         private set
 
