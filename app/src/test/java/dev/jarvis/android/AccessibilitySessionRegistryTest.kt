@@ -116,6 +116,42 @@ class AccessibilitySessionRegistryTest {
             (ticket(handle) as AccessibilityTicketResult.Rejected).reason)
     }
 
+    @Test fun sessionBudgetsComeOnlyFromTheRegisteredWorkflow() {
+        val twoActionDefinition = definition.copy(
+            allowedOperationIds = setOf("focus_search", "submit_search"), maxActions = 2
+        )
+        val twoActionRegistry = AccessibilitySessionRegistry(
+            AccessibilityWorkflowRegistry.forTesting(listOf(twoActionDefinition))
+        ) { now }
+        val handle = (twoActionRegistry.openSession(
+            identity, twoActionDefinition.workflowId, twoActionDefinition.targetPackage,
+            twoActionDefinition.appVersionCode
+        ) as AccessibilitySessionOpenResult.Opened).session
+        assertEquals(2, handle.maxActions)
+        val first = twoActionRegistry.issueActionTicket(
+            handle, identity, twoActionDefinition.targetPackage, twoActionDefinition.appVersionCode,
+            twoActionDefinition.workflowId, "focus_search"
+        ) as AccessibilityTicketResult.Issued
+        assertEquals(AccessibilityActionClaim.Authorized, twoActionRegistry.claimActionTicket(first.ticket))
+        val second = twoActionRegistry.issueActionTicket(
+            handle, identity, twoActionDefinition.targetPackage, twoActionDefinition.appVersionCode,
+            twoActionDefinition.workflowId, "submit_search"
+        ) as AccessibilityTicketResult.Issued
+        assertEquals(AccessibilityActionClaim.Authorized, twoActionRegistry.claimActionTicket(second.ticket))
+        assertEquals(AccessibilityTicketResult.Reason.ACTION_BUDGET_EXHAUSTED,
+            (twoActionRegistry.issueActionTicket(
+                handle, identity, twoActionDefinition.targetPackage, twoActionDefinition.appVersionCode,
+                twoActionDefinition.workflowId, "focus_search"
+            ) as AccessibilityTicketResult.Rejected).reason)
+    }
+
+    @Test fun defaultWorkflowBudgetIsFifteenSecondsAndOneAction() {
+        val handle = open()
+        assertEquals(AccessibilityWorkflowRegistry.DEFAULT_SESSION_TTL_MILLIS,
+            handle.expiresAtElapsedMillis - now)
+        assertEquals(AccessibilityWorkflowRegistry.DEFAULT_MAX_ACTIONS, handle.maxActions)
+    }
+
     @Test fun expiryRevokesSessionAndPendingTicket() {
         val shortDefinition = definition.copy(sessionTtlMillis = 100L)
         val shortRegistry = AccessibilitySessionRegistry(
@@ -162,7 +198,7 @@ class AccessibilitySessionRegistryTest {
         ) { now }
         val handle = (expandedRegistry.openSession(
             identity, expandedDefinition.workflowId, expandedDefinition.targetPackage,
-            expandedDefinition.appVersionCode, 5_000L, 2
+            expandedDefinition.appVersionCode
         ) as AccessibilitySessionOpenResult.Opened).session
         val issued = expandedRegistry.issueActionTicket(
             handle, identity, expandedDefinition.targetPackage, expandedDefinition.appVersionCode,
