@@ -84,3 +84,11 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 - Covered outcomes: matching foreground evidence → SUCCEEDED/VERIFIED; dispatch accepted without foreground evidence → NEEDS_ATTENTION; ambiguous app target → FAILED.
 - These tests inject typed adapter results. They do not execute Android Intent dispatch, query UsageEvents, exercise the chat/AI proposal UI, or replace API 35 instrumentation and OnePlus 9 Pro device testing.
 - The candidate now has 14 focused JVM tests pending execution. No build, test, CI, or device run has been performed for this SHA.
+
+
+## Post-settings handoff lifecycle checkpoint — 2026-12-25
+
+- Candidate SHA `a2173f16595b15442dafb3f97385c2168e35587a` keeps the app-launch pending marker until the user explicitly continues, cancels, or dismisses the post-settings confirmation.
+- Confirmation is shown only while the launch marker is set, the original command remains in Activity memory, and a confirmation is not already visible. Activity recreation with a lost command produces an interruption notice; the old command is never persisted or replayed.
+- Settings-only permission visits do not produce a false interrupted-launch notice.
+- Added one pure policy test and two Activity instrumentation tests for confirmation eligibility, interrupted launch after recreation, and settings-only return. These tests have not been executed; exact-SHA build/CI and device validation remain pending.
