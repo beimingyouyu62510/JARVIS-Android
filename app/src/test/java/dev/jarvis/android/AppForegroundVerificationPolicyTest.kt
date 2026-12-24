@@ -26,4 +26,12 @@ class AppForegroundVerificationPolicyTest {
         assertFalse(AppForegroundVerificationPolicy.shouldReportInterruptedLaunch(false, false))
         assertFalse(AppForegroundVerificationPolicy.shouldReportInterruptedLaunch(false, true))
     }
+
+    @Test fun postSettingsConfirmationRequiresPendingLaunchAndRestoredCommand() {
+        assertTrue(AppForegroundVerificationPolicy.shouldShowLaunchConfirmation(true, true, false))
+        assertFalse(AppForegroundVerificationPolicy.shouldShowLaunchConfirmation(false, true, false))
+        assertFalse(AppForegroundVerificationPolicy.shouldShowLaunchConfirmation(true, false, false))
+        assertFalse(AppForegroundVerificationPolicy.shouldShowLaunchConfirmation(true, true, true))
+        assertFalse(AppForegroundVerificationPolicy.shouldShowLaunchConfirmation(false, false, true))
+    }
 }
