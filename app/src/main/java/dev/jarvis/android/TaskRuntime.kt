@@ -24,6 +24,28 @@ internal class TaskRuntime(context: Context) {
     val snapshotStorageReady: Boolean = initialization.isSuccess
     val snapshotStorageFailure: String? = initialization.exceptionOrNull()?.javaClass?.simpleName
 
+    // Review metadata is deliberately isolated from the authoritative execution history.
+    // A review-store failure must never disable task execution or hide recovered snapshots.
+    val recoveryReviewRepository = RecoveryReviewRepository(
+        AtomicFileRecoveryReviewStore(File(context.filesDir, "task-recovery/review.v1"))
+    )
+    private val reviewInitialization: Result<Unit> = if (!snapshotStorageReady) {
+        Result.failure(IllegalStateException("Primary task history is unavailable"))
+    } else {
+        try {
+            recoveryReviewRepository.initialize(
+                TaskRecoveryPresentation.reviewableTaskIds(snapshotRepository.all())
+            )
+            Result.success(Unit)
+        } catch (failure: Exception) {
+            // Preserve corrupt review bytes and keep primary task history operational.
+            Result.failure(failure)
+        }
+    }
+    val recoveryReviewStorageReady: Boolean = reviewInitialization.isSuccess
+    val recoveryReviewStorageFailure: String? =
+        reviewInitialization.exceptionOrNull()?.javaClass?.simpleName
+
     val taskCoordinator = TaskLifecycleCoordinator(repository = snapshotRepository)
     val authorizationGate = AuthorizedCapabilityGate()
     val authorizedTaskCoordinator = AuthorizedTaskCoordinator(taskCoordinator, authorizationGate)
