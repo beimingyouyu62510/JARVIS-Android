@@ -409,3 +409,8 @@ The static repository audit is complete. Physical-device validation, real Atomic
 ## 7. Audit exit criteria
 
 The audit is complete only when all production code paths, security boundaries, persistence/lifecycle behavior, tests, build/release configuration, device assumptions and product roadmap have been reviewed; every material finding has a severity and acceptance criterion; and the final recommendation clearly distinguishes confirmed defects, latent risks, missing functionality and device-only unknowns.
+
+
+## Verification evidence provenance remediation (2026-12-24)
+
+The earlier finding that verification evidence lacked task/step/capability/attempt identity has been addressed in source and JVM tests. The verifier requires an immutable identity tuple and checks evidence equality; the lifecycle coordinator independently checks the same identity against the active task before recording an outcome. Tests cover cross-task, cross-step, cross-capability and cross-attempt evidence, plus stale identity at lifecycle commit. The current trusted in-process path prevents accidental misbinding; this is not a cryptographic defense against malicious code already executing inside the process. Step identity is currently `step-1`, and identity remains in-memory pending process-level task ownership and snapshot integration.

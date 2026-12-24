@@ -6,11 +6,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TaskOrchestratorTest {
-    private fun newRunningTask(orchestrator: TaskOrchestrator, id: String = "task-1") {
+    private fun newRunningTask(orchestrator: TaskOrchestrator, id: String = "task-1"): ManagedTask {
         orchestrator.create(id, "device.report")
         orchestrator.beginValidation(id)
-        orchestrator.applyDecision(id, ExecutionDecision.EXECUTE)
+        return orchestrator.applyDecision(id, ExecutionDecision.EXECUTE)
     }
+
+    private fun identity(orchestrator: TaskOrchestrator, id: String) = requireNotNull(orchestrator.get(id)?.executionIdentity)
 
     @Test fun dispatchIsNotReportedAsTaskSuccess() {
         val orchestrator = TaskOrchestrator()
@@ -26,7 +28,7 @@ class TaskOrchestratorTest {
         newRunningTask(orchestrator)
         orchestrator.recordDispatched("task-1")
         val completed = orchestrator.recordVerification(
-            "task-1", TaskVerificationResult.VERIFIED
+            "task-1", identity(orchestrator, "task-1"), TaskVerificationResult.VERIFIED
         )
         assertEquals(TaskState.SUCCEEDED, completed.state)
         assertEquals(TaskExecutionOutcome.VERIFIED, completed.outcome)
@@ -37,13 +39,13 @@ class TaskOrchestratorTest {
         newRunningTask(failed)
         failed.recordDispatched("task-1")
         assertEquals(TaskExecutionOutcome.FAILED,
-            failed.recordVerification("task-1", TaskVerificationResult.FAILED).outcome)
+            failed.recordVerification("task-1", identity(failed, "task-1"), TaskVerificationResult.FAILED).outcome)
 
         val handoff = TaskOrchestrator()
         newRunningTask(handoff)
         handoff.recordDispatched("task-1")
         val waiting = handoff.recordVerification(
-            "task-1", TaskVerificationResult.USER_ACTION_REQUIRED
+            "task-1", identity(handoff, "task-1"), TaskVerificationResult.USER_ACTION_REQUIRED
         )
         assertEquals(TaskState.AWAITING_USER, waiting.state)
         assertEquals(TaskExecutionOutcome.AWAITING_USER, waiting.outcome)
@@ -61,7 +63,8 @@ class TaskOrchestratorTest {
         orchestrator.approveAndRevalidate("task-1")
         orchestrator.applyDecision("task-1", ExecutionDecision.EXECUTE)
         orchestrator.recordDispatched("task-1")
-        orchestrator.recordVerification("task-1", TaskVerificationResult.USER_ACTION_REQUIRED)
+        val previousAttempt = identity(orchestrator, "task-1")
+        orchestrator.recordVerification("task-1", previousAttempt, TaskVerificationResult.USER_ACTION_REQUIRED)
         orchestrator.resumeAfterUserHandoff("task-1")
         assertEquals(TaskState.VALIDATING, orchestrator.get("task-1")?.state)
         assertEquals(TaskExecutionOutcome.AWAITING_USER, orchestrator.get("task-1")?.outcome)
@@ -70,6 +73,7 @@ class TaskOrchestratorTest {
         }
         val resumed = orchestrator.applyDecision("task-1", ExecutionDecision.EXECUTE)
         assertEquals(TaskState.RUNNING, resumed.state)
+        assertTrue(previousAttempt != resumed.executionIdentity)
         assertEquals(TaskExecutionOutcome.NONE, resumed.outcome)
     }
 

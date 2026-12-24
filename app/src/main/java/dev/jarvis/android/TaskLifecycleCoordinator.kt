@@ -30,8 +30,10 @@ internal class TaskLifecycleCoordinator(
 
     fun recordDispatched(taskId: String): ManagedTask = orchestrator.recordDispatched(taskId)
 
-    fun recordVerification(taskId: String, result: TaskVerificationResult): ManagedTask =
-        orchestrator.recordVerification(taskId, result)
+    fun executionIdentity(taskId: String): TaskExecutionIdentity? = orchestrator.get(taskId)?.executionIdentity
+
+    fun recordVerification(taskId: String, identity: TaskExecutionIdentity, result: TaskVerificationResult): ManagedTask =
+        orchestrator.recordVerification(taskId, identity, result)
 
     fun recordExecutionFailure(taskId: String): ManagedTask =
         orchestrator.recordExecutionFailure(taskId)

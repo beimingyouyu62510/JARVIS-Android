@@ -57,7 +57,7 @@ This file is the compact handoff record for future development sessions. Always 
 ## Next priorities
 
 1. Resolve the live trusted-confidence path: confidence and policy decisions must come from trusted, code-owned evidence, never from planner/model self-assertion.
-2. Bind verification evidence to immutable task, step, capability and attempt identity; reject cross-task or stale evidence.
+2. Verification evidence is now bound to immutable task, step, capability and attempt identity; next connect task ownership and snapshots at process scope.
 3. Move task and worker ownership to a process-level owner; connect the hardened snapshot repository to live task execution with persist-before-side-effect and safe crash recovery.
 4. Add focused tests for Android adapters, Root process behavior, logger, settings and the real AtomicFile store; then add instrumentation and OnePlus 9 Pro / Android 17 device validation.
 5. Complete P2 hardening: streamed log capture, WindowInsets/edge-to-edge, stale KernelSU marker handling, APK signer continuity and supply-chain checks.
@@ -101,3 +101,8 @@ Operating rules now include: one active code batch at a time; small independentl
 - Earlier reliability milestones: planner false-positive guard CI #222 passed; Root invocation isolation and bounded streaming output CI #223 passed.
 - Snapshot repository/codec invariants are now hardened, but the repository is still not integrated with live task execution or process startup. This is not yet end-to-end durable task recovery.
 - No OnePlus 9 Pro physical-device or instrumentation validation is claimed.
+
+
+## Verification evidence provenance (2026-12-24)
+
+Implemented immutable `TaskExecutionIdentity` with task ID, step ID, capability ID and per-task attempt ID. It is created only when the trusted lifecycle enters RUNNING after authorization, retained through dispatch, attached to adapter evidence, and checked by both verifier and lifecycle coordinator before a result can be recorded. New attempts receive distinct IDs; revalidation clears the previous identity. Current scope remains single-step (`step-1`) and in-memory; explicit multi-step records and persistence are deferred to the process-level task owner milestone.

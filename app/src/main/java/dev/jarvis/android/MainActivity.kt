@@ -435,6 +435,12 @@ class MainActivity : Activity() {
         taskId: String,
         dispatch: () -> AndroidCapabilityResult
     ) {
+        val identity = taskCoordinator.executionIdentity(taskId)
+        if (identity == null) {
+            taskCoordinator.recordExecutionFailure(taskId)
+            handleAndroidCapabilityResult(AndroidCapabilityResult.Failed("Missing execution identity", "Task execution provenance was unavailable"))
+            return
+        }
         val result = try {
             dispatch()
         } catch (e: Exception) {
@@ -451,10 +457,7 @@ class MainActivity : Activity() {
                 // Android accepted the Intent, but the destination state is not observable yet.
                 taskCoordinator.recordVerification(
                     taskId,
-                    verificationCoordinator.verify(
-                        capabilityId,
-                        CapabilityExecutionEvidence.AndroidIntent(result)
-                    )
+                    verificationCoordinator.verify(identity, CapabilityExecutionEvidence.AndroidIntent(identity, result))
                 )
             }
             else -> taskCoordinator.recordExecutionFailure(taskId)
@@ -663,6 +666,7 @@ class MainActivity : Activity() {
             val started = System.currentTimeMillis()
             val probe = SuRootAccessProbe()
             var processStarted = false
+            var executionIdentity: TaskExecutionIdentity? = null
             var rawResult: RootCommandResult? = null
             var failureMessage: String? = null
             try {
@@ -682,7 +686,10 @@ class MainActivity : Activity() {
                     consumeEvidence = consumeEvidence,
                     approveSensitiveAction = explicitUserConfirmation
                 )) {
-                    is AuthorizedTaskStartResult.Authorized -> Unit
+                    is AuthorizedTaskStartResult.Authorized -> {
+                        executionIdentity = authorization.task.executionIdentity
+                        check(executionIdentity != null) { "Authorized task has no execution identity" }
+                    }
                     is AuthorizedTaskStartResult.Rejected ->
                         throw SecurityException("Authorization rejected: ${authorization.reason}")
                 }
@@ -719,13 +726,9 @@ class MainActivity : Activity() {
                     }
                 }
             } else if (processStarted) {
-                val completed = taskCoordinator.recordVerification(
-                    managedTask.taskId,
-                    verificationCoordinator.verify(
-                        capabilityId,
-                        CapabilityExecutionEvidence.RootDiagnostic(rawResult!!)
-                    )
-                )
+                val identity = checkNotNull(executionIdentity) { "Root execution completed without an execution identity" }
+                val verification = verificationCoordinator.verify(identity, CapabilityExecutionEvidence.RootDiagnostic(identity, rawResult!!))
+                val completed = taskCoordinator.recordVerification(managedTask.taskId, identity, verification)
                 AppLogger.info("task_verification_recorded", "Diagnostic execution result classified", mapOf(
                     "task_id" to managedTask.taskId,
                     "task_state" to completed.state.name,

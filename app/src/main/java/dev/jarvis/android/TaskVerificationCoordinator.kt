@@ -2,8 +2,9 @@ package dev.jarvis.android
 
 /** Evidence returned by a capability adapter after it has attempted dispatch. */
 internal sealed class CapabilityExecutionEvidence {
-    data class RootDiagnostic(val result: RootCommandResult) : CapabilityExecutionEvidence()
-    data class AndroidIntent(val result: AndroidCapabilityResult) : CapabilityExecutionEvidence()
+    abstract val identity: TaskExecutionIdentity
+    data class RootDiagnostic(override val identity: TaskExecutionIdentity, val result: RootCommandResult) : CapabilityExecutionEvidence()
+    data class AndroidIntent(override val identity: TaskExecutionIdentity, val result: AndroidCapabilityResult) : CapabilityExecutionEvidence()
 }
 
 /**
@@ -69,10 +70,11 @@ internal class TaskVerificationCoordinator(
     )
 ) {
     fun verify(
-        capabilityId: String,
+        identity: TaskExecutionIdentity,
         evidence: CapabilityExecutionEvidence
     ): TaskVerificationResult {
-        val definition = CapabilityRegistry.find(capabilityId)
+        if (evidence.identity != identity) return TaskVerificationResult.FAILED
+        val definition = CapabilityRegistry.find(identity.capabilityId)
             ?: return TaskVerificationResult.FAILED
         val verifier = verifiers.firstOrNull { it.supports(definition, evidence) }
             ?: return TaskVerificationResult.FAILED

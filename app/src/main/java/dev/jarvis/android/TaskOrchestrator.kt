@@ -9,7 +9,8 @@ data class ManagedTask(
     val capabilityId: String,
     val state: TaskState = TaskState.PROPOSED,
     val outcome: TaskExecutionOutcome = TaskExecutionOutcome.NONE,
-    val revision: Long = 0L
+    val revision: Long = 0L,
+    val executionIdentity: TaskExecutionIdentity? = null
 )
 
 /**
@@ -42,7 +43,7 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
         val current = requireTask(taskId)
         val updated = updateState(taskId, TaskState.VALIDATING)
         return if (current.state == TaskState.NEEDS_ATTENTION) {
-            updated.copy(outcome = TaskExecutionOutcome.NONE).also { tasks[taskId] = it }
+            updated.copy(outcome = TaskExecutionOutcome.NONE, executionIdentity = null).also { tasks[taskId] = it }
         } else {
             updated
         }
@@ -68,22 +69,24 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
         } else {
             TaskExecutionOutcome.NONE
         }
-        return updated.copy(outcome = outcome).also { tasks[taskId] = it }
+        val identity = if (decision == ExecutionDecision.EXECUTE) TaskExecutionIdentity(taskId, "step-1", requireTask(taskId).capabilityId, "attempt-${updated.revision}") else null
+        return updated.copy(outcome = outcome, executionIdentity = identity).also { tasks[taskId] = it }
     }
 
     /** Approval is not an execution ticket; it only triggers fresh validation. */
     @Synchronized
     fun approveAndRevalidate(taskId: String): ManagedTask =
-        updateState(taskId, TaskState.VALIDATING)
+        updateState(taskId, TaskState.VALIDATING).copy(executionIdentity = null).also { tasks[taskId] = it }
 
     /** User takeover must also return through fresh validation. */
     @Synchronized
     fun resumeAfterUserHandoff(taskId: String): ManagedTask =
-        updateState(taskId, TaskState.VALIDATING)
+        updateState(taskId, TaskState.VALIDATING).copy(executionIdentity = null).also { tasks[taskId] = it }
 
     /** Platform acceptance is dispatch evidence, not proof of task completion. */
     @Synchronized
     fun recordDispatched(taskId: String): ManagedTask {
+        require(requireTask(taskId).executionIdentity != null) { "Dispatch requires an execution identity" }
         val updated = updateState(taskId, TaskState.VERIFYING)
         return updated.copy(outcome = TaskExecutionOutcome.DISPATCHED).also {
             tasks[taskId] = it
@@ -91,10 +94,10 @@ class TaskOrchestrator(private val maxRetainedTasks: Int = 100) {
     }
 
     @Synchronized
-    fun recordVerification(taskId: String, result: TaskVerificationResult): ManagedTask {
-        require(requireTask(taskId).state == TaskState.VERIFYING) {
-            "Verification can only be recorded while VERIFYING"
-        }
+    fun recordVerification(taskId: String, identity: TaskExecutionIdentity, result: TaskVerificationResult): ManagedTask {
+        val current = requireTask(taskId)
+        require(current.state == TaskState.VERIFYING) { "Verification can only be recorded while VERIFYING" }
+        require(current.executionIdentity == identity && identity.taskId == taskId && identity.capabilityId == current.capabilityId) { "Verification identity does not match the active task attempt" }
         val (nextState, outcome) = when (result) {
             TaskVerificationResult.VERIFIED ->
                 TaskState.SUCCEEDED to TaskExecutionOutcome.VERIFIED

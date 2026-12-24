@@ -1,5 +1,9 @@
 package dev.jarvis.android
 
+data class TaskExecutionIdentity(val taskId: String, val stepId: String, val capabilityId: String, val attemptId: String) {
+ init { require(taskId.isNotBlank()); require(stepId.isNotBlank()); require(capabilityId.isNotBlank()); require(attemptId.isNotBlank()) }
+}
+
 /**
  * Platform-independent task execution contracts.
  *
