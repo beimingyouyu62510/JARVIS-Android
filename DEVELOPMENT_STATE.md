@@ -51,3 +51,12 @@
 - A red CI run is stop-the-line. A queued/in-progress run is not green.
 - Clearly distinguish source implementation, JVM CI, emulator instrumentation and physical-device validation.
 - The user has authorized autonomous continuation when they say “继续”; pause only for material risk, irreversible action, missing user-only device validation or a genuinely ambiguous decision.
+
+## Latest continuation record — 2026-12-24 (instrumentation runner diagnosis)
+
+- Live main before the workflow fix: `9d18979e73367af700aad7d1ff45973a8493c1a2`.
+- Android CI run #51483728646: **success** for that exact SHA.
+- Android Instrumentation run #51483728760: **failure before tests**. Logs show the runner launched Android Emulator 37.3.10 with `-accel off`; that emulator build rejects software CPU emulation unless `ANDROID_I_WANT_MY_TCG=yes` is set. ADB consequently never found `emulator-5554`, and the action timed out waiting for boot.
+- Classification: CI infrastructure/configuration failure, not an app compile failure or failing instrumentation assertion. No emulator test actually ran.
+- Workflow change: set job-level `ANDROID_I_WANT_MY_TCG=yes` so TCG software CPU emulation is explicitly allowed when KVM is unavailable.
+- Next: inspect the exact-SHA rerun, verify emulator boot and `connectedDebugAndroidTest` execution, then fix any actual test failures. Emulator and physical-device verification remain pending.
