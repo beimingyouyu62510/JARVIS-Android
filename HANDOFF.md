@@ -6,9 +6,9 @@
 
 - **Repository:** `beimingyouyu62510/JARVIS-Android`.
 - **Branch:** `work/ai-transcript-process-recovery`.
-- **Current validated product code:** `4cbab67969818f7f2b3a4e57238e794e55b59c0f`.
-- **Android CI #367** (run ID `51680678052`): passed for the exact SHA.
-- **Android Instrumentation #51** (run ID `51680677961`): passed for the exact SHA on API 35 AOSP ATD emulator.
+- **Current validated product code:** `a459a61d1587cb1608e0c5775e454625265057a6`.
+- **Android CI #369** (run ID `51681531201`): passed for the exact SHA.
+- **Android Instrumentation #53** (run ID `51681531202`): passed for the exact same SHA on API 35 AOSP ATD emulator; test-report upload also passed.
 - **PR #1:** [Validate AI transcript process recovery](https://github.com/beimingyouyu62510/JARVIS-Android/pull/1), open, Draft and not merged. Passing checks do not imply merge approval.
 - **Device validation:** OnePlus 9 Pro / crDroid Android 17 remains pending; do not infer device behavior from emulator results.
 - **Current product phase:** complete the first app-launch vertical slice. The full chat-to-platform-to-evidence-to-user-feedback journey is not yet proven. The 10-round engineering-efficiency foundation is complete; do not reopen it without a concrete bottleneck.
@@ -17,7 +17,7 @@
 
 1. Trace the full chat → AI review → authorization → exact target resolution → Usage Access choice → Intent launch → foreground evidence → user feedback flow, especially lifecycle state when preflight rejects a target.
 2. Add Activity-level tests for suppressing the Usage Access prompt on unknown/ambiguous targets only if stable and non-brittle.
-3. Perform separate OnePlus 9 Pro validation and record actual device evidence.
+3. Close the small first-use Usage Access cancellation-feedback gap, then perform separate OnePlus 9 Pro validation and record actual device evidence.
 4. Avoid broad MainActivity rewrites, new Gradle modules, global event bus or generic automation framework.
 
 ## Source-of-truth rules

@@ -251,3 +251,15 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - **Remaining boundary:** API 35 emulator evidence is not OnePlus 9 Pro evidence. Full chat UI → AI review → authorization → Intent → UsageEvents → final feedback and lifecycle recovery still needs an integrated review/device validation.
 - PR #1 remains Draft and unmerged. Green automation is evidence, not merge authorization.
 - Next work: trace task lifecycle behavior on preflight rejection and audit the full user-visible path; add Activity-level permission-prompt regression coverage only if it can be made stable without brittle UI coupling.
+
+
+## Consent-path identity continuity closure — 2026-12-25
+
+- Final product code candidate: `a459a61d1587cb1608e0c5775e454625265057a6`.
+- A targeted branch review found one remaining identity-continuity edge: when the user selected “enable and open settings” but Usage Access was already granted, the code immediately continued execution without forwarding the originally pre-resolved app target. That could allow a changed same-name installation to be re-resolved after the user's consent choice.
+- Minimal correction: pass `expectedAppTarget = resolvedTarget` into `executeCapability` in this already-granted branch. The normal package-identity revalidation remains authoritative before dispatch; no new permission or execution authority is added.
+- Android CI #369 (run ID `51681531201`) passed for the exact SHA. Android Instrumentation #53 (run ID `51681531202`) passed for the exact same SHA on API 35 AOSP ATD emulator; the instrumentation report upload also passed.
+- This closes the automated validation gate for this code candidate. It does not establish OnePlus 9 Pro / crDroid Android 17 behavior or complete chat UI → AI review → authorization → real Intent → UsageEvents → final feedback/process-recovery validation.
+- PR #1 remains open, Draft and unmerged. No merge authorization is implied by green checks.
+- A small UX follow-up remains: explicitly acknowledge when the user cancels the first-use Usage Access prompt, making clear the app was not launched and no additional permission was enabled. Keep this separate from the completed identity-continuity fix.
+- No Root, Accessibility, permission scope, data retention, background sensing or autonomous execution authority was expanded.
