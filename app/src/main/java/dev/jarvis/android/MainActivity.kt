@@ -800,13 +800,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             .setNeutralButton(SettingsStore.text("取消本次操作", "Cancel this action"), null)
             .setNegativeButton(SettingsStore.text("继续，但不验证", "Continue without verification")) { _, _ ->
                 SettingsStore.appForegroundVerificationConsentPromptShown = true
-                executeCapability(command)
+                executeCapability(command, showStatusMessage = false)
             }
             .setPositiveButton(SettingsStore.text("启用并前往设置", "Enable and open settings")) { _, _ ->
                 SettingsStore.appForegroundVerificationConsentPromptShown = true
                 if (AppForegroundObserver.hasUsageAccess(applicationContext)) {
                     SettingsStore.appForegroundVerificationEnabled = true
-                    executeCapability(command)
+                    executeCapability(command, showStatusMessage = false)
                 } else {
                     pendingForegroundSetupCommand = command
                     SettingsStore.appForegroundVerificationSetupPending = true
@@ -828,9 +828,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun executeCapability(
         command: LocalTaskCommand.InvokeCapability,
-        explicitUserConfirmation: Boolean = false
+        explicitUserConfirmation: Boolean = false,
+        showStatusMessage: Boolean = true
     ) {
-        addChatMessage(false, SettingsStore.text(
+        if (showStatusMessage) addChatMessage(false, SettingsStore.text(
             "已识别任务：${command.definition.id}。正在进行本机能力、权限和任务状态检查；尚未确认执行成功。",
             "Task identified: ${command.definition.id}. Checking local capability, authorization and task state; success has not yet been confirmed."
         ))
@@ -1615,7 +1616,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         ))
                         .setNegativeButton(SettingsStore.text("取消", "Cancel"), null)
                         .setPositiveButton(SettingsStore.text("继续打开", "Continue opening")) { _, _ ->
-                            executeCapability(pendingCommand)
+                            executeCapability(pendingCommand, showStatusMessage = false)
                         }
                         .show()
                 } else {
@@ -1627,7 +1628,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         ))
                         .setNegativeButton(SettingsStore.text("取消", "Cancel"), null)
                         .setPositiveButton(SettingsStore.text("继续打开（不验证）", "Open without verification")) { _, _ ->
-                            executeCapability(pendingCommand)
+                            executeCapability(pendingCommand, showStatusMessage = false)
                         }
                         .show()
                 }
