@@ -489,28 +489,17 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
             )
         }
 
-        var finalTask: ManagedTask? = null
-        var closureFailureNotice: String? = null
-        try {
-            finalTask = when (result) {
-                AndroidCapabilityResult.SettingsDispatched,
-                is AndroidCapabilityResult.AppLaunched -> {
-                    taskCoordinator.recordDispatched(taskId)
-                    // Android accepted the Intent, but the destination state is not observable yet.
-                    val evidence = invocation.completeAndroidIntent(result)
-                    if (evidence == null) {
-                        AppLogger.error("android_execution_evidence_rejected", "Android result did not match its authorized invocation", mapOf("task_id" to taskId))
-                        taskCoordinator.recordExecutionFailure(taskId)
-                    } else {
-                        val verification = verificationCoordinator.verify(evidence)
-                        taskCoordinator.recordVerification(taskId, invocation.identity, verification)
-                    }
-                }
-                else -> taskCoordinator.recordExecutionFailure(taskId)
-            }
-        } catch (e: Exception) {
-            val fault = taskCoordinator.recordRuntimeClosureFailure(taskId, e)
-            closureFailureNotice = if (fault != null) {
+        val completion = AndroidCapabilityTaskCompletionHandler(
+            taskCoordinator, verificationCoordinator
+        ).complete(taskId, invocation, result)
+        val closureFailureNotice = if (completion.failureType != null) {
+            val fault = completion.runtimeFault
+            AppLogger.error("android_task_lifecycle_closure_failed", "Android task result could not be durably committed", mapOf(
+                "task_id" to taskId,
+                "capability" to capabilityId,
+                "exception" to completion.failureType
+            ))
+            if (fault != null) {
                 SettingsStore.text(
                     "操作可能已经发起，但任务最终状态未能保存（最后持久状态：${fault.lastDurableState}）。请检查设备和任务记录，不要直接重复执行。",
                     "The action may have been dispatched, but its final task state could not be saved (last durable state: ${fault.lastDurableState}). Check the device and task history; do not retry blindly."
@@ -521,17 +510,12 @@ class MainActivity : Activity(), DiagnosticCompletionListener {
                     "The task result could not be reliably saved. Review task history before continuing."
                 )
             }
-            AppLogger.error("android_task_lifecycle_closure_failed", "Android task result could not be durably committed", mapOf(
-                "task_id" to taskId,
-                "capability" to capabilityId,
-                "exception" to e.javaClass.simpleName
-            ))
-        }
+        } else null
         AppLogger.info("android_task_lifecycle_finished", "Android capability dispatch classified", mapOf(
             "task_id" to taskId,
             "capability" to capabilityId,
-            "task_state" to (finalTask?.state ?: taskCoordinator.get(taskId)?.state)?.name.orEmpty(),
-            "outcome" to (finalTask?.outcome ?: taskCoordinator.get(taskId)?.outcome)?.name.orEmpty(),
+            "task_state" to (completion.task ?: taskCoordinator.get(taskId))?.state?.name.orEmpty(),
+            "outcome" to (completion.task ?: taskCoordinator.get(taskId))?.outcome?.name.orEmpty(),
             "closure_warning" to (closureFailureNotice != null).toString()
         ))
         handleAndroidCapabilityResult(result, closureFailureNotice)
