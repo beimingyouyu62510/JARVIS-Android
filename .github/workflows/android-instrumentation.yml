@@ -24,7 +24,39 @@ permissions:
   contents: read
 
 jobs:
+  # Avoid re-running an emulator for docs-only commits appended to a PR
+  # whose earlier product changes have already received exact-SHA coverage.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 2
+      - name: Check latest commit for Android changes
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed_files="$(git diff --no-renames --name-only HEAD^ HEAD)"
+          printf 'Latest commit files:\\n%s\\n' "$changed_files"
+          if printf '%s\\n' "$changed_files" | grep -Eq '^(app/|build\\.gradle(\\.kts)?$|settings\\.gradle(\\.kts)?$|gradle/|gradle\\.properties$|gradlew(\\.bat)?$|\\.github/workflows/android-instrumentation\\.yml$)'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+            echo "Latest commit does not change Android app/build inputs; skipping emulator tests."
+          fi
+
   instrumentation:
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     # The test suite needs Android framework APIs, not Google Play services.

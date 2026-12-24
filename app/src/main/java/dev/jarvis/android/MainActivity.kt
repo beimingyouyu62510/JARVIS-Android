@@ -801,7 +801,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 "为了确认 JARVIS 是否成功打开了你指定的应用，需要 Android 的“使用情况访问权限”。开启后，JARVIS 只会在本次打开应用的任务中，检查指定应用是否进入前台；不会建立使用统计、保存事件历史或上传这些记录。它不能证明应用内部操作已经完成。你可以随时在系统设置中撤销权限。\n\n不启用也可以继续打开应用，只是 JARVIS 无法自动确认是否进入前台。",
                 "To confirm whether JARVIS opened the app you requested, Android's Usage Access is needed. When enabled, JARVIS checks only whether the specifically requested app entered the foreground for this launch attempt. It does not build usage analytics, store event history or upload those records. It cannot prove that an in-app action completed. You can revoke access in system settings at any time.\n\nYou can still open the app without enabling this; JARVIS simply cannot automatically confirm that it entered the foreground."
             ))
-            .setNeutralButton(SettingsStore.text("取消本次操作", "Cancel this action"), null)
+            .setNeutralButton(SettingsStore.text("取消本次操作", "Cancel this action")) { _, _ ->
+                addChatMessage(false, SettingsStore.text(
+                    "本次操作已取消，应用未启动，也没有更改 Usage Access 权限。",
+                    "This action was cancelled. The app was not launched, and Usage Access permissions were not changed."
+                ))
+                showHome()
+            }
             .setNegativeButton(SettingsStore.text("继续，但不验证", "Continue without verification")) { _, _ ->
                 SettingsStore.appForegroundVerificationConsentChoiceRecorded = true
                 executeCapability(command, showStatusMessage = false, expectedAppTarget = resolvedTarget)
