@@ -186,3 +186,12 @@
 - User-facing formatting identifies incomplete output capture, preserves available diagnostic context and avoids the misleading generic KernelSU authorization hint.
 - Verification remains `FAILED`; partial output cannot be treated as successful completion. See ADR-0012.
 - Validation is pending for the resulting source commit; no emulator or physical-device result is claimed.
+
+
+## Root process lifecycle review — 2026-12-24
+
+- Reviewed live source at `a10a5222c900e60090766028380b1972c64123a2`: `RootDiagnosticExecutor.stopProcess` sends destroy, waits, escalates to destroyForcibly and waits again for the direct `Process`. `RootInvocationGate.Invocation.cancel` signals that same direct process. This is useful direct-child cleanup, but is not proof that descendants spawned by `su -c` or shell pipelines are terminated.
+- Reader shutdown closes the process input stream and joins for at most 500 ms; the reader is daemonized. The current implementation therefore has a bounded cleanup attempt, not a guarantee that the reader thread has exited in every implementation.
+- No portable descendant-process mechanism has been accepted yet. Avoid adding assumptions about Java ProcessHandle availability, `setsid`, process groups, `pkill`, or vendor-specific `su` semantics without API-level and device evidence.
+- Exact-SHA Android CI #51554068608 for `a10a5222c900e60090766028380b1972c64123a2` remained in progress at the last check: shell and KernelSU package validation passed; Gradle lint/unit/build was running. No final CI, emulator, or physical-device result is claimed here.
+- Next: complete CI; design a testable process lifecycle seam; verify direct-process cancellation, timeout, reader closure and bounded return with deterministic JVM tests; retain explicit device-level caveat for descendant cleanup.

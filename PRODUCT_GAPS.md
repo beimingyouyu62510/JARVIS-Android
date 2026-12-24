@@ -143,3 +143,10 @@ Long-term architecture requirements:
 Differentiation hypotheses: user choice, bounded Root-aware Android capabilities, model independence, privacy controls, verifiable execution and interoperability. These are hypotheses to validate, not claims of superiority over commercial platforms.
 
 **Scope gate:** do not start companion apps or multi-device orchestration now. Keep the agreed order: V0.5.x reliability → V0.6 task closure → V0.7 AI interface → V0.8 memory → V0.9 cross-app perception → V1.0 end-to-end Android release → post-V1.0 optional device adapters. See [AI-native device ecosystem direction](docs/strategy/AI_NATIVE_DEVICE_ECOSYSTEM.md) and [ADR-0011](docs/decisions/ADR-0011-ai-native-multi-device-agent-direction.md).
+
+
+### Root process ownership and cleanup boundary (2026-12-24)
+
+- Current implementation owns and terminates the direct `su` Process with bounded graceful/forcible waits. It does not yet guarantee termination of descendant processes or prove reader-thread exit on every Android/OEM implementation.
+- This is a reliability validation gap, not a confirmed user-visible defect on the target OnePlus device. Do not advertise process-tree cleanup as implemented.
+- Next engineering gate: define a minSdk 26-compatible ownership strategy with deterministic JVM tests, API 35 instrumentation where meaningful, and a physical OnePlus 9 Pro / crDroid / KernelSU Next check before claiming device-level process-tree behavior.

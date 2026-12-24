@@ -4,7 +4,17 @@
 >
 > **Start here:** Read this file first, then [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md), [PRODUCT_GAPS.md](PRODUCT_GAPS.md), and the relevant source/tests. The live GitHub branch and exact-SHA CI results always override copied status text.
 
-## 1. Current verified checkpoint
+
+## Authoritative live checkpoint — 2026-12-24
+
+- Live `main` HEAD: `a10a5222c900e60090766028380b1972c64123a2` (`Preserve partial output when Root capture fails`). This live checkpoint supersedes older checkpoint summaries below; older dated records are historical evidence, not current status.
+- Android CI #51554068608 is still **in progress** at the last check. Shell validation and KernelSU module metadata/ZIP validation passed; the Gradle lint/unit-test/debug-build step is still running. Do not report this SHA as CI-verified until the complete job and artifact uploads finish successfully.
+- The latest source review confirms that `RootDiagnosticExecutor` explicitly terminates and waits for its direct `su` Process, escalating to `destroyForcibly()`; it does **not** establish that every descendant process is terminated on all Android/OEM Root implementations. `RootInvocationGate` cancellation also signals the direct Process only.
+- Do not claim process-tree cleanup is solved. Before changing the mechanism, define and test the exact process ownership contract on minSdk 26 / Android 17-compatible APIs. Avoid assuming `ProcessHandle`, `setsid`, process-group signaling, or OEM `su` behavior is universally available.
+- Reader shutdown currently closes the direct process input stream and joins the daemon reader for a bounded interval; a reader that does not exit within that interval is not proven gone. Add deterministic seam-based JVM tests and targeted API 35 instrumentation only after the cleanup design is selected.
+- Current next action: finish the exact-SHA fast CI for `a10a5222c900e60090766028380b1972c64123a2`; then implement only a portable, testable improvement to direct-process cancellation/reader lifecycle, while documenting descendant-process cleanup as a device-validation limitation.
+
+## 1. Historical checkpoint notes (do not override live status)
 
 - Branch: `main`
 - Current `main` HEAD: `4b0edbe5b6a3719fea404eade98335592a2d681e` (`Fix renamed Android launch outcome consumer`).
