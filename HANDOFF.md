@@ -422,3 +422,14 @@ The user has authorized autonomous continuation when they say **“继续”**. 
 - Current Android CI run #51565383460 targets implementation SHA `5609112d1987a33137ad6e76e2485f7bc62bb772`; it is now `in_progress` at job setup, with no artifacts or conclusion yet. The prior #51563314420 remains stale/in-progress with no updated timestamp since 10:14:09Z; do not infer success or failure.
 - The review store should be initialized only with the complete set of retained `NEEDS_ATTENTION` task IDs from `TaskSnapshotRepository`. Current snapshot retention deliberately does not evict `NEEDS_ATTENTION` records, so their review records remain attached to durable history. Do not pass evictable terminal/PROPOSED records as reviewable IDs.
 - If the task-history retention policy changes, revisit this invariant before integration. Review records must not become orphaned or silently disappear.
+
+
+## Parallel work checkpoint — review runtime/UI integration preparation (2026-12-24)
+
+- Read-only architecture review completed while CI #51565383460 runs. `TaskRuntime` owns the process-lifetime `TaskSnapshotRepository`; startup recovery is completed before the runtime is exposed. `MainActivity` currently reads `runtime.recoveryResults` and presents up to three items with read-only detail.
+- `TaskSnapshotRepository.all()` provides the durable retained snapshot set. Runtime integration should initialize review metadata against `all().filter { state == NEEDS_ATTENTION }`, not only the three Home summaries and not terminal/evictable entries.
+- Existing retention logic evicts terminal and unstarted PROPOSED entries only; `NEEDS_ATTENTION` is retained. This is the current cross-store referential-integrity guarantee.
+- Review-store failure must be isolated from execution-snapshot health: keep original recovery entries visible, show that review status is unavailable, and disable review writes. Do not convert corruption into an empty store or reset review history.
+- Home UI should remain compact. Keep the first three attention items on Home; expose reviewed/self-reported states in an accessible recovery-history view, clearly distinguish self-report from system verification, and never hide reviewed entries.
+- No code was changed during this read-only preparation. Exact-SHA CI #51565383460 is still in progress at Gradle validation at last poll; no artifacts/conclusion. No emulator or physical-device validation.
+- Next implementation batch: add independent review-store readiness/failure state to `TaskRuntime`; add repository/runtime JVM coverage; add explicit review actions and an all-items history surface; test that each review action is side-effect-free and that corrupt review storage does not poison task snapshot availability.

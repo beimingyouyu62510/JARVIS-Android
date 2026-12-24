@@ -35,3 +35,11 @@ JVM tests cover codec and repository invariants. Android instrumentation tests c
 ## Task-history retention binding
 
 At runtime integration, initialize the review repository with the complete set of retained `NEEDS_ATTENTION` task IDs, not all historical task IDs. The current `TaskSnapshotRepository` policy does not evict `NEEDS_ATTENTION` snapshots, so review records remain attached to durable task history. Do not pass evictable terminal or pre-dispatch records as reviewable IDs. Any future change to snapshot retention must revisit this invariant before changing review-store behavior.
+
+
+## Runtime integration failure policy
+
+- The review store is secondary to the primary execution snapshot store. Review-store corruption/unavailability must not make `snapshotStorageReady` false when the primary task snapshot repository is healthy.
+- Preserve the recovery entries and show review status as unavailable; do not mislabel them `NOT_REVIEWED`. Disable review writes until the review store is healthy. Do not clear/replace corrupt bytes.
+- Review failure must not rewrite execution snapshots, change outcomes, disable otherwise healthy task execution or initiate recovery/retry.
+- The history UI must keep reviewed items accessible and clearly label user reports as self-reported.

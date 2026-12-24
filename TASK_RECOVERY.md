@@ -109,7 +109,7 @@ These rules govern the implemented read-only surface and the still-pending fresh
 - User-reported outcomes are self-reports, never system verification and never automatic retry authorization.
 - Reviewed items remain accessible in history; no silent deletion or hiding that could erase unresolved execution uncertainty.
 - Review storage requires its own schema version, bounded retention, atomic writes and fail-closed corruption handling. Do not expand the execution snapshot schema just for presentation state.
-- See [ADR-0014](docs/decisions/ADR-0014-separate-recovery-review-state.md). Implementation and tests remain pending.
+- See [ADR-0014](docs/decisions/ADR-0014-separate-recovery-review-state.md). The separate model/store and tests are implemented; runtime integration and UI remain pending.
 
 
 ### Separate review-state storage — implementation checkpoint (2026-12-24)
@@ -122,3 +122,12 @@ These rules govern the implemented read-only surface and the still-pending fresh
 
 
 - Runtime integration should bind review records to the full retained `NEEDS_ATTENTION` snapshot set. Those snapshots are currently non-evictable; this preserves review history without merging review metadata into execution snapshots. If that retention rule changes, update both stores' retention contract before shipping.
+
+
+## Current review-state implementation checkpoint (2026-12-24)
+
+- Separate review metadata model, versioned codec, bounded repository and Android AtomicFile store are implemented. See `docs/RECOVERY_REVIEW_STORAGE.md`.
+- Runtime/Home integration is the next batch. Initialize only from all retained `NEEDS_ATTENTION` snapshots; current snapshot eviction does not remove these records.
+- If review storage is corrupt/unavailable, keep the original recovery history intact and visible with an explicit "review history unavailable" state; disable acknowledgement mutations. Do not silently default to NOT_REVIEWED, reset the store, rewrite task snapshots or mark the whole task runtime unavailable solely because this secondary store failed.
+- Reviewed entries must remain accessible in history. User reports are never trusted verification and never initiate retry.
+- CI #51565383460 for code SHA `5609112d1987a33137ad6e76e2485f7bc62bb772` was in progress at Gradle validation at last check; no result/artifacts. No emulator or physical-device validation has been run.

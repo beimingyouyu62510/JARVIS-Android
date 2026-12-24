@@ -38,3 +38,11 @@ A user may inspect an item and know more about the device's current state. Howev
 - Reviewed items remain available in history.
 - Corrupt review storage fails closed without deleting or rewriting original task snapshots.
 - Reattempt always creates a fresh task and repeats current validation/authorization.
+
+
+## Failure isolation and user-visible behavior
+
+- The review store is secondary metadata, not the authoritative execution history. If it cannot be read or initialized, preserve the primary task snapshot repository and continue to expose its read-only recovery entries.
+- In that condition, present review state as **unavailable**, not `NOT_REVIEWED`; disable review mutations until the store is healthy. Never replace corrupt review bytes with an empty store or silently reset review history.
+- Review-store failure alone must not disable otherwise healthy task execution or rewrite any execution snapshot. Primary task-snapshot corruption continues to follow the existing fail-closed task-runtime policy.
+- The history view must retain reviewed items. A user-reported state is a label about what the user said, not a trusted execution outcome.

@@ -286,3 +286,13 @@
 - Runtime integration should initialize review state from the complete retained `NEEDS_ATTENTION` snapshot set, not arbitrary terminal history. Current `TaskSnapshotRepository` eviction excludes `NEEDS_ATTENTION`, so reviewed recovery items remain available in the same durable task history.
 - Preserve this invariant if snapshot retention changes; never silently prune a reviewed recovery item.
 - Exact-SHA Android CI #51565383460 for `5609112d1987a33137ad6e76e2485f7bc62bb772` is in progress at job setup; no conclusion or artifacts yet. Older run #51563314420 remains stale/in-progress and is not validation evidence.
+
+
+## Recovery review runtime integration — prepared, not yet implemented (2026-12-24)
+
+- Static architecture review confirms `TaskRuntime` owns the process-lifetime snapshot repository and startup recovery results; `MainActivity` renders the existing read-only Home card from those results.
+- The complete retained task set is available via `TaskSnapshotRepository.all()`. Bind review records only to retained `NEEDS_ATTENTION` snapshots. Current eviction removes only terminal/PROPOSED records, so attention items are retained.
+- Treat review storage as a secondary subsystem: corruption/unavailability disables review-state writes and shows an explicit unavailable state, but does not reset data, rewrite task snapshots, or disable task execution if the primary snapshot store remains healthy.
+- UI integration must keep reviewed items accessible in history, distinguish user self-report from trusted verification, and never add retry/resume side effects.
+- Next batch: TaskRuntime wiring and JVM tests, then compact Home state and an accessible recovery history UI with side-effect-free review actions.
+- CI #51565383460 for code SHA `5609112d1987a33137ad6e76e2485f7bc62bb772` remains in progress at Gradle validation at last poll; no artifacts/conclusion. No emulator or physical-device validation has been run.

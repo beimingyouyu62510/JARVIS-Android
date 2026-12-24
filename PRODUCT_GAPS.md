@@ -159,30 +159,12 @@ Differentiation hypotheses: user choice, bounded Root-aware Android capabilities
 - These are JVM-level ownership/cancellation tests only. Descendant-process termination is explicitly not guaranteed. Keep process-tree cleanup as an open device-level validation gap; do not infer it from direct-process tests.
 
 
-### Recovered task history — visibility implemented; review and revalidation remain (2026-12-24)
+### Recovered task history and review — current status (2026-12-24)
 
-- Startup recovery is integrated into process-owned `TaskRuntime`; recovered results are exposed through `TaskRuntime.recoveryResults`.
-- The read-only Home summary and detail dialog are implemented at code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579`. They expose safe capability labels and do not invoke adapters, Root commands or verifiers.
-- Recovered snapshots are not hydrated into the active `TaskOrchestrator`. A prior dispatch is not success evidence.
-- Remaining work: separate persisted review state, a recovery-history view that retains reviewed entries, and fresh-task revalidation. See [ADR-0013](docs/decisions/ADR-0013-read-only-recovered-task-history.md) and [ADR-0014](docs/decisions/ADR-0014-separate-recovery-review-state.md).
-- User acknowledgement must never mutate the original execution outcome. User-reported completion must remain distinct from system verification.
-- Exact-SHA fast CI #51563314420 for code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579` remains in progress at the Gradle step; no success/failure result or artifacts are available. No API 35 emulator or physical-device validation has been run for this batch.
-
-### Recovered task history — Home visibility implemented (2026-12-24)
-
-- The first read-only user surface is implemented: Home summary and an inspection-only detail dialog for unresolved `NEEDS_ATTENTION` records.
-- Remaining work: a safe user acknowledgement/resolution model and explicit fresh-task revalidation. Neither should mutate the old execution identity or replay the old action.
-- Exact-SHA fast CI #51563314420 for code SHA `34d0557d35ae36b164537e9c5720b0f1ccfb4579` is queued; emulator and physical-device validation are pending.
-
-
-### Recovery review persistence — storage layer implemented; integration pending (2026-12-24)
-
-- A separate review-state codec/repository and Android AtomicFile store now exist. The original execution snapshot schema remains unchanged.
-- Review records contain only task ID, review state and timestamp; the store is bounded (100 records), versioned, atomic and corruption-fail-closed.
-- Unknown task references are rejected against an authoritative task-history ID set. Capacity fails closed rather than evicting review history.
-- JVM tests cover codec, validation, immutable execution evidence, write failure and retention; Android instrumentation covers AtomicFile round-trip, interrupted-write rollback and corruption preservation.
-- Remaining: integrate into process-owned runtime and Home UI, while solving cross-store retention so a reviewed item cannot become an orphan when execution snapshots are pruned. No user-facing acknowledgement controls are implemented yet.
-- Exact-SHA CI for this batch is pending; no emulator or physical-device validation has been run.
-
-
-- Retention integration constraint: review records will be keyed only to retained `NEEDS_ATTENTION` task snapshots. Current task-history eviction excludes that state, preserving reviewed items. Revisit the constraint before any change to task-history retention.
+- Startup recovery and the read-only Home summary/detail are implemented. Recovered tasks are not hydrated into the active orchestrator and cannot be replayed.
+- The separate review-state model, strict codec, bounded repository and Android AtomicFile store are implemented in code SHA `5609112d1987a33137ad6e76e2485f7bc62bb772`. The execution snapshot schema remains unchanged.
+- JVM tests cover codec validation, duplicate/unknown references, write failure, timestamp monotonicity, immutable execution snapshots and bounded non-evicting retention. Android instrumentation covers AtomicFile round-trip, interrupted-write rollback and corrupt-file preservation.
+- **Next:** integrate review state into process-owned `TaskRuntime`, then expose a compact review/history UI. Review storage corruption must disable review mutations and show an explicit warning without resetting review data, rewriting execution snapshots, or disabling otherwise healthy task execution.
+- Reviewed entries remain accessible in history. User-reported completion/not-completion remains visibly self-reported and never changes `NEEDS_ATTENTION`, never counts as verification and never authorizes retry.
+- Current retention binding: reviewable IDs come from all retained `NEEDS_ATTENTION` snapshots. This state is not evicted by the current snapshot repository. Revisit both stores before changing that policy.
+- Exact-SHA Android CI #51565383460 targets code SHA `5609112d1987a33137ad6e76e2485f7bc62bb772`. At the last check it was in progress at the Gradle validation step; no conclusion or artifacts. No API 35 emulator or physical OnePlus validation has been performed.
