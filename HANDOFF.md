@@ -1001,3 +1001,11 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - This batch adds native API 35+ system-bar, display-cutout and IME inset handling and retains the visible-frame fallback on API 26–34. It explicitly requests `ADJUST_RESIZE`; physical OnePlus 9 Pro verification remains required.
 - Android CI now runs automatically for PRs to main and is manually dispatched on main at the end of a consolidated work batch. Manual dispatch on main also publishes prerelease APK/module assets. Test coverage is unchanged.
 - Do not claim the IME fix is verified until exact-SHA CI and physical-device keyboard open/close checks are complete.
+
+
+## Current continuation checkpoint — 2026-12-25 (autonomous evolution pilot)
+
+- Live main HEAD at pilot start: `737aa2ca7fbbe3f841dfa4d9b971696f9436bc66`.
+- Two-batch pilot started; see `docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md`. Batch 1 is ACTIVE.
+- Bottleneck candidate: fragmented validation evidence for current UI/IME and typography work (exact candidate SHA CI plus separate physical-device confirmation). This is evidence-backed but not yet measured as a time/rework cost.
+- Continue with one primary product task, record exact SHA and evidence, and close Batch 1 honestly. Do not start a full build just for this docs-only pilot setup; retain consolidated validation at the batch boundary.

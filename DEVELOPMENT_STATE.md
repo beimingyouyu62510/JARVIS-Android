@@ -784,3 +784,11 @@ Added `AiProvider.kt`: AES-256-GCM credential encryption using an Android Keysto
 - Latest main code/documentation checkpoint: `a55a33b011940cf9609a64beba2ee56fac521f1e`.
 - API 35+ inset padding now combines system bars and display-cutout safe areas, then applies the larger of the safe bottom inset and IME inset. The composer remains a fixed sibling below the transcript; secondary navigation hides while the IME is visible.
 - This is a source-level layout improvement only. No CI or OnePlus 9 Pro physical-device verification has been run for this commit.
+
+
+## Autonomous evolution pilot started — 2026-12-25
+
+- Started the two-batch pilot defined by the operating protocol. Evidence ledger: `docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md`.
+- Batch 1 is ACTIVE at starting HEAD `737aa2ca7fbbe3f841dfa4d9b971696f9436bc66`. The current bottleneck candidate is fragmented validation evidence: latest UI/IME and typography work still needs exact-candidate-SHA CI and separate OnePlus 9 Pro physical-device confirmation.
+- This is a hypothesis grounded in current handoff/state, not a measured time-loss baseline. No time-saved, rework-reduced or quality-improved claim is made.
+- The pilot adds no dashboard, metrics, automation or CI run. Its purpose is to make the next real work batch and its validation evidence easier to reason about.

@@ -1,0 +1,33 @@
+# Autonomous Evolution Batch Log
+
+This is the compact evidence ledger for the two-batch pilot in
+[Autonomous Evolution Operating Protocol](../strategy/AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md).
+Record only evidence that changes a decision. Unknown values stay explicitly unknown.
+
+## Pilot scope
+
+- Experiment: use a lightweight bottleneck radar + one batch record for two consecutive meaningful work batches.
+- Baseline: no comparable measured baseline yet. The consolidated-CI cadence experiment is still unevaluated.
+- Guardrails: no added dashboard, new metrics, CI run, permission, data collection or release action merely to support this pilot; do not weaken tests or skip required validation.
+- Evaluation: after two completed batches, decide adopt / revise / revert based on actual waiting, rework, handoff clarity, validation quality and process overhead.
+
+## Batch 1 — 2026-12-25
+
+- State: ACTIVE
+- Starting repository HEAD: `737aa2ca7fbbe3f841dfa4d9b971696f9436bc66`
+- Intended outcome: apply the new operating protocol to real work without creating a parallel process burden.
+- Primary bottleneck candidate: validation evidence is fragmented across code review, exact-SHA CI and physical-device checks. Current UI/IME and typography changes have explicit pending validation; a source review or older CI run must not be mistaken for current-build/device evidence.
+- Evidence supporting candidate: current `DEVELOPMENT_STATE.md` and `HANDOFF.md` identify exact-SHA CI and OnePlus 9 Pro checks as pending for the current UI batch; the prior successful CI run is explicitly tied to an earlier code SHA.
+- Primary task: use the bottleneck radar to keep the next product batch centered on closing the highest-value outstanding validation gap, then record exact evidence at batch close.
+- Secondary task: none assigned yet.
+- Process experiment: one compact batch record + evidence-led bottleneck selection. No automation is introduced.
+- Acceptance criteria:
+  1. Identify the actual candidate code SHA before validation.
+  2. Tie focused checks and consolidated CI to that exact SHA.
+  3. Record physical-device evidence separately and only after user/device confirmation.
+  4. At batch close, record waiting/rework and whether the process added useful clarity or overhead.
+- Baseline metrics: not measured; do not infer time saved or defect reduction.
+- Current validation: no new Android CI or physical-device validation was triggered by this documentation-only pilot setup.
+- Unverified risks: current UI/IME and typography behavior on OnePlus 9 Pro; exact-SHA CI for the latest code-bearing candidate.
+- Experiment decision: pending.
+- Next action: continue the real product work under this record; close Batch 1 only when its acceptance/validation status is honestly recorded.

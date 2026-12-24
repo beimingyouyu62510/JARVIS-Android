@@ -1,7 +1,7 @@
 # Autonomous Evolution Operating Protocol
 
 - Adopted: 2026-12-25
-- Status: Active operating protocol; rollout begins with the next work batch
+- Status: Active operating protocol; two-batch pilot is now in progress
 - Parent policy: [Engineering Efficiency Evolution](ENGINEERING_EFFICIENCY_EVOLUTION.md)
 - Product architecture reference: [Agent Architecture Blueprint](AGENT_ARCHITECTURE_BLUEPRINT.md)
 
@@ -208,6 +208,8 @@ At the 7-day lightweight review, check whether the active batch policy and hando
 
 The system is improving only when it produces more reliable user value, shorter avoidable feedback loops, less rediscovery or lower defect risk without weakening safety or increasing process burden disproportionately. More commits, more metrics, more automation and more documentation are not success criteria by themselves.
 
+The live pilot evidence ledger is maintained in [Autonomous Evolution Batch Log](../process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md). Keep one entry per meaningful batch and avoid duplicate tracking elsewhere.
+
 ## 11. Copyable batch record
 
 ```markdown
@@ -233,6 +235,6 @@ The system is improving only when it produces more reliable user value, shorter 
 ## 12. Current rollout checkpoint
 
 - The existing consolidated-CI policy remains the first experiment; its outcome is not yet measured.
-- This operating protocol is now the working procedure, but its effectiveness is not yet proven.
-- Next batch should pilot the bottleneck radar and this batch record without adding dashboards or new metrics.
+- This operating protocol is now the working procedure, but its effectiveness is not yet proven. The pilot baseline is qualitative and incomplete; do not claim measured efficiency gains.
+- The two-batch pilot is active. Batch 1 is recorded in [Autonomous Evolution Batch Log](../process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md); Batch 2 should reuse the same lightweight record so outcomes can be compared without adding dashboards or new metrics.
 - Keep current Android UI / IME work as the product workstream only if it remains the highest-value near-term task; the engineering-system experiment should remain lightweight and must not become a reason to stop delivering JARVIS capability.
