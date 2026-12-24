@@ -47,3 +47,12 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 - Exact implementation SHA: `71abfb5d9c87d9a62d93a421d441e876f10ef346`.
 - Android CI Run #321 (`51615691135`) passed: lint, JVM tests, instrumentation source compilation, Debug APK build, and APK/KernelSU artifacts.
 - API 35 AOSP ATD instrumentation for this exact SHA remains pending manual workflow execution. OnePlus 9 Pro / crDroid Android 17 validation remains pending.
+
+
+## Latest lifecycle implementation checkpoint — 2026-12-25
+
+- The app-launch foreground path now records the durable `VERIFYING` transition before beginning bounded UsageEvents observation.
+- Observation and task-lifecycle closure run on a daemon worker thread, not the Activity UI thread.
+- If the durable `VERIFYING` write fails, JARVIS does not start the observer; it attempts the normal bounded closure path and reports the storage issue conservatively.
+- Android verification rejects mismatched capability IDs/result types and invocation routes. Foreground evidence can verify only `app.launch`, not `android.settings.open`.
+- Exact-SHA Android CI #336 (run `51631074949`) passed for code SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`. Full API 35 instrumentation for this exact code SHA and OnePlus physical-device validation remain pending.

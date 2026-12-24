@@ -2,44 +2,30 @@
 
 ## Purpose
 
-Persist user review state separately from the durable execution lifecycle record. This layer is deliberately not connected to task dispatch, verification, authorization or retry.
+Persist user review state separately from the authoritative task execution lifecycle record. Review metadata is descriptive only: it does not authorize dispatch, alter verification, resume a task or trigger retry.
 
 ## Persisted schema
 
-Version 1 stores only:
-- task ID
-- one of `NOT_REVIEWED`, `REVIEWED_UNRESOLVED`, `USER_REPORTED_COMPLETED`, `USER_REPORTED_NOT_COMPLETED`
-- update timestamp
+Version 1 stores only task ID, one of `NOT_REVIEWED`, `REVIEWED_UNRESOLVED`, `USER_REPORTED_COMPLETED`, `USER_REPORTED_NOT_COMPLETED`, and an update timestamp. It does not store arguments, conversation text, capability output, Root output, credentials, grants or authorization challenges.
 
-It does not store arguments, conversation text, capability output, Root output, credentials, grants or authorization challenges.
+## Runtime integration — implemented
 
-## Safety and storage guarantees
+- `TaskRuntime` owns a separate app-private `AtomicFileRecoveryReviewStore` at `task-recovery/review.v1`.
+- Review initialization occurs only after primary task-snapshot initialization succeeds.
+- Review readiness/failure is independent of `snapshotStorageReady`. A corrupt or unavailable secondary review store does not hide healthy primary recovery history or disable otherwise healthy task execution.
+- The initial known-task set contains every retained `NEEDS_ATTENTION` snapshot, not only the Home screen's first three displayed items.
+- A review mutation is accepted only for a currently persisted `NEEDS_ATTENTION` task. User reports remain separate from the immutable execution outcome.
+- The Home recovery card and full recovery-history view expose review state and user-feedback actions. Review-store failure displays unavailable and disables mutations; it does not reset corrupt bytes.
+- The repository is strict UTF-8, duplicate/unknown-reference rejecting and bounded to 100 records / 16 KiB. Writes are durable before in-memory publication, timestamps cannot move backwards, and capacity fails closed.
 
-- Review records are independent of `TaskRecoverySnapshot`; user reports cannot rewrite execution outcome.
-- Codec is versioned, strict UTF-8, duplicate-ID rejecting and bounded to 100 records / 16 KiB.
-- Android persistence uses `AtomicFile`, fsync and failed-write rollback.
-- Corruption and unknown task references fail closed; neither is interpreted as an empty history.
-- Repository writes are durable before in-memory publication.
-- Capacity is fail-closed. Existing review records are never silently evicted.
-- Review timestamps cannot move backwards.
+## Cross-store retention invariant — open audit item
 
-## Integration gate
+The current design relies on retained `NEEDS_ATTENTION` snapshots not being evicted. However, the task state machine also permits `NEEDS_ATTENTION -> CANCELLED` and `NEEDS_ATTENTION -> FAILED`, while review-store initialization derives known IDs only from snapshots still in `NEEDS_ATTENTION`. If a reviewed task becomes terminal, its review record remains in the secondary store but is no longer in the startup known-ID set; the review store can fail closed as containing an unknown reference.
 
-The current implementation is a standalone storage/model layer. It is not wired into `TaskRuntime` or the UI. Integration must provide a durable authoritative task-history ID set and solve cross-store retention: a reviewed record must not become orphaned merely because an execution snapshot is pruned. Do not weaken unknown-reference validation or silently discard review history to make integration pass.
+There is currently no user-facing action that performs this transition, so this is a latent contract gap rather than a demonstrated user-flow failure. Before adding cancel/dismiss actions for recovered tasks or changing snapshot retention, choose and test a coordinated policy: retain referenced execution history, archive/delete review metadata atomically with snapshot pruning, or ensure review records cannot outlive their authoritative task identity. Do not weaken unknown-reference validation or silently discard review history.
 
-## Verification
+## Verification and limitations
 
-JVM tests cover codec and repository invariants. Android instrumentation tests cover AtomicFile round-trip, interrupted-write rollback and corruption preservation. CI and emulator/device status must be reported separately from these test definitions.
-
-
-## Task-history retention binding
-
-At runtime integration, initialize the review repository with the complete set of retained `NEEDS_ATTENTION` task IDs, not all historical task IDs. The current `TaskSnapshotRepository` policy does not evict `NEEDS_ATTENTION` snapshots, so review records remain attached to durable task history. Do not pass evictable terminal or pre-dispatch records as reviewable IDs. Any future change to snapshot retention must revisit this invariant before changing review-store behavior.
-
-
-## Runtime integration failure policy
-
-- The review store is secondary to the primary execution snapshot store. Review-store corruption/unavailability must not make `snapshotStorageReady` false when the primary task snapshot repository is healthy.
-- Preserve the recovery entries and show review status as unavailable; do not mislabel them `NOT_REVIEWED`. Disable review writes until the review store is healthy. Do not clear/replace corrupt bytes.
-- Review failure must not rewrite execution snapshots, change outcomes, disable otherwise healthy task execution or initiate recovery/retry.
-- The history UI must keep reviewed items accessible and clearly label user reports as self-reported.
+- JVM tests cover codec/repository invariants, unknown references, bounded capacity, monotonic timestamps, write failures and immutable execution snapshots.
+- API 35 instrumentation #33 (run `51624367968`, SHA `ec74b7df90438c347d8b88098beae03d6995f76d`) passed 26 tests including AtomicFile rollback/corruption and TaskRuntime integration. This run predates the latest Accessibility and verifier changes.
+- Exact-SHA API 35 instrumentation for current code SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486` remains pending manual execution. OnePlus physical-device storage validation remains pending.

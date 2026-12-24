@@ -18,6 +18,13 @@ Task snapshots are connected to the live task lifecycle and process startup. The
 - Usage events are not persisted, logged, uploaded, aggregated into analytics, or reused as memory. The observer retains only the matching event timestamp in memory long enough to close the current task.
 - The user can disable the feature in JARVIS or revoke Usage Access in Android settings at any time.
 
+## Foreground verification lifecycle and verifier binding
+
+- When optional app-launch foreground observation is active, the durable task state advances to `VERIFYING` before the first UsageEvents query. The bounded observation and lifecycle closure run off the UI thread.
+- If the durable transition cannot be recorded, the observer is not started; the standard closure path reports the persistence problem conservatively.
+- Android verification requires the evidence invocation route to match the registered capability route and the result type to match the exact capability ID. An app-launch foreground event cannot verify an Android Settings task; malformed package/label/timestamp evidence is rejected.
+- The only positive app-launch claim remains “the exact target app entered the foreground,” never semantic in-app completion.
+
 ## Proposed Accessibility boundary — not implemented
 
 ADR-0020 is a proposed design, not an enabled feature or permission request. A process-owned, in-memory session gate has been added as preparatory code, but it is not connected to an AccessibilityService or any production workflow; it does not inspect app content and adds no manifest service or permission. Any future Accessibility integration must satisfy all of the following before it can be enabled:

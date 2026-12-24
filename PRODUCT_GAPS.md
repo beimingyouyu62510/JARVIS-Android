@@ -1,12 +1,11 @@
 ## Latest verified checkpoint — 2026-12-25
 
-- Latest code SHA: `eea295c51c60c65487631e771c27ae2793f5708c`; documentation checkpoint parent before this correction: `a68cead853c054d3e43d3302ddc7cf38fcbee05a`.
-- Exact-SHA Android CI #333 (run `51627376936`) passed. Its single `validate` job completed successfully, including shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build and artifact uploads.
-- Accessibility action tickets now carry the expected postcondition resolved from the immutable code-owned workflow definition for that exact operation. An authorized claim retains the original ticket and can create at most one receipt; the receipt copies task/step/attempt identity, workflow, exact package/version, operation, dispatch timestamp/outcome and expected postcondition. The verifier consumes the receipt-bound expectation rather than a caller-provided expected-state spec.
-- Regression tests cover operation-to-postcondition binding, one receipt per claim, invalid timestamps, one-shot observation, stale/cross-attempt evidence, dispatch failure/unknown outcomes and unresolved mismatches.
-- ADR-0020 remains **Proposed**. The production workflow catalog is empty; there is no AccessibilityService, manifest service/permission, UI inspection, concrete app workflow or user-facing automation.
-- Full API 35 instrumentation for this Accessibility batch and recent foreground-observation changes remains a manual gate. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains a separate physical-device gate.
-
+- Latest code-bearing SHA: `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`; exact-SHA Android CI #336 (run `51631074949`) passed all fast validation and artifact-upload steps.
+- Foreground observation now persists `VERIFYING` before the bounded UsageEvents query and performs lifecycle closure off the UI thread (CI #335 passed).
+- Android verifier rejects capability/result-type and canonical-route mismatches; malformed app-launch evidence cannot verify (CI #336 passed).
+- Latest full API 35 AOSP ATD run #33 passed 26 tests on older SHA `ec74b7df90438c347d8b88098beae03d6995f76d`; exact-SHA emulator validation for current code and OnePlus 9 Pro physical-device validation remain pending.
+- ADR-0020 remains Proposed; production Accessibility workflow catalog is empty and no AccessibilityService, manifest service/permission, screen inspection or user-facing automation exists.
+- Open audit items: recovery-review cross-store retention after a reviewed task becomes terminal; Root logcat output cap versus requested 500 lines; missing LICENSE; CI action deprecation warnings.
 ## Latest code checkpoint — 2026-12-24
 
 - Latest code SHA: `5add9c82484a585353dd26a570deec2840f18f8c` (mainline session-gate implementation and regression-test correction).
@@ -115,7 +114,7 @@ JARVIS is a device-resident assistant for a rooted Android phone. Its differenti
 - **Plan preview:** show the exact steps, affected targets, expected side effects and privilege before any state-changing task.
 - **Execution state machine:** queued → validating → awaiting approval → running → verifying → succeeded/failed/cancelled/needs-attention.
 - **Cancellation and kill switch:** cancel pending work, stop supported running work, and prevent new autonomous work. Explain when a command cannot be safely interrupted.
-- **Verification:** a successful process exit or accepted Android Intent dispatch is not proof that the requested device state changed. Read back the state and report verified/unverified. Current Settings/app-launch routes intentionally remain `NEEDS_ATTENTION` until a least-privilege, invocation-bound destination observer exists (ADR-0009).
+- **Verification:** a successful process exit or accepted Android Intent dispatch is not proof that the requested device state changed. Settings navigation remains dispatch-only. App launch may verify only that the exact target package entered the foreground, and only with explicit opt-in plus Android 15+ Usage Access; this is not semantic in-app completion (ADR-0019).
 - **Recovery and undo:** define rollback for reversible actions; for irreversible actions, require stronger confirmation and clearly say no undo exists.
 - **Idempotency and duplicate protection:** prevent repeated taps, voice retries or model retries from applying the same change twice.
 - **Audit timeline:** record operation ID, skill version, permission path, approval, start/end, exit/result, verification and recovery. Do not store raw secrets or full conversation by default.
@@ -173,14 +172,26 @@ The authoritative long-term product principles are in [PROJECT_VISION.md](PROJEC
 - No cloud provider receives Root credentials, raw logs, private files or device telemetry without an explicit, narrow user choice.
 - Every feature must remain useful or fail clearly when Root, a module, network, AI provider or speech model is unavailable.
 
-## Current implementation status
+## Current implementation status — 2026-12-25
 
-The current repository is an early local-assistant prototype with local settings/logging, battery formatting, deterministic phrase planning, a typed capability registry, validated platform-neutral dispatch, Android Settings navigation, exact-name installed-app launch, and read-only device/Root/KernelSU diagnostics. Android Intent and Root diagnostic paths use a one-shot authorization gate that binds grants to task, step, capability and normalized arguments, rejects replay, and rechecks fresh Root preflight evidence where required. Sensitive system-log capture requires explicit confirmation. JVM tests cover capability schemas, planner routing, dispatcher mapping, battery formatting, task lifecycle transitions, authorization binding/replay/concurrency/expiry, Root evidence freshness, uncertainty handoff decisions, invocation-bound one-shot evidence and skill-experience confidence metadata. Android instrumentation now covers AtomicFile round-trip/rollback/corruption, conservative recovery through a fresh repository, Activity recreation/completion delivery, and fail-closed TaskRuntime startup on corrupt history; seven API 35 emulator tests pass on the latest code checkpoint. Remaining gaps include complete observable result verification, cancellation for non-Root platform actions, verified process-death recovery on Android, multi-step cross-app execution, user handoff UI and persistent experience storage. There is still no AI provider, voice pipeline or Accessibility service. The KernelSU module marker is not an IPC bridge, and the memory preference is not a memory engine.
+JARVIS is an early Android assistant prototype with conversational UI, settings, local event logs, a limited deterministic Chinese/English planner and an optional OpenAI remote planner. The remote planner is user-configured, sends chat task text only, and can propose one non-Root action: open Android Settings or launch an exact-name installed app. The proposal is untrusted, schema-validated and shown for explicit user review before entering the local capability/authorization/task path. It is not a general multi-step agent.
+
+The code-owned capability registry exposes Android Settings, app launch and a small set of read-only Root diagnostics. There is no arbitrary shell execution. Sensitive system-log capture requires explicit confirmation. Root commands use fixed scripts, bounded output/timeouts and direct-process cleanup; the KernelSU module marker is not an app IPC bridge.
+
+Task execution has process-owned coordination, durable AtomicFile snapshots, persist-before-side-effect boundaries, conservative recovery, fresh-task handoff and separate recovery-review metadata. User feedback remains independent of authoritative execution outcome. The optional app foreground observer is disabled by default, requires in-app opt-in and Usage Access, and runs only on API 35+ with exact-package/event filtering. It can verify only target-app foreground entry; Settings dispatch and in-app outcomes remain unverified.
+
+Accessibility has only preparatory process-local session, ticket, claim, receipt and postcondition-verifier contracts. The production workflow catalog is empty. There is no AccessibilityService, manifest service/permission, screen inspection, concrete app workflow or user-facing automation.
+
+Not implemented: voice or wake word, persistent memory/learning engine, multi-step AI planning, general cross-app orchestration, semantic in-app postcondition verification, scheduled/proactive tasks, signed production release and verified OnePlus 9 Pro compatibility. The memory setting stores a preference only.
 
 
 ### Verification status
 
-A shared `TaskVerificationCoordinator` now routes invocation-bound one-shot adapter evidence to route-specific verifiers. `AuthorizedExecutionHandle` is issued after authorization and durable RUNNING, binds route and task/step/capability/attempt identity, rejects duplicate completion and permits one verification only (ADR-0006). Root diagnostics use structured process outcomes; Android Intent dispatch remains explicitly unverified because the destination state is not yet observable. Accessibility/UI observation and end-to-end verification of app state remain future work.
+- Exact-SHA fast Android CI #336 passed for code SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`: Shell checks, KernelSU ZIP validation, Android Lint, JVM tests, Instrumentation source compilation, Debug APK and module artifact uploads.
+- Full API 35 AOSP ATD instrumentation #33 passed 26 tests with zero failures/errors/skips on older SHA `ec74b7df90438c347d8b88098beae03d6995f76d`; it does not cover later Accessibility ticket/receipt or latest Android lifecycle/verifier changes.
+- Android launch verification is capability- and route-bound. Only `app.launch` evidence with a valid exact-package foreground observation can be `VERIFIED`; Settings dispatch remains `NEEDS_ATTENTION`. Foreground observation does not prove an in-app goal.
+- The latest code has not yet passed an exact-SHA API 35 full instrumentation run or a physical OnePlus 9 Pro / crDroid Android 17 / KernelSU Next test.
+- Open items: review metadata retention if a reviewed `NEEDS_ATTENTION` task becomes terminal; Root logcat output cap versus requested line count; real positive UsageEvents behavior; actual Root/KernelSU authorization; module install/boot/uninstall on the target phone.
 
 
 ### 2026-12-24 reliability update

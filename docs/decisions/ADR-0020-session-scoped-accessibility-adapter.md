@@ -70,21 +70,14 @@ A generic model-directed clicker is not acceptable. App content can contain prom
 - Exact-SHA fast CI #329 (run `51625196837`) passed the workflow-budget batch; subsequent ticket-bound postcondition hardening passed exact-SHA Android CI #333 (run `51627376936`). API 35 instrumentation and OnePlus physical-device validation remain separate gates.
 
 
-## Ticket-bound postcondition and one-shot receipt — 2026-12-25
 
-- Each issued action ticket now carries the expected postcondition ID resolved from the immutable code-owned workflow definition for that exact operation.
-- Claiming authorization retains the original ticket. The authorized claim can create at most one receipt; the receipt copies the task/step/attempt identity, workflow, exact package/version, operation and registered expected postcondition from that ticket.
-- The verifier no longer accepts a caller-created spec that supplies its own expected postcondition. It verifies against the expectation already bound to the receipt.
-- Observation remains one-shot, must reference the same receipt object and cannot predate dispatch. A mismatch or uncertain dispatch is not upgraded to success.
-- Exact-SHA Android CI #333 (run `51627376936`) passed for `eea295c51c60c65487631e771c27ae2793f5708c`, including JVM tests and instrumentation-source compilation.
-- This is a process-local code-owned boundary, not a cryptographic guarantee. Production catalog remains empty; ADR-0020 remains Proposed. API 35 full instrumentation and physical-device validation remain pending.
 
 
 ## Ticket-bound postcondition and one-shot receipt — 2026-12-25
 
 - Each issued action ticket carries the expected postcondition ID resolved from the immutable code-owned workflow definition for that exact operation.
 - Claiming authorization retains the original ticket. The authorized claim can create at most one receipt; the receipt copies task/step/attempt identity, workflow, exact package/version, operation and registered expected postcondition from that ticket.
-- The verifier no longer accepts a caller-created spec that supplies its own expected postcondition. It verifies against the expectation already bound to the receipt.
-- Observation remains one-shot, must reference the same receipt object and cannot predate dispatch. A mismatch or uncertain dispatch is not upgraded to success.
-- Exact-SHA Android CI #333 (run `51627376936`) passed for `eea295c51c60c65487631e771c27ae2793f5708c`, including JVM tests and instrumentation-source compilation.
-- This is a process-local code-owned boundary, not a cryptographic guarantee. Production catalog remains empty; ADR-0020 remains Proposed. API 35 full instrumentation and physical-device validation remain pending.
+- The receipt dispatch timestamp must not precede successful ticket-claim time. Invalid timestamps do not consume the one-shot receipt allowance.
+- The verifier uses the receipt-bound expectation; it does not accept a caller-supplied expected-state spec. Observation must reference the same receipt object and cannot predate dispatch.
+- Exact-SHA CI #333 passed the original ticket-bound expectation batch; CI #334 passed claim-time timestamp hardening; CI #336 passed later Android verifier route/result binding.
+- This is a process-local code-owned boundary, not a cryptographic guarantee. Production catalog remains empty; ADR-0020 remains Proposed. Current-SHA API 35 full instrumentation and physical-device validation remain pending.

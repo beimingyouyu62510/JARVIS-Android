@@ -5,7 +5,7 @@
 **面向 Android 的设备端个人智能体项目**  
 **An open, device-resident personal agent for Android**
 
-[中文](#中文) · [English](#english) · [产品愿景](PROJECT_VISION.md) · [架构设计](ARCHITECTURE.md) · [安全模型](SECURITY.md) · [产品路线图](PRODUCT_GAPS.md)
+[中文](#中文) · [English](#english) · [产品愿景](PROJECT_VISION.md) · [架构设计](ARCHITECTURE.md) · [安全模型](SECURITY.md) · [产品路线图](PRODUCT_GAPS.md) · [完整项目审计](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md)
 
 </div>
 
@@ -17,9 +17,11 @@
 
 > **长期目标：用户表达想要的结果，JARVIS 理解目标、规划步骤、调用受控的设备能力、检查真实结果；遇到不确定或需要人工操作时，暂停并把控制权交还给用户。**
 
-JARVIS Android 是一个仍在积极开发中的开源 Android 个人助手项目。它从 Android 手机开始，长期方向是构建一个由用户掌控、可替换 AI 模型、以个人目标为中心，并逐步连接手机能力与其他设备的智能体系统。
+JARVIS Android 是一个仍在积极开发、公开协作的 Android 个人助手项目。它从 Android 手机开始，长期方向是构建一个由用户掌控、可替换 AI 模型、以个人目标为中心，并逐步连接手机能力与其他设备的智能体系统。
 
 它不是 Root 命令启动器，也不是把聊天界面套在脚本上。项目优先建设可靠的本地执行、安全授权、持久化任务状态、结果验证和失败处理，再逐步引入 AI、语音和跨应用能力。
+
+> **许可证状态：** 当前仓库尚未添加 `LICENSE` 文件。公开可见不等于已经授予复制、修改或再分发许可；正式对外协作或发布前需要明确选择许可证。
 
 <sub>当前应用版本：V0.5.0 · 项目阶段：早期原型 / 智能体基础设施建设中</sub>
 
@@ -227,20 +229,17 @@ app/build/outputs/apk/debug/app-debug.apk
 - Android 进程终止和输出读取线程清理。
 - Android 能力适配器行为。
 
-最新已知验证证据：
+最新验证证据：
 
 | 验证项目 | 结果 |
 |---|---|
-| Android CI，前台验证代码 SHA `71abfb5d`，Run #51615691135 | 通过 |
-| 前台验证代码的 Lint / JVM 测试 / Instrumentation 源码编译 / Debug 构建 / APK 与模块 Artifact 上传 | 通过 |
-| API 35 模拟器上一轮完整测试，Run #51612658744 | 23 项通过，0 失败（早于前台验证实现） |
-| 最新 consent-revocation 修复 SHA `188dfc2562d32dbdc8394ccdd1524cae815a767c` 的 Android CI #322 | 快速 CI 全部通过，APK / KernelSU Artifact 已上传 |
-| 最新 SHA `188dfc2562d32dbdc8394ccdd1524cae815a767c` 的 API 35 完整模拟器执行 | 待手动触发验证 |
-| 前台验证实现 SHA `71abfb5d` 的 API 35 完整模拟器执行 | 待手动触发验证 |
-| OnePlus 9 Pro / crDroid / KernelSU Next 真机验证 | 待完成 |
+| 最新快速 Android CI #336，代码 SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486` | 通过；Lint、JVM tests、Instrumentation 源码编译、Debug APK 与 KernelSU ZIP 构建及上传均成功 |
+| Android CI #335，代码 SHA `92a4ece` | 通过；修复前台观察期间的任务状态持久化顺序 |
+| 最近一次完整 API 35 AOSP ATD 模拟器测试 #33，代码 SHA `ec74b7df90438c347d8b88098beae03d6995f76d` | 26 项通过，0 失败、0 错误、0 跳过 |
+| 当前代码 SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486` 的完整 API 35 模拟器测试 | 尚待手动触发；#33 早于后续 Accessibility ticket/receipt 与最新验证器改动 |
+| OnePlus 9 Pro / crDroid Android 17 / KernelSU Next 真机验证 | 待完成 |
 
-因此，不能把上一轮 19 项模拟器通过误写成最新代码的完整测试结果。普通 CI 通过也不等于真机兼容。
-
+API 35 的 26 项结果来自旧代码 SHA `ec74b7df90438c347d8b88098beae03d6995f76d`，不能当作当前 SHA 的完整模拟器验证。当前快速 CI 通过也不等于真机兼容。
 打开 [Android CI](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-ci.yml) 查看快速构建；打开 [Android Instrumentation](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-instrumentation.yml) 手动启动完整模拟器测试。测试报告作为 Actions Artifact 保存 14 天。
 
 ### 目标设备与兼容性
@@ -301,9 +300,11 @@ app/build/outputs/apk/debug/app-debug.apk
 
 > **Long-term goal: describe an outcome; JARVIS should understand it, plan the work, invoke controlled device capabilities, inspect the real result, and hand control back whenever uncertainty or human input is involved.**
 
-JARVIS Android is an actively developed, open-source personal-assistant project for Android. Android is its first host. The long-term direction is a user-controlled personal agent that can work with replaceable AI models and gradually coordinate capabilities across the phone and other user-owned devices.
+JARVIS Android is a publicly developed personal-assistant project for Android. Android is its first host. The long-term direction is a user-controlled personal agent that can work with replaceable AI models and gradually coordinate capabilities across the phone and other user-owned devices.
 
 This is not a Root command launcher or a chat wrapper around scripts. The project prioritizes reliable local execution, explicit authorization, durable task state, outcome verification, and safe failure handling before expanding into AI, voice, or cross-app automation.
+
+> **License status:** The repository currently has no `LICENSE` file. Public visibility does not grant permission to copy, modify or redistribute the code; an explicit license must be selected before external contributions or distribution.
 
 <sub>Current app version: V0.5.0 · Project stage: early prototype / agent foundations</sub>
 
@@ -511,19 +512,17 @@ Fast validation and full Android emulator instrumentation are intentionally sepa
 - Android process termination and output-reader cleanup.
 - Android capability adapter behavior.
 
-Latest known verification evidence:
+Latest verification evidence:
 
 | Check | Result |
 |---|---|
-| Previous Android CI, code commit `2f156313`, Run #51613458023 | Passed |
-| Lint / JVM tests / instrumentation-source compilation / Debug build for that commit | Passed |
-| Previous full API 35 emulator run, #51586283287 | 19 passed, 0 failed |
-| Foreground verification implementation, code commit `71abfb5d`, Android CI Run #321 | Passed | 
-| Full API 35 Instrumentation for the foreground verification implementation | Pending manual run |
-| OnePlus 9 Pro / crDroid / KernelSU Next physical-device validation | Pending |
+| Latest fast Android CI #336, code SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486` | Passed: lint, JVM tests, instrumentation-source compilation, Debug APK and KernelSU ZIP build/upload |
+| Previous Android CI #335, code SHA `92a4ece` | Passed: fixed task-state persistence ordering during foreground observation |
+| Latest full API 35 AOSP ATD emulator run #33, code SHA `ec74b7df90438c347d8b88098beae03d6995f76d` | 26 passed, 0 failed, 0 errors, 0 skipped |
+| Full API 35 emulator run for current code SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486` | Pending manual trigger; run #33 predates later Accessibility ticket/receipt and latest verifier changes |
+| OnePlus 9 Pro / crDroid Android 17 / KernelSU Next physical-device validation | Pending |
 
-The previous 23-test emulator result (#32) predates the foreground-observation implementation and must not be presented as validation of it. Android 15 instrumentation for the new observer still requires a manual run. A green fast CI run is not proof of physical-device compatibility.
-
+The 26-test API 35 result belongs to the older SHA `ec74b7df90438c347d8b88098beae03d6995f76d`; it is not full emulator validation of the current code. A green fast CI run is not proof of physical-device compatibility.
 See [Android CI](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-ci.yml) for fast validation. Start the full emulator suite manually from [Android Instrumentation](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-instrumentation.yml). Test reports are retained as Actions artifacts for 14 days.
 
 ### Target device and compatibility

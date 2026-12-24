@@ -1,11 +1,11 @@
 ## Latest verified checkpoint — 2026-12-25
 
-- Latest code SHA: `eea295c51c60c65487631e771c27ae2793f5708c`; documentation checkpoint parent before this correction: `a68cead853c054d3e43d3302ddc7cf38fcbee05a`.
-- Exact-SHA Android CI #333 (run `51627376936`) passed. Its single `validate` job completed successfully, including shell validation, KernelSU ZIP validation, Android Lint, JVM unit tests, instrumentation-source compilation, Debug APK build and artifact uploads.
-- Accessibility action tickets now carry the expected postcondition resolved from the immutable code-owned workflow definition for that exact operation. An authorized claim retains the original ticket and can create at most one receipt; the receipt copies task/step/attempt identity, workflow, exact package/version, operation, dispatch timestamp/outcome and expected postcondition. The verifier consumes the receipt-bound expectation rather than a caller-provided expected-state spec.
-- Regression tests cover operation-to-postcondition binding, one receipt per claim, invalid timestamps, one-shot observation, stale/cross-attempt evidence, dispatch failure/unknown outcomes and unresolved mismatches.
-- ADR-0020 remains **Proposed**. The production workflow catalog is empty; there is no AccessibilityService, manifest service/permission, UI inspection, concrete app workflow or user-facing automation.
-- Full API 35 instrumentation for this Accessibility batch and recent foreground-observation changes remains a manual gate. OnePlus 9 Pro / crDroid Android 17 / KernelSU Next validation remains a separate physical-device gate.
+- Latest code-bearing SHA: `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`; exact-SHA Android CI #336 (run `51631074949`) passed all fast validation and artifact-upload steps.
+- CI #335 (run `51630586076`) also passed. It fixed task-state ordering so foreground verification persists `VERIFYING` before waiting for UsageEvents, with lifecycle closure off the UI thread.
+- CI #336 also passed canonical verifier binding: capability ID, invocation route and result type must agree; malformed app-launch evidence and cross-capability foreground evidence cannot verify.
+- Latest full API 35 AOSP ATD run #33 passed 26 tests on older SHA `ec74b7df90438c347d8b88098beae03d6995f76d`; current-SHA emulator validation and OnePlus 9 Pro physical-device validation remain pending.
+- ADR-0020 remains Proposed; production Accessibility workflow catalog is empty. No AccessibilityService, manifest service/permission, screen inspection or user-facing automation exists.
+- Open audit items: recovery-review cross-store retention if a reviewed task becomes terminal; Root logcat output cap versus requested 500 lines; missing LICENSE; CI action deprecation warnings.
 
 ## Latest code checkpoint — 2026-12-24
 
@@ -817,3 +817,11 @@ This section supersedes earlier pending-instrumentation statements in this file.
 - Commit `0012df635f8fbecfedfde40e42c6a0d04f2e23c9` introduced ticket-bound expected postconditions and one-shot receipt creation; follow-up `eea295c51c60c65487631e771c27ae2793f5708c` corrected the corresponding test assertion.
 - Exact-SHA Android CI #333 passed. Earlier #332 was cancelled when the test-only correction was pushed; it is not the verification record for the final SHA.
 - Do not overstate this as a cryptographic capability boundary: these are in-process, code-owned object/identity constraints. Production catalog remains empty, so no actual app action can yet be authorized through this adapter.
+
+## Next-session execution order
+
+1. Recheck live `main`, exact-SHA CI and this handoff before editing.
+2. Resolve recovery-review cross-store retention before adding cancel/dismiss actions for `NEEDS_ATTENTION` records or changing snapshot eviction.
+3. Fix and test Root logcat capture sizing so bounded capture can produce a useful local snapshot without routine truncation.
+4. Design one genuinely useful end-to-end task. Do not add AccessibilityService until a concrete installed app, reversible operation and independent postcondition are selected.
+5. Run manual API 35 instrumentation for the current code-bearing SHA, then perform OnePlus 9 Pro device checks when the user can install and grant Root/Usage Access.

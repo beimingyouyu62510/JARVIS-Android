@@ -16,7 +16,7 @@
 | Installation | BUILT-IN (GKI1) |
 | Hook mode | Kprobes |
 | SUSFS | Supported, v2.3.0 (GKI) |
-| Zygisk | Enabled through Zygisk Next 1.5.3 (880-22a1bf5-release) |
+| Zygisk | Enabled through Zygisk Next 1.5.3 (880-22albf5-release) |
 | LSPosed | v2.2.3 (7982) |
 | HMA-OSS Zygisk | oss-179 |
 | Box for APatch | 1.2.9 (3b9fa58), Mihomo TUN, redir-host DNS, IPv6 enabled |

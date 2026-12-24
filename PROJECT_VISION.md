@@ -124,12 +124,12 @@ Android is the first execution surface, not a permanent boundary. The same goal/
 
 ## 12. Roadmap and non-negotiable sequencing
 
-- **V0.5.x — Reliable capability core:** close P1 correctness and concurrency defects, enforce trusted policy, strengthen identity and snapshot invariants, and add deterministic tests.
-- **V0.6 — Task orchestration and closure:** process-level ownership, persist-before-side-effect, legal state transitions, cancellation, verification, crash recovery and user handoff/resume.
-- **V0.7 — AI interface and intent understanding:** provider abstraction, goal interpretation and planning; model proposals remain untrusted and capability-bound.
-- **V0.8 — Memory and skill experience:** provenance, confidence, expiry/revalidation, local-first storage and user inspection/edit/export/delete.
-- **V0.9 — Cross-app control and perception:** semantic Accessibility, screen/app observation, task-bound evidence and multi-app execution.
-- **V1.0 — End-to-end assistant and release hardening:** complete task loops, bounded recovery, privacy, signed release and target-device regression.
+- **V0.5.x — Reliable capability core:** largely implemented; close remaining snapshot/review retention, output-bound, concurrency and target-device correctness gaps.
+- **V0.6 — Honest single-task closure:** finish a useful task end-to-end with plan review, authorization, dispatch, observation, truthful verification, cancellation, recovery and handoff. Current task lifecycle is a foundation, not a complete agent loop.
+- **V0.7 — Broader AI planning:** optional OpenAI planning currently supports one Settings-open or exact-name app-launch proposal. Expand to bounded multi-step plans only after each step has code-owned schemas, policy, identity, authorization and postconditions.
+- **V0.8 — Memory and skill experience:** provenance, confidence, expiry/revalidation, local-first storage and user inspection/edit/export/delete. The current memory setting is only a preference; no memory engine exists.
+- **V0.9 — First cross-app workflow:** Accessibility session/ticket/receipt security scaffolding exists, but no service or production workflow exists. Select one reversible, independently verifiable app workflow before enabling any Accessibility service.
+- **V1.0 — End-to-end assistant and release hardening:** complete task loops, bounded recovery, privacy, explicit license, signed release and target-device regression.
 - **Parallel, gated workstream — Voice:** push-to-talk and speech pipeline after task lifecycle/permission controls; always-on wake-word only after resource and privacy gates.
 - **Long-term — Proactive and multi-device:** opt-in proactive services and additional execution surfaces, without shared implicit authority.
 

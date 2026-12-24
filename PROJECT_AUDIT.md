@@ -1,6 +1,6 @@
 # JARVIS Android — Project Audit
 
-> **Current status correction (2026-12-25):** Latest code SHA is `eea295c51c60c65487631e771c27ae2793f5708c`; exact-SHA Android CI #333 (run `51627376936`) passed. The latest Accessibility preparation batch binds expected postconditions through workflow → ticket → authorized claim → one-shot receipt. ADR-0020 remains Proposed and the production workflow catalog remains empty. No AccessibilityService, manifest service/permission, UI inspection or user-facing automation exists. API 35 full instrumentation and OnePlus physical-device validation remain pending.
+> **Current status correction (2026-12-25):** Latest code-bearing SHA is `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`; exact-SHA Android CI #336 (run `51631074949`) passed. Full API 35 AOSP ATD run #33 passed 26 tests on older SHA `ec74b7df90438c347d8b88098beae03d6995f76d`; current-SHA emulator and OnePlus physical-device validation remain pending. Current implementation is an early assistant prototype with single-action OpenAI planning, bounded Root diagnostics, durable task/recovery foundations and optional API 35+ foreground observation. Accessibility remains preparatory only. See [the comprehensive audit](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md).
 
 > **Previous audit checkpoint:** Current `main` HEAD and latest code-bearing checkpoint are `05e09d05b3b68a2958ced6f2b706c623f55ffa5f`. Exact-SHA Android CI #51495461805 and API 35 instrumentation #51495461845 succeeded. Instrumentation used hardware acceleration, completed `connectedDebugAndroidTest` with `BUILD SUCCESSFUL`, and uploaded report artifact `17731816372`. Three Android adapter framework tests now cover exact app-label dispatch, unknown-app no-dispatch, and Settings Intent construction. Destination postcondition verification, physical-device testing and actual OS process-death testing remain pending.
 
@@ -669,3 +669,8 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 - This is a process-local code-ownership and object-identity boundary, not a cryptographic token system.
 - Production Accessibility workflow catalog remains empty. No service, permission, screen inspection or real workflow is present.
 - API 35 instrumentation for the latest batch and physical-device validation remain open.
+
+
+## Comprehensive audit — 2026-12-25
+
+The full current-state review, evidence matrix, confirmed fixes, unresolved correctness risks, release blockers and prioritized next actions are recorded in [docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md).
