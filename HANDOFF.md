@@ -348,3 +348,15 @@ Read-only trace at this candidate confirms the mismatch and its coupling to cons
 - Added regressions for 130 repeated denials, cancellation invalidating a challenge, and Root-preflight failure not leaking capacity.
 - No risk taxonomy, approval provenance, UI, permission or dispatch semantics changed.
 - Exact-SHA Android CI and instrumentation status are not yet confirmed. This candidate remains unvalidated; PR #1 remains Draft/open/unmerged.
+
+
+### Exact-SHA validation closure — 2026-12-26
+
+The authorization-challenge cleanup candidate was validated after the missing JUnit `assertTrue` import was corrected in commit `691544e9e0478f10d1bf9a406e3e87274c13b9c3` (this supersedes the earlier pending-validation statements for candidate `28953c1cf7dc66ebdc9f6ecd2e6971ef033ed9d3`):
+
+- Android CI run `51840826030`: completed successfully; both `changes` and `validate` jobs succeeded. The validation job includes shell/module checks, Android Lint, unit tests, and debug build.
+- Android Instrumentation run `51840826034`: completed successfully; emulator instrumentation job succeeded on API 35 AOSP ATD.
+- Downloaded instrumentation artifact `17870386813`: JUnit XML reports 39 tests, 0 failures, 0 errors, 0 skipped. The first-use continuation-without-verification regression is present in the report.
+- Reviewed all 39 per-test Logcat files in the artifact: no `WindowLeaked` matches.
+- These are CI/emulator results only; OnePlus 9 Pro / crDroid Android 17 real-device validation remains pending. They do not establish completion of an in-app task after app launch.
+- PR #1 remains Draft, open, and unmerged. No risk taxonomy, approval provenance, UI confirmation, permission, or dispatch policy was changed by this validation-only correction.
