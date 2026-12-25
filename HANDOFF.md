@@ -315,3 +315,11 @@ The post-settings confirmation predicate has unit coverage, and production `onRe
 - The earlier failure on c034abfbd87575521dd7c7ba6261ffdb0b292df6 was caused by assuming ATD had a resolvable Settings activity; the test never reached its positive observer assertion. The corrected fixture uses HOME without weakening the observer assertion.
 - All 41 per-test Logcat text files were inspected; no WindowLeaked signature was found.
 - This closes positive UsageEvents observation on API 35 AOSP ATD only. It does not establish OnePlus 9 Pro / crDroid Android 17 behavior or prove that an in-app target task completed. The integrated real-device workflow remains pending. PR #1 remains Draft/open/unmerged.
+
+
+## Capability risk taxonomy review — unresolved design finding (2026-12-26)
+
+- Read-only source review found that android.settings.open and app.launch are both registered with CapabilityRisk.READ_ONLY even though their routes dispatch Android intents that change the visible device/app state. The authorization broker issues grants for READ_ONLY definitions without its separate sensitive-action confirmation challenge.
+- This is not yet established as an authorization bypass: app launch has its own first-use Usage Access/privacy interaction and explicit user command context, while opening Settings is itself a user-requested navigation action. The concern is semantic consistency and future policy safety: downstream policy/consent code may incorrectly infer that these routes have no side effect.
+- No code or authorization behavior was changed. Before changing risk values, trace every consumer of CapabilityRisk and ExecutionPolicy, map the intended user-confirmation contract for app.launch and android.settings.open, then add focused tests. Do not simply change the enum values: that may introduce an unintended confirmation flow or block the current first real workflow.
+- Status: UNRESOLVED, security/policy review required. Keep the existing first-use prompt, post-settings confirmation, exact-target validation and no-replay behavior unchanged. PR #1 remains Draft, open and unmerged.
