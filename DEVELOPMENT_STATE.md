@@ -375,3 +375,13 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Stop iterating accessibility-tree traversal strategies for this AlertDialog. The next test seam retains the actual visible AlertDialog within MainActivity (internal read-only accessor) and clicks its real neutral Button via `getButton(BUTTON_NEUTRAL).performClick()`. This exercises the production listener and cancellation callback rather than a mock callback or duplicated state transition.
 - The dialog reference is cleared on dismissal. No public API, user-visible UI, permission policy, execution authority, persisted state, Root/Accessibility permission or replay behavior is added or changed.
 - Exact follow-up candidate is pending CI and API 35 instrumentation validation. Do not mark the cancellation behavior validated until the test passes. PR #1 remains Draft, open and unmerged.
+
+
+## First-use Usage Access dialog instrumentation follow-up — pending validation (2026-12-26)
+
+- Android Instrumentation #132 (run `51811821433`) executed all 34 tests on API 35 AOSP ATD. The new real-button cancellation test `cancellingFirstUseForegroundVerificationDoesNotLaunchOrRecordAConsentChoice` **passed**, including its cancellation-state assertions.
+- The run failed in the pre-existing prompt-entry test `chatComposerShowsFirstUsePrivacyPromptForAnExactInstalledAppWithoutAuthorizingOrLaunching`, at its first accessibility-tree title assertion (test source line 168). The XML report identifies this exact assertion; it is not a cancellation callback failure.
+- The prompt is a real AlertDialog retained by MainActivity. To avoid coupling this test to which accessibility window happens to be active, the test now checks the retained visible dialog itself: `isShowing`, the actual `android.R.id.alertTitle` TextView, and the actual `android.R.id.message` TextView containing the Usage Access explanation. This directly verifies the content presented to the user and does not synthesize product state.
+- Exact test adjustment commit: `307b945560864f04de89bf97716bf23fcb92823b`. Android CI #448 (run `51811821443`) passed the preceding code state; this follow-up test change still requires fresh CI and API 35 instrumentation.
+- **Disposition:** cancellation test is individually passed on the #132 candidate; the overall first-use prompt/cancellation suite remains `CORRECTED_PENDING` until the updated prompt-entry test and full instrumentation suite pass. Do not claim end-to-end app launch or real-device validation.
+- No production behavior, user-facing dialog wording, permission policy, execution authority, persisted state, Root/Accessibility permission, or replay behavior changed. PR #1 remains open, Draft and unmerged.
