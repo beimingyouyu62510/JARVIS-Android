@@ -347,3 +347,15 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Feedback distinguishes dispatch acceptance from observed foreground entry and does not claim an in-app task completed.
 - No code change was warranted; no defect was found in this reviewed path. Avoid brittle UI tests without a stable seam. The remaining proof gap is integrated OnePlus 9 Pro / crDroid Android 17 device validation.
 - Docs-only checkpoint 8cffbdc67a0efb2e5787cd20317c65e3aaa0d861: CI #390 (run ID 51760326164) passed change detection and skipped expensive validation; Instrumentation #74 (run ID 51760326143) passed change detection and skipped emulator execution. Full code validation remains exact SHA cd9450a54ef34583bbba687e6e12f77988db5f85 (CI #389 run ID 51759736825; Instrumentation #73 run ID 51759736850).
+
+## AI transcript process-recovery correction — 2026-12-25
+
+- Static review found a transcript integrity defect: when an AI request was unresolved at process save, recovery removed every assistant message matching the proposal-summary prefix, including older summaries that had already been reviewed.
+- Minimal correction in `ChatTranscriptMessages.reconcileAfterProcessRestart`: separately track whether the unresolved item was a pending proposal review. For an in-flight request, remove only pending placeholders. For a pending review, remove only the latest matching proposal summary. Preserve earlier completed summaries.
+- Persist only the boolean `jarvis_ai_review_pending` in Activity saved state; no executable proposal, command, target label or package identity is persisted.
+- Added JVM tests `processRestartPreservesCompletedProposalHistoryWhileNewRequestIsInFlight` and `processRestartRemovesOnlyLatestPendingReviewAndPreservesOlderProposalSummaries`.
+- Exact candidate `2d67b94aaf2a9b4152050333ec75c0f66bb6e2f3`: Android CI #393 (run `51761318787`) and Android Instrumentation #77 (run `51761318796`) both passed. CI ran lint, JVM tests, debug build and artifact uploads; instrumentation ran on API 35 AOSP ATD and uploaded its report.
+- **Disposition:** `PREVENTION_CLOSED` for the tested transcript reconciliation contract. Actual process-kill timing and OnePlus 9 Pro behavior remain unverified.
+- Learning: lifecycle recovery must distinguish an unresolved request from a pending human review; transcript text alone is not a reliable proxy for executable or pending state. Persist only the minimum boolean needed to explain/reconcile UI state.
+- PR #1 remains open, Draft and unmerged.
+

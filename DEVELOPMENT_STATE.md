@@ -1,3 +1,19 @@
+## Latest continuation checkpoint — AI transcript process-recovery correction (2026-12-25)
+
+- **Exact product/test candidate:** `2d67b94aaf2a9b4152050333ec75c0f66bb6e2f3`.
+- Static review found that process-restart reconciliation removed every assistant transcript entry matching the AI proposal-summary prefix whenever an unresolved request was present. This could erase older, already-reviewed proposal summaries from chat history.
+- Correction: distinguish an unresolved in-flight request from an unresolved proposal review using a boolean-only saved Activity state marker. A plain in-flight request removes only its pending placeholder; a pending review removes only the latest matching proposal summary. Older completed summaries remain intact.
+- Added JVM regressions:
+  - `processRestartPreservesCompletedProposalHistoryWhileNewRequestIsInFlight`
+  - `processRestartRemovesOnlyLatestPendingReviewAndPreservesOlderProposalSummaries`
+- **Android CI #393** (run ID `51761318787`) passed for exact SHA `2d67b94a...`: shell/KernelSU checks, Android Lint, JVM unit tests, Debug build, APK and KernelSU module uploads all succeeded.
+- **Android Instrumentation #77** (run ID `51761318796`) passed for the same exact SHA on API 35 AOSP ATD; instrumentation report upload succeeded.
+- **Disposition:** `PREVENTION_CLOSED` for transcript reconciliation behavior covered by the JVM regressions and exact-SHA CI/emulator suite. This does not prove actual process-kill timing or OnePlus 9 Pro behavior.
+- No executable AI proposal, command, app label or package identity was added to persisted state. No replay path, permission, Root/Accessibility authority or autonomous execution scope was added.
+- **Latest branch head at this checkpoint:** `2d67b94aaf2a9b4152050333ec75c0f66bb6e2f3`.
+- **PR #1:** remains open, Draft and unmerged. Passing checks do not authorize merge.
+- Real-device validation remains deferred until the user is available. Continue with code-level review and stable JVM/emulator coverage; do not treat emulator results as device evidence.
+
 # Authoritative current checkpoint — 2026-12-25
 
 ## Latest continuation checkpoint — 2026-12-25 (after prompt-interruption fix)

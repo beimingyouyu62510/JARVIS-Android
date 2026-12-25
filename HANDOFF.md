@@ -62,3 +62,15 @@ Latest validated exact SHA: `cd9450a54ef34583bbba687e6e12f77988db5f85` (CI #389 
 ## App-launch source review checkpoint — 2026-12-25
 
 The current source path was reviewed end-to-end at code level. Preflight target resolution happens before Usage Access consent and task authorization; unknown/ambiguous targets do not prompt or dispatch. Package identity is retained only in Activity memory and revalidated before dispatch. RUNNING is persisted before platform execution; VERIFYING / DISPATCHED is persisted before foreground queries when verification is enabled. Without independent foreground evidence, the task is not marked successful. Dispatch failures close as failed; persistence closure failures warn against blind retry. No additional code change was justified. The remaining milestone is actual integrated flow evidence on OnePlus 9 Pro / crDroid Android 17.
+
+## Latest validated checkpoint — 2026-12-25
+
+- Latest exact code SHA: `2d67b94aaf2a9b4152050333ec75c0f66bb6e2f3`.
+- Fixed process-restart chat reconciliation so an ordinary interrupted AI request no longer deletes older, completed proposal summaries. If a review itself was pending, only its latest matching summary is removed.
+- Added two JVM regression tests for both cases.
+- Android CI #393 (run `51761318787`) and Instrumentation #77 (run `51761318796`) both passed for the exact SHA. CI included Lint, JVM tests, Debug build and APK/KernelSU artifact uploads; emulator instrumentation and report upload passed.
+- Only a boolean indicating whether a proposal review was pending is saved in Activity state. Executable proposals and commands are not persisted or replayed.
+- **Next:** continue code-level lifecycle and transcript review while physical-device testing is unavailable. Preserve exact-SHA validation and avoid broad refactors.
+- **Device boundary:** OnePlus 9 Pro / crDroid Android 17 integrated-flow validation remains pending.
+- PR #1 remains Draft, open and unmerged.
+
