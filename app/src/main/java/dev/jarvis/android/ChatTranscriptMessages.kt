@@ -41,18 +41,26 @@ internal object ChatTranscriptMessages {
         pendingTexts: Set<String>,
         reviewPrefixes: List<String>,
         interruptionText: String,
-        hadUnresolvedRequest: Boolean
+        hadUnresolvedRequest: Boolean,
+        hadPendingReview: Boolean = false
     ): Boolean {
         val hasSavedPlaceholder = messages.any { (fromUser, text) ->
             !fromUser && text in pendingTexts
         }
-        if (!hadUnresolvedRequest && !hasSavedPlaceholder) return false
+        val hasPendingReviewSummary = hadPendingReview && messages.any { (fromUser, text) ->
+            !fromUser && reviewPrefixes.any { prefix -> text.startsWith(prefix) }
+        }
+        if (!hadUnresolvedRequest && !hasSavedPlaceholder && !hasPendingReviewSummary) return false
 
-        messages.removeAll { (fromUser, text) ->
-            !fromUser && (
-                text in pendingTexts ||
-                    (hadUnresolvedRequest && reviewPrefixes.any { prefix -> text.startsWith(prefix) })
-                )
+        // A request still in flight has no review summary to remove. Preserve earlier,
+        // already-reviewed proposal summaries in the transcript.
+        messages.removeAll { (fromUser, text) -> !fromUser && text in pendingTexts }
+        if (hadPendingReview) {
+            // Only the latest matching summary belongs to the one unresolved proposal.
+            val pendingReviewIndex = messages.indexOfLast { (fromUser, text) ->
+                !fromUser && reviewPrefixes.any { prefix -> text.startsWith(prefix) }
+            }
+            if (pendingReviewIndex >= 0) messages.removeAt(pendingReviewIndex)
         }
         messages += false to interruptionText
         while (messages.size > 40) messages.removeAt(0)

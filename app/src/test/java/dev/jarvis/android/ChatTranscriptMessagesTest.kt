@@ -79,7 +79,8 @@ class ChatTranscriptMessagesTest {
                 pendingTexts = setOf(pending),
                 reviewPrefixes = listOf(reviewPrefix),
                 interruptionText = "Previous request interrupted; no action executed.",
-                hadUnresolvedRequest = true
+                hadUnresolvedRequest = true,
+                hadPendingReview = true
             )
         )
         assertEquals(
@@ -115,6 +116,69 @@ class ChatTranscriptMessagesTest {
                 true to "Open Maps",
                 false to "$reviewPrefix Maps",
                 false to "Approval received. Running pre-execution checks."
+            ),
+            messages
+        )
+    }
+
+    @Test fun processRestartPreservesCompletedProposalHistoryWhileNewRequestIsInFlight() {
+        val reviewPrefix = "I've prepared a proposal. Nothing has been executed."
+        val oldSummary = "$reviewPrefix Maps"
+        val messages = mutableListOf(
+            true to "Open Maps",
+            false to oldSummary,
+            false to pending,
+            true to "Open Settings"
+        )
+
+        assertTrue(
+            ChatTranscriptMessages.reconcileAfterProcessRestart(
+                messages = messages,
+                pendingTexts = setOf(pending),
+                reviewPrefixes = listOf(reviewPrefix),
+                interruptionText = "Previous request interrupted; no action executed.",
+                hadUnresolvedRequest = true,
+                hadPendingReview = false
+            )
+        )
+        assertEquals(
+            listOf(
+                true to "Open Maps",
+                false to oldSummary,
+                true to "Open Settings",
+                false to "Previous request interrupted; no action executed."
+            ),
+            messages
+        )
+    }
+
+    @Test fun processRestartRemovesOnlyLatestPendingReviewAndPreservesOlderProposalSummaries() {
+        val reviewPrefix = "I've prepared a proposal. Nothing has been executed."
+        val oldSummary = "$reviewPrefix Maps"
+        val pendingSummary = "$reviewPrefix Settings"
+        val messages = mutableListOf(
+            true to "Open Maps",
+            false to oldSummary,
+            true to "Open Settings",
+            false to pendingSummary
+        )
+
+        assertTrue(
+            ChatTranscriptMessages.reconcileAfterProcessRestart(
+                messages = messages,
+                pendingTexts = setOf(pending),
+                reviewPrefixes = listOf(reviewPrefix),
+                interruptionText = "Previous request interrupted; no action executed.",
+                hadUnresolvedRequest = true,
+                hadPendingReview = true
+            )
+        )
+        assertEquals(
+            listOf(
+                true to "Open Maps",
+                false to oldSummary,
+                true to "Open Settings",
+                false to "Previous request interrupted; no action executed."
             ),
             messages
         )

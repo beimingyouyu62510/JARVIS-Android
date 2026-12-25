@@ -1648,7 +1648,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     "上次 AI 请求因应用进程重启而中断，未执行操作。请重新提交任务。",
                     "The previous AI request was interrupted when the app process restarted. No action was executed; please submit the task again."
                 ),
-                hadUnresolvedRequest = state.getBoolean("jarvis_ai_unresolved_at_save", false)
+                hadUnresolvedRequest = state.getBoolean("jarvis_ai_unresolved_at_save", false),
+                hadPendingReview = state.getBoolean(
+                    "jarvis_ai_review_pending",
+                    state.getBoolean("jarvis_ai_unresolved_at_save", false)
+                )
             )
         }
     }
@@ -1661,6 +1665,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         val app = application as JarvisApplication
         outState.putString("jarvis_process_session_id", app.processSessionId)
         outState.putBoolean("jarvis_ai_unresolved_at_save", runtime.aiPlanningCoordinator.hasUnresolvedRequest())
+        outState.putBoolean("jarvis_ai_review_pending", pendingAiPlan != null && pendingAiRequestId != null)
         outState.putLongArray("jarvis_presented_ai_proposal_ids", presentedAiProposalIds.toLongArray())
         super.onSaveInstanceState(outState)
     }
