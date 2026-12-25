@@ -117,7 +117,7 @@ class AuthorizedTaskCoordinatorTest {
         val broker = ExecutionAuthorizationBroker(nowMillis = { now })
         val coordinator = AuthorizedTaskCoordinator(lifecycle, AuthorizedCapabilityGate(broker))
 
-        repeat(130) { index ->
+        repeat(130) {
             val pending = lifecycle.createForAuthorization("system.logcat.capture")
             val result = coordinator.authorizeExisting(
                 pending.taskId,
@@ -151,8 +151,7 @@ class AuthorizedTaskCoordinatorTest {
         assertEquals("ROOT_PERMISSION_REQUIRED", result.reason)
         assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
 
-        val retryTask = lifecycle.createForAuthorization("system.logcat.capture")
-        repeat(128) { index ->
+        repeat(128) {
             val extraTask = lifecycle.createForAuthorization("system.logcat.capture")
             val denied = coordinator.authorizeExisting(
                 extraTask.taskId,
