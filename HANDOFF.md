@@ -485,3 +485,12 @@ Security boundary still intentionally retained:
 - The proposal proof is consumed by the task coordinator; it is **not** treated as Usage Access consent or as a broker challenge approval.
 - If the broker requests a separate explicit challenge confirmation, the existing challenge path remains independently enforced. An AI proposal click cannot silently approve a future sensitive/destructive broker challenge.
 - AI eligibility and capability risk classifications remain unchanged. This is a coordinator/UI integration slice, not permission to expand the AI allowlist or reclassify current capabilities. Full integrated UI lifecycle/recovery/takeover regression coverage and explicit broker-challenge provenance remain follow-up work; no claim of complete end-to-end sensitive-action authorization is made.
+
+
+## Next handoff: Broker challenge approval provenance (2026-12-26)
+
+Static audit found that Broker challenges are operation-bound internally, but approval is still represented at the call boundary by `approveSensitiveAction: Boolean` and `confirm(challengeId, approved: Boolean, ...)`. The production logcat capture dialog does require an explicit positive user click, but that click occurs before task creation, Root preflight and challenge creation; it is not represented by a one-shot credential bound to the resulting challenge/task/step/arguments.
+
+Next work must introduce a separate process-local sensitive-action approval ticket/proof, issued only inside the positive confirmation callback, then bound to the fresh task, step and exact Broker challenge. Replace raw Boolean approval at coordinator/Broker boundaries with typed proof consumption. Do not reuse AI proposal tickets, and never treat Usage Access consent as action approval. Preserve the existing Broker standalone Root-preflight retry semantics and the coordinator's challenge cleanup when it abandons a task. Test mismatch, expiry, replay, cancellation, process-session isolation, Root retry and policy provenance. Also add instrumentation proving restored tasks cannot be reauthorized by a fresh runtime and takeover uses a new task identity.
+
+No production code changed in this audit slice. Capability risk levels and AI eligibility remain unchanged; PR #1 must remain Draft/open/unmerged.
