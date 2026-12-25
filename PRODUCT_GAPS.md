@@ -155,3 +155,22 @@ Required regression matrix before enabling any capability above `READ_ONLY` or e
 - dispatch is impossible before authorization proof is validated and consumed.
 
 Implementation sequencing: first introduce and unit-test the ephemeral issuer/registry and typed provenance model; next thread typed provenance through the real review callback -> `executeCapability` -> coordinator -> broker -> policy path; then add integrated Activity/recovery/takeover tests. Only after those tests pass should registry risk levels or AI eligibility change. Until then, keep the current `READ_ONLY` classification, allowlist and dispatch behavior unchanged. No production code or authorization behavior was changed in this design pass.
+
+
+## AI approval ticket implementation slice 1 (2026-12-26)
+
+Implemented an isolated, process-local approval registry in `AiTaskPlanning.kt` with unit coverage in `AiPlanValidatorTest.kt`.
+
+- Opaque approval tickets are created only by an explicit caller of the registry; the planner receives no ticket.
+- Tickets are short-lived and bind the exact proposal request ID, capability ID and SHA-256 digest of deterministically ordered, length-prefixed arguments.
+- Binding consumes the ticket and creates an opaque proof scoped to one fresh task ID and step ID; proof consumption is one-shot and validates the exact capability and argument digest.
+- Both handles carry the process-session identity and reject cross-session use, including a deterministic token-collision regression test.
+- Expiry cleanup, explicit ticket/proof revocation, request/task revocation, bounded pending-ticket capacity, and fail-closed capacity behavior are covered.
+- Tests cover exact binding, replay, request/capability/argument/task/step mismatch, expiry, revocation, capacity and map-order-independent argument hashing.
+
+Validation for exact head `f3bc89f0195733659bc4ce7e37df98dfb7e2266d`:
+- Android CI run `51853734361`: success (Lint, JVM unit tests, debug build and repository/module checks).
+- API 35 AOSP ATD instrumentation run `51853728183`: success.
+- An earlier process-session test fixture failed due to its deterministic token factory reusing a token within the same registry; the fixture was corrected and the final exact-head CI/instrumentation runs both passed.
+
+Scope boundary: this is the isolated issuer/registry layer only. It is not yet owned by `TaskRuntime`, issued by the real AI review callback, or consumed by `AuthorizedTaskCoordinator` / broker / policy. Therefore it is not yet an end-to-end authorization fix. Do not change capability risk levels, AI eligibility, or dispatch behavior until the provenance is wired through the complete path and integrated tests pass. PR #1 remains Draft, open and unmerged.
