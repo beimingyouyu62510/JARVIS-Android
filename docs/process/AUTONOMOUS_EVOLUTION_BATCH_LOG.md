@@ -396,3 +396,14 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Validation must be attributed to the exact resulting branch HEAD; physical OnePlus 9 Pro validation remains separate.
 - PR #1 remains open, Draft and unmerged.
 
+
+
+## Terminal history test fixture correction — 2026-12-25
+
+- Exact candidate `995b21da8bd02cd11bf9438ca59bd6f80dead397` failed Android CI unit tests: 274 tests completed, one failure in `TaskRecoveryPresentationTest.recentTerminalHistoryShowsOnlyTrueTerminalStatesNewestFirstAndIsBounded` at line 104. API 35 instrumentation on the same candidate passed; it did not cover this JVM-only failure.
+- Root cause: the test helper created snapshots with `createdAtMillis=100` and dispatch evidence at `150`, then copied one successful snapshot to `updatedAtMillis=100`. This violated the snapshot constructor invariant that dispatch time must fall within the task lifetime. The production invariant is correct; the fixture was invalid.
+- Minimal correction: test-only fixture now uses creation time `0` and dispatch time `50`, keeping every overridden update time (100, 200, 300, 400, 500) valid. No production behavior or lifecycle invariant was weakened.
+- Prevention: when test cases vary snapshot timestamps, validate the full timeline (creation <= dispatch <= update) after every `copy`; do not treat Kotlin data-class `copy` as bypassing constructor invariants.
+- Status: `CORRECTED_PENDING`. New exact-SHA CI and instrumentation results are required before closure. The earlier instrumentation pass does not clear the JVM failure.
+- PR #1 remains open, Draft and unmerged.
+
