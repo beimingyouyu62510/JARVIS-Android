@@ -20,18 +20,43 @@ internal sealed class AuthorizedTaskStartResult {
 
 internal class AuthorizedTaskCoordinator(
     private val lifecycle: TaskLifecycleCoordinator,
-    private val gate: AuthorizedCapabilityGate
+    private val gate: AuthorizedCapabilityGate,
+    private val approvalRegistry: AiProposalApprovalRegistry? = null
 ) {
     fun createAndAuthorize(
         command: LocalTaskCommand.InvokeCapability,
-        capabilityId: String
+        capabilityId: String,
+        aiProposalApproval: AiProposalApprovalContext? = null
     ): AuthorizedTaskStartResult {
         val task = try {
             lifecycle.createForAuthorization(capabilityId)
         } catch (e: Exception) {
+            aiProposalApproval?.let { approvalRegistry?.revoke(it.ticket) }
             return AuthorizedTaskStartResult.Rejected(null, e.javaClass.simpleName)
         }
-        return authorizeExisting(task.taskId, command, null, null, null, false)
+        val proof = if (aiProposalApproval == null) {
+            null
+        } else {
+            val registry = approvalRegistry
+            if (registry == null) {
+                lifecycle.cancel(task.taskId)
+                return AuthorizedTaskStartResult.Rejected(task.taskId, "AI_APPROVAL_REGISTRY_UNAVAILABLE")
+            }
+            registry.bind(
+                ticket = aiProposalApproval.ticket,
+                requestId = aiProposalApproval.requestId,
+                taskId = task.taskId,
+                stepId = "step-1",
+                capabilityId = command.definition.id,
+                arguments = command.arguments
+            ) ?: run {
+                lifecycle.cancel(task.taskId)
+                return AuthorizedTaskStartResult.Rejected(task.taskId, "AI_APPROVAL_INVALID")
+            }
+        }
+        return authorizeExisting(
+            task.taskId, command, null, null, null, false, approvalProof = proof
+        )
     }
 
     fun authorizeExisting(
@@ -40,8 +65,23 @@ internal class AuthorizedTaskCoordinator(
         requestEvidence: RootAccessProbeResult?,
         confirmationEvidence: RootAccessProbeResult?,
         consumeEvidence: RootAccessProbeResult?,
-        approveSensitiveAction: Boolean
+        approveSensitiveAction: Boolean,
+        approvalProof: TaskBoundApprovalProof? = null
     ): AuthorizedTaskStartResult {
+        val proposalApproved = if (approvalProof == null) {
+            false
+        } else {
+            approvalRegistry?.consume(
+                approvalProof,
+                taskId = taskId,
+                stepId = "step-1",
+                capabilityId = command.definition.id,
+                arguments = command.arguments
+            ) == true
+        }
+        if (approvalProof != null && !proposalApproved) {
+            return reject(taskId, "AI_APPROVAL_INVALID")
+        }
         val task = lifecycle.get(taskId)
             ?: return AuthorizedTaskStartResult.Rejected(taskId, "UNKNOWN_TASK")
         if (task.state != TaskState.VALIDATING) {
@@ -106,7 +146,7 @@ internal class AuthorizedTaskCoordinator(
                     confidence = command.intentConfidence,
                     capabilityAvailable = true,
                     permissionGranted = true,
-                    userApproved = approveSensitiveAction,
+                    userApproved = approveSensitiveAction || proposalApproved,
                     destructiveActionsEnabled = false
                 )
             )
