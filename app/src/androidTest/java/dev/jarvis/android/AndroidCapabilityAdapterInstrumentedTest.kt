@@ -159,14 +159,20 @@ class AndroidCapabilityAdapterInstrumentedTest {
 
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             instrumentation.waitForIdleSync()
-            val root = instrumentation.uiAutomation.rootInActiveWindow
             val expectedTitle = SettingsStore.text(
                 "开启应用前台验证？",
                 "Enable app foreground verification?"
             )
             val expectedPrivacyPhrase = SettingsStore.text("使用情况访问权限", "Usage Access")
-            assertTrue(accessibilityTreeContainsText(root, expectedTitle))
-            assertTrue(accessibilityTreeContainsText(root, expectedPrivacyPhrase))
+            scenario.onActivity { activity ->
+                val dialog = activity.firstUseForegroundVerificationDialog
+                assertNotNull("The first-use privacy dialog must be retained while visible.", dialog)
+                assertTrue("The first-use privacy dialog must be showing.", dialog!!.isShowing)
+                val title = dialog.findViewById<android.widget.TextView>(android.R.id.alertTitle)
+                val message = dialog.findViewById<android.widget.TextView>(android.R.id.message)
+                assertEquals(expectedTitle, title?.text?.toString())
+                assertTrue(message?.text?.contains(expectedPrivacyPhrase) == true)
+            }
             assertTrue(SettingsStore.appForegroundVerificationPromptPending)
             assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
         } finally {
