@@ -177,6 +177,24 @@ class ExecutionAuthorizationBrokerTest {
         assertTrue(broker.confirm(next, true, null) is AuthorizationResult.Denied)
     }
 
+    @Test fun cancelledChallengeCannotBeConfirmedAndReleasesCapacity() {
+        val broker = broker(validator = ::sensitiveValidator)
+        val first = request(capability = "test.sensitive")
+        val challengeId = (broker.requestAuthorization(first, null)
+            as AuthorizationResult.RequiresUserConfirmation).challengeId
+
+        assertTrue(broker.cancelChallenge(challengeId))
+        assertTrue(!broker.cancelChallenge(challengeId))
+        assertTrue(broker.confirm(challengeId, true, null) is AuthorizationResult.Denied)
+
+        repeat(128) { index ->
+            assertTrue(broker.requestAuthorization(
+                request(task = "after-cancel-$index", capability = "test.sensitive"),
+                null
+            ) is AuthorizationResult.RequiresUserConfirmation)
+        }
+    }
+
     @Test fun expiredChallengesAreRejectedAtExactBoundary() {
         val broker = ExecutionAuthorizationBroker({ now }, 100L, 10L, ::sensitiveValidator)
         val req = request(capability = "test.sensitive")
