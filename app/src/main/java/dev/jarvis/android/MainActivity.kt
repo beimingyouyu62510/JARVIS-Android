@@ -1970,6 +1970,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     override fun onDestroy() {
         // A dialog belongs to this Activity window and must not outlive it
         // during configuration changes or Activity recreation.
+        firstUseForegroundVerificationDialog?.dismiss()
+        firstUseForegroundVerificationDialog = null
         postSettingsLaunchConfirmationDialog?.dismiss()
         postSettingsLaunchConfirmationDialog = null
         runtime.removeCompletionListener(this)
