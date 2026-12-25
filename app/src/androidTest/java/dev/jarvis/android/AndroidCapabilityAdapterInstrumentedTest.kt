@@ -300,9 +300,11 @@ class AndroidCapabilityAdapterInstrumentedTest {
     fun cancellingPostSettingsConfirmationDoesNotDispatchAppLaunch() {
         var previous: List<Boolean>? = null
         val scenario = ActivityScenario.launch(MainActivity::class.java)
+        var dispatchCount = 0
         try {
             scenario.onActivity { activity ->
                 previous = previousForegroundSettings()
+                activity.appLaunchDispatchOverride = { dispatchCount += 1 }
                 seedPendingSettingsReturn(activity)
             }
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
@@ -324,6 +326,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
+            assertEquals("Cancel must not dispatch the target app.", 0, dispatchCount)
             scenario.onActivity { activity ->
                 assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
                 assertEquals(null, activity.postSettingsLaunchConfirmationDialog)
@@ -378,6 +381,45 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 dispatchedPackage
             )
             assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+        } finally {
+            scenario.close()
+            previous?.let(::restoreForegroundSettings)
+        }
+    }
+
+    @Test
+    fun recreatingWhilePostSettingsConfirmationIsVisibleDoesNotReplayThePendingLaunch() {
+        var previous: List<Boolean>? = null
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        var dispatchCount = 0
+        try {
+            scenario.onActivity { activity ->
+                previous = previousForegroundSettings()
+                activity.appLaunchDispatchOverride = { dispatchCount += 1 }
+                seedPendingSettingsReturn(activity)
+            }
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertNotNull(activity.postSettingsLaunchConfirmationDialog)
+                assertTrue(activity.postSettingsLaunchConfirmationDialog!!.isShowing)
+            }
+            scenario.recreate()
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertEquals(0, dispatchCount)
+                assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+                assertEquals(null, activity.postSettingsLaunchConfirmationDialog)
+                assertTrue(findViews(activity.window.decorView) {
+                    it is TextView && it.text.toString().contains(SettingsStore.text(
+                        "旧请求也不会自动重放",
+                        "will not replay the old request automatically"
+                    ))
+                }.isNotEmpty())
+            }
         } finally {
             scenario.close()
             previous?.let(::restoreForegroundSettings)
