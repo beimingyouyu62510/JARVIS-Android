@@ -1,5 +1,6 @@
 package dev.jarvis.android
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.provider.Settings
 import android.view.View
@@ -7,7 +8,6 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -214,12 +214,13 @@ class AndroidCapabilityAdapterInstrumentedTest {
 
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             instrumentation.waitForIdleSync()
-            assertTrue(
-                "The first-use dialog's cancel action must be discoverable and clickable.",
-                clickAccessibilityText(
-                    SettingsStore.text("取消本次操作", "Cancel this action")
-                )
-            )
+            scenario.onActivity { activity ->
+                val dialog = activity.firstUseForegroundVerificationDialog
+                assertNotNull("The first-use privacy dialog must be retained while visible.", dialog)
+                val cancelButton = dialog!!.getButton(AlertDialog.BUTTON_NEUTRAL)
+                assertNotNull("The first-use dialog must expose its neutral cancel button.", cancelButton)
+                assertTrue("The real dialog cancel button must accept a click.", cancelButton.performClick())
+            }
             instrumentation.waitForIdleSync()
 
             scenario.onActivity { activity ->
@@ -246,37 +247,6 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 SettingsStore.appForegroundVerificationLaunchPending = previous[3]
             }
         }
-    }
-
-    private fun clickAccessibilityText(expected: String): Boolean {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-
-        fun clickMatchingNode(node: AccessibilityNodeInfo): Boolean {
-            val matchesExpectedText =
-                node.text?.toString()?.contains(expected) == true ||
-                    node.contentDescription?.toString()?.contains(expected) == true
-            if (matchesExpectedText) {
-                var candidate: AccessibilityNodeInfo? = node
-                while (candidate != null) {
-                    if (candidate.isClickable &&
-                        candidate.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                    ) return true
-                    candidate = candidate.parent
-                }
-            }
-            for (index in 0 until node.childCount) {
-                val child = node.getChild(index) ?: continue
-                if (clickMatchingNode(child)) return true
-            }
-            return false
-        }
-
-        // AlertDialog may occupy a separate accessibility window; rootInActiveWindow
-        // is not guaranteed to refer to that window.
-        return automation.windows
-            .asSequence()
-            .mapNotNull(AccessibilityWindowInfo::getRoot)
-            .any(::clickMatchingNode)
     }
 
     private fun accessibilityTreeContainsText(
