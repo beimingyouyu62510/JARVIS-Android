@@ -278,3 +278,16 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - **Decision:** stop adding lifecycle/persistence scaffolding for now. Preserve current fail-closed behavior, no-replay guarantees, data minimization and unresolved retention policy. Resume product progress on the first real app-launch workflow; complete OnePlus 9 Pro / crDroid Android 17 integrated validation when the device is available.
 - The read-only recent-terminal-history projection remains the chosen alternative to a new persistent acknowledgement store. Any earlier historical suggestion to add such a store is superseded by this decision; no new persisted fields or retention changes are authorized.
 - No source code, runtime behavior, permission, persistent schema, or user data changed in this audit. Documentation-only update; PR #1 remains open, Draft and unmerged.
+
+
+## Local-first chat planning — 2026-12-25
+
+- Code candidate: `a74ca5b3ec4b7e5be1daf3a72320d8a554babced`.
+- Changed chat routing so deterministic local commands already recognized by `LocalTaskPlanner` / `LocalTaskDispatcher` are handled on-device before checking whether a remote AI credential is configured. Only locally unsupported requests enter the remote planning path.
+- Preserved the process-scoped AI single-flight and pending-review gate before the local fast path. A local command cannot bypass an unresolved AI request or an unreviewed proposal. The exact local plan/command is reused rather than recomputed.
+- Existing capability validation, explicit AI proposal review, app-target preflight, authorization, Usage Access consent, package identity revalidation and foreground verification are unchanged.
+- Expected benefits: fewer unnecessary API calls, lower latency/cost for known commands, and less task text sent off-device. No new permission, persisted field, telemetry, or provider context was added.
+- Existing JVM coverage for deterministic local planning/dispatch and AI single-flight/pending-review behavior remains applicable. The new MainActivity routing composition has no dedicated UI-level test yet; treat that integration seam as pending until CI and device validation.
+- Android CI #417 (run `51769611818`) and Android Instrumentation #101 (run `51769611850`) were triggered for this exact SHA. At documentation time both runs were pending after their `changes` jobs succeeded; no build/test success is claimed yet.
+- **Disposition:** `CORRECTED_PENDING` — code change committed, exact-SHA validation pending. If validation fails, diagnose and correct without weakening existing tests.
+- No app-launch security boundary or execution authority was relaxed. PR #1 remains Draft, open and unmerged.
