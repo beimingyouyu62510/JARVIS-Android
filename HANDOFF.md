@@ -55,3 +55,10 @@
 
 
 Latest validated exact SHA: `cd9450a54ef34583bbba687e6e12f77988db5f85` (CI #389 / Instrumentation #73). The emulator suite is not evidence of a real process kill or physical-device behavior. Continue with the integrated app-launch path review and prepare a minimal OnePlus 9 Pro validation checklist.
+
+
+
+
+## App-launch source review checkpoint — 2026-12-25
+
+The current source path was reviewed end-to-end at code level. Preflight target resolution happens before Usage Access consent and task authorization; unknown/ambiguous targets do not prompt or dispatch. Package identity is retained only in Activity memory and revalidated before dispatch. RUNNING is persisted before platform execution; VERIFYING / DISPATCHED is persisted before foreground queries when verification is enabled. Without independent foreground evidence, the task is not marked successful. Dispatch failures close as failed; persistence closure failures warn against blind retry. No additional code change was justified. The remaining milestone is actual integrated flow evidence on OnePlus 9 Pro / crDroid Android 17.
