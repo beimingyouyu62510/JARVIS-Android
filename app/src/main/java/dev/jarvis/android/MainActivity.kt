@@ -50,6 +50,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private var pendingForegroundSetupConfirmationShown = false
     internal var firstUseForegroundVerificationDialog: AlertDialog? = null
         private set
+    internal var postSettingsLaunchConfirmationDialog: AlertDialog? = null
+        private set
     private val voiceInputRequestCode = 8101
     private val runtime: TaskRuntime get() = (application as JarvisApplication).taskRuntime
     private val busy: AtomicBoolean get() = runtime.busy
@@ -1854,7 +1856,14 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                             addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
                             showHome()
                         }
-                        .show()
+                        .show().also { dialog ->
+                            postSettingsLaunchConfirmationDialog = dialog
+                            dialog.setOnDismissListener {
+                                if (postSettingsLaunchConfirmationDialog === dialog) {
+                                    postSettingsLaunchConfirmationDialog = null
+                                }
+                            }
+                        }
                 } else {
                     AlertDialog.Builder(this)
                         .setTitle(SettingsStore.text("尚未启用前台验证", "Foreground verification not enabled"))
@@ -1885,7 +1894,14 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                             addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
                             showHome()
                         }
-                        .show()
+                        .show().also { dialog ->
+                            postSettingsLaunchConfirmationDialog = dialog
+                            dialog.setOnDismissListener {
+                                if (postSettingsLaunchConfirmationDialog === dialog) {
+                                    postSettingsLaunchConfirmationDialog = null
+                                }
+                            }
+                        }
                 }
             }
             if (currentTab == "settings") showSettings()
