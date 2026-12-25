@@ -15,10 +15,12 @@ class TaskRecoveryPresentationTest {
             taskId = id,
             capabilityId = capabilityId,
             state = state,
-            outcome = if (state == TaskState.NEEDS_ATTENTION) {
-                TaskExecutionOutcome.NEEDS_ATTENTION
-            } else {
-                TaskExecutionOutcome.CANCELLED
+            outcome = when (state) {
+                TaskState.NEEDS_ATTENTION -> TaskExecutionOutcome.NEEDS_ATTENTION
+                TaskState.SUCCEEDED -> TaskExecutionOutcome.VERIFIED
+                TaskState.FAILED -> TaskExecutionOutcome.FAILED
+                TaskState.CANCELLED -> TaskExecutionOutcome.CANCELLED
+                else -> TaskExecutionOutcome.NONE
             },
             revision = 2L,
             createdAtMillis = 100L,
@@ -91,6 +93,44 @@ class TaskRecoveryPresentationTest {
         val summaries = TaskRecoveryPresentation.pendingAttentionSnapshots(snapshots)
         assertEquals(listOf("current-app-launch"), summaries.map { it.taskId })
         assertEquals("Launch app", summaries.single().capabilityLabelEn)
+    }
+
+    @Test
+    fun recentTerminalHistoryShowsOnlyTrueTerminalStatesNewestFirstAndIsBounded() {
+        val snapshots = listOf(
+            result("attention", "app.launch", TaskState.NEEDS_ATTENTION,
+                TaskRecoveryDisposition.REQUIRES_ATTENTION).snapshot.copy(updatedAtMillis = 500L),
+            result("old-success", "device.report", TaskState.SUCCEEDED,
+                TaskRecoveryDisposition.PRESERVED_TERMINAL).snapshot.copy(updatedAtMillis = 100L),
+            result("new-failure", "app.launch", TaskState.FAILED,
+                TaskRecoveryDisposition.PRESERVED_TERMINAL).snapshot.copy(updatedAtMillis = 400L),
+            result("blocked", "root.status", TaskState.BLOCKED,
+                TaskRecoveryDisposition.PRESERVED_TERMINAL).snapshot.copy(updatedAtMillis = 300L),
+            result("cancelled", "device.report", TaskState.CANCELLED,
+                TaskRecoveryDisposition.PRESERVED_TERMINAL).snapshot.copy(updatedAtMillis = 200L)
+        )
+
+        val summaries = TaskRecoveryPresentation.recentTerminalSnapshots(snapshots, limit = 3)
+
+        assertEquals(listOf("new-failure", "blocked", "cancelled"), summaries.map { it.taskId })
+        assertEquals(listOf(TaskState.FAILED, TaskState.BLOCKED, TaskState.CANCELLED),
+            summaries.map { it.state })
+        assertEquals("Launch app", summaries.first().capabilityLabelEn)
+    }
+
+    @Test
+    fun recentTerminalHistoryDoesNotCallUnresolvedTasksCompleted() {
+        val summaries = TaskRecoveryPresentation.recentTerminalSnapshots(
+            listOf(
+                result("unresolved", "app.launch", TaskState.NEEDS_ATTENTION,
+                    TaskRecoveryDisposition.REQUIRES_ATTENTION).snapshot,
+                result("verified", "device.report", TaskState.SUCCEEDED,
+                    TaskRecoveryDisposition.PRESERVED_TERMINAL).snapshot
+            )
+        )
+
+        assertEquals(listOf("verified"), summaries.map { it.taskId })
+        assertEquals(TaskState.SUCCEEDED, summaries.single().state)
     }
 
     @Test
