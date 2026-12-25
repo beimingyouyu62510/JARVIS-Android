@@ -250,19 +250,24 @@ class AndroidCapabilityAdapterInstrumentedTest {
     private fun clickAccessibilityText(expected: String): Boolean {
         val root = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow
             ?: return false
-        val matches = root.findAccessibilityNodeInfosByText(expected)
-        return matches.any { node ->
-            var candidate: AccessibilityNodeInfo? = node
-            while (candidate != null) {
-                if (candidate.isClickable &&
-                    candidate.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                ) {
-                    return@any true
-                }
-                candidate = candidate.parent
+
+        fun clickMatchingNode(node: AccessibilityNodeInfo): Boolean {
+            val matchesExpectedText =
+                node.text?.toString()?.contains(expected) == true ||
+                    node.contentDescription?.toString()?.contains(expected) == true
+            if (matchesExpectedText && node.isClickable &&
+                node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            ) {
+                return true
             }
-            false
+            for (index in 0 until node.childCount) {
+                val child = node.getChild(index) ?: continue
+                if (clickMatchingNode(child)) return true
+            }
+            return false
         }
+
+        return clickMatchingNode(root)
     }
 
     private fun accessibilityTreeContainsText(
