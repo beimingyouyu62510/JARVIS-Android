@@ -555,3 +555,11 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Disposition: `PREVENTION_CLOSED` for the tested prompt-entry behavior only. Successful authorized app launch and OnePlus 9 Pro / crDroid Android 17 validation remain pending.
 - The collaboration protocol was added in `docs/process/AI_COLLABORATION_PROTOCOL.md`; Grok's initial task is read-only onboarding and independent audit. Documentation/process changes do not alter application behavior.
 - PR #1 remains open, Draft and unmerged.
+
+
+## 2026-12-26 — first-use dialog test assertion correction
+
+- The attempted `AlertDialog.title` property was not available in the Android SDK API and caused test compilation failure on candidate `726d964cf3727912e74dffd163752b92cc094378`; neither CI nor emulator tests ran to completion for that candidate.
+- Replaced it with a public view-tree assertion against the retained dialog's visible `window.decorView`, reusing `findViews`; message verification continues through `android.R.id.message`.
+- Fix commit: `d4fba8fe1b34525f0e3eeb499e65b590f45d7271`. Exact-SHA CI and instrumentation remain pending.
+- Confirmed full-PR-diff detection selected real `validate` and `instrumentation` jobs for the preceding branch head. Those jobs do not validate the subsequent assertion fix.
