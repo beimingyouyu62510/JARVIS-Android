@@ -325,3 +325,15 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Source review clarified the practical meaning of the open `app.launch` risk question: `READ_ONLY` in `ExecutionPolicy` means a confidence-qualified operation can execute without an extra risk confirmation. `app.launch` does cause an external Android Intent, but it is a bounded navigation action after exact target resolution and does not perform an in-app transaction.
 - The behavior may fit the intended low-friction assistant experience, while the risk label is semantically imprecise. Candidate future taxonomy: separate `LOW_IMPACT_NAVIGATION` from true read-only observation.
 - This is recorded as a design review, not implemented. Preserve current behavior until the confirmation contract is agreed; do not add needless confirmation friction or silently broaden autonomy.
+
+
+## Process restart after app-launch dispatch — persistence regression and test-source prevention — 2026-12-25
+
+- Review identified a missing persistence integration regression: policy tests covered `RUNNING` / `VERIFYING` recovery transitions, but did not recreate the repository over the same durable store after a task had been recorded as dispatched.
+- Added `TaskLifecyclePersistenceTest.processRestartAfterDispatchMarksVerifyingTaskNeedsAttentionWithoutReplay`: persist `VERIFYING / DISPATCHED`, initialize a fresh repository over the same store, assert `NEEDS_ATTENTION`, preserve dispatch timestamp, advance revision once, and prove no replay / no repeated recovery mutation.
+- First CI attempt exposed a missing JUnit `assertTrue` import in the test file. This was a test-source compilation issue; the correction only added the import. No production code, assertions, or safety rules were changed.
+- Exact corrected candidate: `cd9450a54ef34583bbba687e6e12f77988db5f85`.
+- Android CI #389 (run ID `51759736825`) passed for the exact SHA. Android Instrumentation #73 (run ID `51759736850`) passed for the same SHA on API 35 AOSP ATD; report: 31 instrumentation tests, zero failures/errors/skips. The new test belongs to the JVM unit-test source set and is covered by CI, not by the instrumentation report.
+- **Disposition:** `PREVENTION_CLOSED` for the repository-level restart classification/idempotency contract. Real abrupt process-kill timing and OnePlus 9 Pro / crDroid behavior remain pending.
+- **Prevention rule:** confirm the owning test source set compiles and runs as part of full CI; do not infer JVM test coverage from a green instrumentation workflow. Preserve exact-SHA attribution.
+- PR #1 remains open, Draft and unmerged.
