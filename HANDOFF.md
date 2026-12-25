@@ -274,3 +274,8 @@ The current source path was reviewed end-to-end at code level. Preflight target 
 ### 2026-12-26 — first-use dialog title assertion correction
 
 The instrumentation candidate `726d964cf3727912e74dffd163752b92cc094378` did not compile: `AlertDialog.title` is not exposed by the SDK API used here. Both CI and instrumentation stopped at `compileDebugAndroidTestKotlin`; no emulator test result exists for that candidate. Corrected the test in `d4fba8fe1b34525f0e3eeb499e65b590f45d7271` to locate the visible title TextView in the retained dialog's public `window.decorView` using the existing test helper. The Usage Access message remains checked through public `android.R.id.message`. Exact-SHA validation is pending. Full-PR-diff change detection is confirmed to launch downstream validation jobs. Keep PR #1 Draft/open/unmerged.
+
+
+### 2026-12-26 — first-use Usage Access suite passed
+
+Exact head `da32783e290775e64f3099b317b0e2a93975a229` passed Android CI (`51815771475`) and API 35 AOSP ATD Instrumentation (`51815771455`). Instrumentation executed 34 tests with 0 failures, 0 errors and 0 skipped. JUnit confirms the real AlertDialog privacy-prompt test and the real neutral-button cancellation test both passed on this same candidate. Related app resolution/dispatch, Usage Access denial/revocation, settings-return, Activity-recreation and no-replay tests also passed. This closes the recent instrumentation compile/assertion regression. It is emulator evidence only: real OnePlus 9 Pro permission/settings behavior and foreground observation remain unverified until device access. Do not claim the target app's internal task is completed merely from launch/foreground evidence. PR #1 stays Draft/open/unmerged.
