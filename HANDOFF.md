@@ -248,3 +248,12 @@ The current source path was reviewed end-to-end at code level. Preflight target 
 - Two earlier test attempts exposed incorrect test expectations, not product defects: first the expected feedback text did not match the actual product wording; then the test expected uppercase app text although the planner normalizes the target to lowercase. The final test expectation now matches the actual user-visible normalized output. No production behavior was weakened to make the test pass.
 - **Disposition: `PREVENTION_CLOSED`** for the tested unknown-target rejection route: no extra permission prompt and no launch. Successful unique-target flow, real app launch, full chat-to-foreground verification, process-death boundaries, and OnePlus 9 Pro / crDroid Android 17 remain unverified.
 - No permission policy, persistent data, Root/Accessibility authority, execution authority, or replay behavior changed. PR #1 remains open, Draft and unmerged.
+
+
+## Multi-AI collaboration handoff
+
+- Collaboration rules: `docs/process/AI_COLLABORATION_PROTOCOL.md`.
+- ChatGPT is the single project coordinator and integration owner; Grok is an independent reviewer/implementer for explicitly bounded work packages.
+- Grok's first assignment is read-only onboarding: reconcile current docs with code, audit the app-launch path and test evidence, and return a prioritized evidence-based report. No code/PR/doc changes in the first pass.
+- Do not run parallel edits on the same files. Consequential changes to security, permissions, privacy, persistence/retention, product direction or autonomy require user approval.
+- PR #1 remains Draft and must not be merged without explicit user authorization.
