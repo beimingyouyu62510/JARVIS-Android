@@ -210,6 +210,51 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         return header
     }
 
+    /** Shows a small read-only history of retained terminal outcomes. */
+    private fun addRecentTaskHistoryCard() {
+        if (!runtime.snapshotStorageReady) return
+        val recent = TaskRecoveryPresentation.recentTerminalSnapshots(runtime.snapshotRepository.all())
+        if (recent.isEmpty()) return
+
+        val historyCard = card().apply {
+            background = glassBackground(18)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        historyCard.addView(label(
+            SettingsStore.text("近期操作记录", "RECENT TASK HISTORY"),
+            10f, cyan, true
+        ))
+        historyCard.addView(space(4))
+        historyCard.addView(label(
+            SettingsStore.text(
+                "这里只展示已记录的最终状态；查看记录不会重试或执行操作。",
+                "Recorded final outcomes only. Viewing history never retries or executes actions."
+            ), 10f, muted
+        ))
+        recent.forEach { summary ->
+            val status = when (summary.state) {
+                TaskState.SUCCEEDED -> SettingsStore.text("已验证完成", "Verified")
+                TaskState.FAILED -> SettingsStore.text("执行失败", "Failed")
+                TaskState.CANCELLED -> SettingsStore.text("已取消", "Cancelled")
+                TaskState.BLOCKED -> SettingsStore.text("已阻止", "Blocked")
+                else -> return@forEach
+            }
+            historyCard.addView(space(8))
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            row.addView(label(
+                if (SettingsStore.isChinese()) summary.capabilityLabelZh else summary.capabilityLabelEn,
+                11f, white, true
+            ), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(label(status, 10f, muted, true))
+            historyCard.addView(row)
+        }
+        content.addView(space(9))
+        content.addView(historyCard)
+    }
+
     /** Shows every retained unresolved task; inspection never invokes an action or verifier. */
     private fun addRecoveredTaskCard() {
         if (!runtime.snapshotStorageReady) return
@@ -538,6 +583,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }
 
         addRecoveredTaskCard()
+        addRecentTaskHistoryCard()
 
         pendingAiPlan?.let { plan ->
             content.addView(space(8))
