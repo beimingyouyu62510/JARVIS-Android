@@ -74,3 +74,15 @@ The current source path was reviewed end-to-end at code level. Preflight target 
 - **Device boundary:** OnePlus 9 Pro / crDroid Android 17 integrated-flow validation remains pending.
 - PR #1 remains Draft, open and unmerged.
 
+
+
+## Current continuation — Android completion feedback delivery (2026-12-25)
+
+- Lifecycle review found that Android capability task closure persisted its result, but final chat feedback was sent only to the originating Activity. Activity recreation could therefore leave the user seeing an old "checking" message despite a durable terminal task state.
+- Added a process-local completion mailbox in `TaskRuntime`; Activity re-subscribes while resumed and receives unacknowledged feedback. Results are acknowledged after presentation. No command or execution is replayed.
+- Added JVM mailbox tests. Candidate: `cacdec004a90f974e54ccbc07711ea40da4d6068`.
+- Exact candidate Android CI #? run `51762171740` and Instrumentation #? run `51762171732` were pending/in progress when this handoff was written. Poll both before treating the change as validated.
+- An earlier intermediate candidate failed compilation due public/internal Kotlin type exposure; the latest candidate corrects the listener API to pass only a task ID.
+- Process death remains distinct: mailbox events are not persisted. Durable task snapshots remain authoritative, and no old operation is replayed. Review how already-terminal outcomes should be presented after a full process restart as a separate item.
+- PR #1 remains Draft, open and unmerged; no real-device test has been performed.
+

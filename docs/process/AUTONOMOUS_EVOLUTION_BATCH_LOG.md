@@ -359,3 +359,15 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Learning: lifecycle recovery must distinguish an unresolved request from a pending human review; transcript text alone is not a reliable proxy for executable or pending state. Persist only the minimum boolean needed to explain/reconcile UI state.
 - PR #1 remains open, Draft and unmerged.
 
+
+
+## Android capability completion mailbox — 2026-12-25
+
+- Found a same-process lifecycle feedback gap: task state closure was persisted, but final Android capability chat feedback was delivered directly to the originating Activity. If Activity recreation occurred before the UI callback, the durable task result could exist without its final chat feedback being presented.
+- Added `AndroidCapabilityCompletionMailbox` owned by process-scoped `TaskRuntime`, with weak Activity listeners, pending results keyed by task ID, explicit acknowledgement after presentation, and de-duplication in `MainActivity`.
+- Added JVM tests for replacement delivery, acknowledged event suppression, duplicate delivery and independent task IDs.
+- The mailbox carries the already-computed result and optional lifecycle-closure warning only. It does not contain an executable command, authorization grant or retry path. It is process-local; process death drops mailbox events and durable task snapshots remain authoritative.
+- Candidate `cacdec004a90f974e54ccbc07711ea40da4d6068`; Android CI run `51762171740` and API 35 Instrumentation run `51762171732` were pending/in progress when recorded. Validation status: `CORRECTED_PENDING`.
+- Intermediate commit `37d986bff8c0b7a04efe74acbe3d44aad33f0ecd` was caught by CI for a Kotlin visibility error (public callback exposing internal event type). Corrected by changing the public callback to accept only task ID; event lookup stays internal to TaskRuntime.
+- Remaining boundary: process-death presentation of already-terminal task outcomes is not solved by this mailbox; review separately without persisting or replaying commands.
+

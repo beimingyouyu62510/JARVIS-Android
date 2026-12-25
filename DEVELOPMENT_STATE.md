@@ -1,3 +1,15 @@
+## Android capability completion delivery — 2026-12-25 (validation pending)
+
+- Static lifecycle review found a same-process Activity recreation gap: Android capability closure correctly persisted the terminal task state, but its final chat feedback was posted only to the Activity instance that initiated the operation. If that Activity was destroyed before the UI callback ran, the feedback was dropped; a recreated Activity did not receive it.
+- Added a process-owned `AndroidCapabilityCompletionMailbox` in `TaskRuntime`, following the existing weak-listener completion-delivery pattern. The event carries only task ID, dispatch result and optional closure warning; it is process-local and is never used to replay execution.
+- `MainActivity` subscribes while resumed, de-duplicates by task ID, presents the feedback, then acknowledges the event. A replaced Activity detaches; a new Activity receives any unacknowledged completion.
+- Added JVM tests in `AndroidCapabilityCompletionMailboxTest` for Activity replacement, acknowledgement, duplicate delivery and independent task IDs.
+- Candidate code commit: `cacdec004a90f974e54ccbc07711ea40da4d6068`.
+- Android CI run `51762171740` and Instrumentation run `51762171732` were triggered for the exact candidate; both were still running/pending at documentation time. Do not mark the correction closed until both exact-SHA checks finish successfully.
+- Intermediate implementation `37d986bff8c0b7a04efe74acbe3d44aad33f0ecd` failed compilation because its public Activity listener method exposed an internal event type. Corrected in `cacdec0` by making the listener callback task-ID-only and resolving the internal event through `TaskRuntime`. This is a caught compile-time issue, not a runtime defect.
+- **Scope boundary:** this mailbox protects feedback across Activity replacement while the Android process remains alive. It does not persist UI events across process death and does not restore or replay commands. Durable task snapshots remain authoritative after process death; user-facing presentation of already-terminal tasks after process death remains a separate review item.
+- **Disposition:** `CORRECTED_PENDING` until exact-SHA CI and emulator validation complete. Real OnePlus 9 Pro behavior remains unverified.
+
 ## Latest continuation checkpoint — AI transcript process-recovery correction (2026-12-25)
 
 - **Exact product/test candidate:** `2d67b94aaf2a9b4152050333ec75c0f66bb6e2f3`.
