@@ -415,8 +415,8 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 assertEquals(null, activity.postSettingsLaunchConfirmationDialog)
                 assertTrue(findViews(activity.window.decorView) {
                     it is TextView && it.text.toString().contains(SettingsStore.text(
-                        "旧请求也不会自动重放",
-                        "will not replay the old request automatically"
+                        "JARVIS 不会自动重放旧请求。",
+                        "JARVIS will not replay the old request automatically."
                     ))
                 }.isNotEmpty())
             }
