@@ -40,3 +40,12 @@
 - No broad MainActivity rewrite, framework migration, dashboard, generic agent abstraction, Root expansion, Accessibility automation, background sensing expansion, permission broadening, or persistent executable-command replay.
 - No real-device validation is implied by emulator CI. No successful target-app internal task completion is claimed.
 - PR #1 remains Draft, open and unmerged; green checks do not authorize merge.
+
+### Proposed approval-provenance contract (design only; awaiting product rule confirmation)
+
+- Carry a typed, task-scoped approval origin with the command from its trusted creation boundary. Candidate origins: `DIRECT_USER_INTENT`, `AI_PROPOSAL_REVIEW`, and a distinct `EXPLICIT_SENSITIVE_ACTION_CONFIRMATION`. Do not derive any origin from model output, confidence, Usage Access consent, or a persisted/recovered task snapshot.
+- Bind any approval grant to the task identity, capability ID, canonical validated arguments, and a short expiry; make it one-shot and consume it at authorization/dispatch. A grant for one app/package or settings route must not authorize a different target or later task.
+- AI approval is minted only by the positive UI review callback after the exact validated proposal is displayed. It must not be inferred from calling a public command factory with a boolean. AI proposal eligibility remains an independent explicit allowlist (currently only `android.settings.open` and `app.launch`), not a blanket “all non-Root capabilities” or a risk-enum shortcut.
+- Usage Access is privacy/observation consent only. It cannot satisfy action approval. Returning from Settings remains a separate post-settings confirmation; cancellation or process recreation cannot mint or replay approval. User takeover ends the prior task scope; a replacement action needs fresh provenance.
+- Broker and ExecutionPolicy must independently enforce the same typed contract. Tests should cover direct user navigation, AI proposal before/after review, tampered capability/arguments, expired/reused grant, Usage Access consent without action approval, user takeover, sensitive-action challenge, and process-death/no-replay.
+- Recommended usability rule: a clear direct user instruction may authorize low-impact navigation without a redundant second prompt; AI-suggested navigation still requires explicit review. This rule is not implemented and remains pending user confirmation. No production authorization behavior changed.
