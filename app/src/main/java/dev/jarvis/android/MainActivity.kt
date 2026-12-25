@@ -997,29 +997,25 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         platformAdapter.openSettings()
                     }
                 is CapabilityExecutionTarget.LaunchInstalledApp -> {
-                    when (val appResolution = platformAdapter.resolveInstalledApp(target.label)) {
-                        is InstalledAppResolution.Resolved -> {
-                            val resolvedTarget = appResolution.target
-                            if (expectedAppTarget != null && expectedAppTarget.packageName != resolvedTarget.packageName) {
-                                reportAppResolutionFailure(AndroidCapabilityResult.ResolvedTargetChanged)
-                            } else if (AppForegroundVerificationPolicy.shouldPromptFirstUse(
-                                    AppForegroundObserver.isSupported(),
-                                    SettingsStore.appForegroundVerificationEnabled,
-                                    SettingsStore.appForegroundVerificationConsentChoiceRecorded
-                                )
-                            ) {
-                                showFirstUseForegroundVerificationPrompt(command, resolvedTarget)
-                            } else {
-                                executeAuthorizedAndroidCapability(command, "app.launch") {
-                                    platformAdapter.launchResolvedApp(expectedAppTarget ?: resolvedTarget)
-                                }
+                    AppLaunchPreflightCoordinator(
+                        resolve = platformAdapter::resolveInstalledApp,
+                        shouldPromptFirstUse = {
+                            AppForegroundVerificationPolicy.shouldPromptFirstUse(
+                                AppForegroundObserver.isSupported(),
+                                SettingsStore.appForegroundVerificationEnabled,
+                                SettingsStore.appForegroundVerificationConsentChoiceRecorded
+                            )
+                        },
+                        showPrompt = { resolvedTarget ->
+                            showFirstUseForegroundVerificationPrompt(command, resolvedTarget)
+                        },
+                        authorizeAndExecute = { resolvedTarget ->
+                            executeAuthorizedAndroidCapability(command, "app.launch") {
+                                platformAdapter.launchResolvedApp(expectedAppTarget ?: resolvedTarget)
                             }
-                        }
-                        InstalledAppResolution.NotFound -> reportAppResolutionFailure(AndroidCapabilityResult.AppNotFound(target.label))
-                        InstalledAppResolution.Ambiguous -> reportAppResolutionFailure(AndroidCapabilityResult.AmbiguousAppName)
-                        InstalledAppResolution.MissingLaunchIntent -> reportAppResolutionFailure(AndroidCapabilityResult.MissingLaunchIntent)
-                        is InstalledAppResolution.Failed -> reportAppResolutionFailure(AndroidCapabilityResult.Failed(appResolution.message, appResolution.exceptionType))
-                    }
+                        },
+                        reject = ::reportAppResolutionFailure
+                    ).run(target.label, expectedAppTarget)
                 }
                 is CapabilityExecutionTarget.RunRootDiagnostic ->
                     runDiagnostic(command, explicitUserConfirmation)
