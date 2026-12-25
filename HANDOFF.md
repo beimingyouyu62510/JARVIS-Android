@@ -494,3 +494,16 @@ Static audit found that Broker challenges are operation-bound internally, but ap
 Next work must introduce a separate process-local sensitive-action approval ticket/proof, issued only inside the positive confirmation callback, then bound to the fresh task, step and exact Broker challenge. Replace raw Boolean approval at coordinator/Broker boundaries with typed proof consumption. Do not reuse AI proposal tickets, and never treat Usage Access consent as action approval. Preserve the existing Broker standalone Root-preflight retry semantics and the coordinator's challenge cleanup when it abandons a task. Test mismatch, expiry, replay, cancellation, process-session isolation, Root retry and policy provenance. Also add instrumentation proving restored tasks cannot be reauthorized by a fresh runtime and takeover uses a new task identity.
 
 No production code changed in this audit slice. Capability risk levels and AI eligibility remain unchanged; PR #1 must remain Draft/open/unmerged.
+
+
+## Handoff: typed sensitive-action proof is wired; validate current head next (2026-12-26)
+
+Working branch head at this note: `d46c02116fbb8f7e041642103be24a6ff4951a59`.
+
+The system-log capture confirmation callback now issues a process-local `SensitiveActionApprovalTicket`. The coordinator binds it to the fresh task + step + Broker challenge; the Broker requires a `BrokerChallengeApprovalProof` and consumes it through the registry against the exact stored request. There is no longer a Boolean approval parameter at the coordinator/Broker call boundary. AI proposal approval remains a separate proof type. Usage Access remains unrelated to action approval. Root preflight is checked before proof consumption so standalone Broker retry remains possible; coordinator abandonment cancels challenges and revokes proofs.
+
+Task IDs now include a UUID to prevent a timestamp/sequence collision across process restarts. Added a runtime-restart instrumentation test for old-task non-reauthorization and distinct takeover task identity.
+
+**Important validation qualification:** Android CI run `51856714900` targeted older SHA `267c7c8...` and failed one unit test due to the test's synthetic Root evidence clock not matching the Broker's default elapsed-realtime clock. Production compilation completed. The test fixture was corrected afterward (`d46c021...` is later than the failing run); current-head CI must be observed before declaring the change validated. Instrumentation run `51856714924` targets the same old SHA and was still in progress at last check. PR #1 must remain Draft/open/unmerged.
+
+Next: verify CI and emulator runs against the current PR head; fix any failures. Then review the new restored-task/takeover instrumentation and add/verify any missing Activity recreation/process-loss regression for pending approval credentials. Only after all tests pass should sensitive-action authorization be described as complete. Do not change capability risk levels or AI allowlist yet.
