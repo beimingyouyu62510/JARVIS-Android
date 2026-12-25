@@ -583,3 +583,13 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Inspected all per-test Logcat files from this run: no `WindowLeaked` / leaked-window signature found. Do not overgeneralize this single emulator run into a universal leak-free claim.
 - **Disposition: `PREVENTION_CLOSED`** for these tested lifecycle and confirmation paths on API 35 AOSP ATD. The earlier post-settings dialog UI test target is closed.
 - Not validated: OnePlus 9 Pro / crDroid Android 17 real-device behavior, complete real chat-to-launch flow on that device, or task completion inside the target application. PR #1 remains Draft, open and unmerged.
+
+
+## 2026-12-26 — first-use Continue without foreground verification validated
+
+- Exact code candidate `ccde9fd5c4c25c73220f53ba5dab836021e2479d` passed Android CI run `51826122742` and API 35 AOSP ATD Instrumentation run `51826122696`.
+- CI completed successfully, including Lint, JVM unit tests, Debug build, shell/KernelSU checks and APK/module artifact uploads.
+- Instrumentation artifact `17864557174` contains JUnit results: 38 tests, 0 failures, 0 errors, 0 skipped. The newly added real UI test `continuingFirstUsePromptWithoutVerificationDispatchesOnceAndReportsUnverifiedLaunch` passed.
+- The test proves the no-verification choice dispatches exactly once only after user action, keeps foreground verification disabled, and presents explicit unverified feedback. It does not claim foreground verification or target-app task completion.
+- Inspected all 40 per-test output/logcat text files; no `WindowLeaked` signature was present.
+- **Disposition: `PREVENTION_CLOSED`** for this tested branch on API 35 AOSP ATD. OnePlus 9 Pro / crDroid Android 17 integrated validation remains pending. PR #1 remains Draft, open and unmerged.
