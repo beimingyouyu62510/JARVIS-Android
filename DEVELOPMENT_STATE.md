@@ -405,3 +405,12 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - The new workflow definitions are under validation in Android CI #? and Instrumentation #? for head `807dc63f4789768837994a6b8ed2cb1601b59bd3`. Do not consider the fix closed until the changes jobs demonstrably select the downstream jobs and those jobs complete.
 - The test compile correction using `AlertDialog.title` was committed at `726d964cf3727912e74dffd163752b92cc094378`; its exact-SHA workflows also started. The later full-PR-diff workflow change ensures the documentation commits that follow cannot hide that test change.
 - PR #1 remains Draft, open and unmerged. No product permissions, runtime behavior, persisted data, execution authority or replay semantics changed.
+
+
+## Dialog-title assertion public-API correction — validation pending (2026-12-26)
+
+- Exact candidate `726d964cf3727912e74dffd163752b92cc094378` failed both Android CI #? (run `51815300229`) and Instrumentation #? (run `51815300224`) during `compileDebugAndroidTestKotlin`: `AlertDialog.title` is not available on this Android SDK AlertDialog API (`Unresolved reference 'title'`, test line 172). The emulator tests did not execute; this is a test-source compile failure, not a product failure.
+- Replaced the title-property access with a public-view assertion: traverse the retained dialog's actual `window.decorView` using the test's existing `findViews` helper and compare the visible `TextView` text to the expected localized title. Kept the public `android.R.id.message` assertion for the Usage Access explanation.
+- Correction commit: `d4fba8fe1b34525f0e3eeb499e65b590f45d7271`. Fresh exact-SHA CI and API 35 instrumentation validation are required; no result is claimed yet.
+- The full-PR-diff workflow fix is now demonstrably selecting real downstream jobs: on head `a2a10dcbdf69a1ab1b50f92f51eb0fef38a8e37d`, changes jobs succeeded and both `validate` and `instrumentation` entered `in_progress`. Those jobs are for the pre-correction SHA and do not validate `d4fba8f`.
+- PR #1 remains Draft, open and unmerged. No production behavior, permissions, persistence, execution authority, or replay semantics changed.
