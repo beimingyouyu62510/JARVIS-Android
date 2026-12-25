@@ -320,6 +320,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
                         "没有授予 Usage Access",
                         "Usage Access was not granted"
                     )) == true)
+                assertEquals("The target app must not launch before the second confirmation.", 0, dispatchCount)
                 val cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 assertNotNull(cancel)
                 assertTrue(cancel.performClick())
@@ -368,6 +369,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 val dialog = activity.postSettingsLaunchConfirmationDialog
                 assertNotNull("Returning from settings must show a second confirmation.", dialog)
                 assertTrue(dialog!!.isShowing)
+                assertEquals("The target app must not launch before the second confirmation.", 0, dispatchCount)
                 val continueButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 assertNotNull(continueButton)
                 assertTrue(continueButton.performClick())
