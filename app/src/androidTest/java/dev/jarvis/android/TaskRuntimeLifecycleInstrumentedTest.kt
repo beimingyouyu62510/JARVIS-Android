@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -126,6 +127,47 @@ class TaskRuntimeLifecycleInstrumentedTest {
         }
     }
 
+
+    @Test
+    fun recoveredTaskCannotBeReauthorizedAndTakeoverUsesFreshTaskIdentity() {
+        val (root, context) = isolatedRuntimeContext("restored-task-no-replay")
+        val firstRuntime = TaskRuntime(context)
+        var secondRuntime: TaskRuntime? = null
+        try {
+            val oldTask = firstRuntime.taskCoordinator.createForAuthorization("app.launch")
+            firstRuntime.taskCoordinator.beginAuthorizedExecution(oldTask.taskId)
+            assertEquals(TaskState.RUNNING, firstRuntime.snapshotRepository.get(oldTask.taskId)?.state)
+            firstRuntime.worker.shutdownNow()
+
+            val reopened = TaskRuntime(context)
+            secondRuntime = reopened
+            assertTrue(reopened.snapshotStorageReady)
+            assertEquals(TaskState.NEEDS_ATTENTION, reopened.snapshotRepository.get(oldTask.taskId)?.state)
+            assertEquals(null, reopened.taskCoordinator.get(oldTask.taskId))
+
+            val command = (CapabilityRegistry.validate(
+                CapabilityRequest("app.launch", mapOf("label" to "Settings"))
+            ) as CapabilityValidation.Accepted).let {
+                LocalTaskCommand.InvokeCapability(it.definition, it.arguments, intentConfidence = 95)
+            }
+            val replay = reopened.authorizedTaskCoordinator.authorizeExisting(
+                oldTask.taskId, command, null, null, null
+            ) as AuthorizedTaskStartResult.Rejected
+            assertEquals("UNKNOWN_TASK", replay.reason)
+
+            val takeoverTask = reopened.taskCoordinator.createForAuthorization("app.launch")
+            assertNotEquals(oldTask.taskId, takeoverTask.taskId)
+            val takeover = reopened.authorizedTaskCoordinator.authorizeExisting(
+                takeoverTask.taskId, command, null, null, null
+            ) as AuthorizedTaskStartResult.Authorized
+            assertEquals(takeoverTask.taskId, takeover.task.taskId)
+            assertEquals(TaskState.RUNNING, takeover.task.state)
+        } finally {
+            firstRuntime.worker.shutdownNow()
+            secondRuntime?.worker?.shutdownNow()
+            root.deleteRecursively()
+        }
+    }
 
     @Test
     fun terminalSnapshotKeepsItsPersistedReviewReferenceAcrossRuntimeRestart() {
