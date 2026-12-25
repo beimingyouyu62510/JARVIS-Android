@@ -67,7 +67,20 @@ internal class TaskRuntime(
     fun dispatchPendingAiPlanning() = aiPlanningCoordinator.dispatchPending()
 
     val taskCoordinator = TaskLifecycleCoordinator(repository = snapshotRepository)
-    val authorizationGate = AuthorizedCapabilityGate()
+    val authorizationGate = AuthorizedCapabilityGate(
+        ExecutionAuthorizationBroker(
+            consumeSensitiveApproval = { proof, challengeId, request ->
+                sensitiveActionApprovalRegistry.consume(
+                    proof = proof,
+                    challengeId = challengeId,
+                    taskId = request.taskId,
+                    stepId = request.stepId,
+                    capabilityId = request.capabilityId,
+                    arguments = request.arguments
+                )
+            }
+        )
+    )
     val authorizedTaskCoordinator = AuthorizedTaskCoordinator(
         taskCoordinator, authorizationGate, aiProposalApprovalRegistry, sensitiveActionApprovalRegistry
     )
