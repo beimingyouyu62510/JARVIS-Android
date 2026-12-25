@@ -115,6 +115,7 @@ class TaskRecoveryPresentationTest {
         assertEquals(listOf("new-failure", "blocked", "cancelled"), summaries.map { it.taskId })
         assertEquals(listOf(TaskState.FAILED, TaskState.BLOCKED, TaskState.CANCELLED),
             summaries.map { it.state })
+        assertEquals(listOf(400L, 300L, 200L), summaries.map { it.updatedAtMillis })
         assertEquals("Launch app", summaries.first().capabilityLabelEn)
     }
 
