@@ -392,6 +392,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
     @Test
     fun recreatingWhilePostSettingsConfirmationIsVisibleDoesNotReplayThePendingLaunch() {
         var previous: List<Boolean>? = null
+        var previousDialog: AlertDialog? = null
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         var dispatchCount = 0
         try {
@@ -407,10 +408,12 @@ class AndroidCapabilityAdapterInstrumentedTest {
             scenario.onActivity { activity ->
                 assertNotNull(activity.postSettingsLaunchConfirmationDialog)
                 assertTrue(activity.postSettingsLaunchConfirmationDialog!!.isShowing)
+                previousDialog = activity.postSettingsLaunchConfirmationDialog
             }
             scenario.recreate()
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
+            assertFalse("The old Activity dialog must be dismissed during recreation.", previousDialog!!.isShowing)
             scenario.onActivity { activity ->
                 assertEquals(0, dispatchCount)
                 assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
