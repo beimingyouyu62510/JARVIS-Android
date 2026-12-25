@@ -1040,6 +1040,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         if (currentTab == "home") showHome()
         if (!runtime.snapshotStorageReady) {
             aiProposalApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+            sensitiveActionTicket?.let { runtime.sensitiveActionApprovalRegistry.revoke(it) }
             AppLogger.warn("capability_blocked_storage_unavailable", "Capability execution blocked because durable task history is unavailable")
             addChatMessage(false, SettingsStore.text(
                 "任务历史存储不可用，所有操作已安全暂停。请先导出日志并反馈问题；JARVIS 不会自动清空历史记录。",
