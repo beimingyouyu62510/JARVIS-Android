@@ -11,7 +11,44 @@ data class RecoveredTaskSummary(
     val updatedAtMillis: Long
 )
 
+data class RecentTerminalTaskSummary(
+    val taskId: String,
+    val capabilityLabelZh: String,
+    val capabilityLabelEn: String,
+    val state: TaskState,
+    val updatedAtMillis: Long
+)
+
 object TaskRecoveryPresentation {
+    /**
+     * Read-only history projection. It deliberately does not imply that an outcome
+     * is undelivered; without a durable acknowledgement, retained history may appear
+     * again on a later app start.
+     */
+    fun recentTerminalSnapshots(
+        snapshots: List<TaskRecoverySnapshot>,
+        limit: Int = 3
+    ): List<RecentTerminalTaskSummary> {
+        require(limit > 0) { "History limit must be positive" }
+        val terminalStates = setOf(
+            TaskState.SUCCEEDED, TaskState.FAILED, TaskState.CANCELLED, TaskState.BLOCKED
+        )
+        return snapshots.asSequence()
+            .filter { it.state in terminalStates }
+            .sortedByDescending { it.updatedAtMillis }
+            .take(limit)
+            .map { snapshot ->
+                val labels = capabilityLabels(snapshot.capabilityId)
+                RecentTerminalTaskSummary(
+                    taskId = snapshot.taskId,
+                    capabilityLabelZh = labels.first,
+                    capabilityLabelEn = labels.second,
+                    state = snapshot.state,
+                    updatedAtMillis = snapshot.updatedAtMillis
+                )
+            }
+            .toList()
+    }
     fun pendingAttention(results: List<TaskRecoveryResult>): List<RecoveredTaskSummary> =
         results.asSequence()
             .filter {
