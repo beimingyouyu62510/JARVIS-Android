@@ -2,7 +2,6 @@ package dev.jarvis.android
 
 import android.content.Intent
 import android.os.ParcelFileDescriptor
-import android.provider.Settings
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -107,14 +106,14 @@ class AppForegroundObserverInstrumentedTest {
             scenario.close()
         }
     }
+
     @Test
-    fun grantedUsageAccessObservesTheRealForegroundSettingsPackage() {
+    fun grantedUsageAccessObservesTheRealForegroundHomePackage() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         var previousAppOpMode = "default"
         var appOpChanged = false
         try {
             scenario.onActivity { activity ->
-                val instrumentation = InstrumentationRegistry.getInstrumentation()
                 val packageName = activity.packageName
                 val currentMode = executeShellCommand("appops get $packageName GET_USAGE_STATS")
                 previousAppOpMode = Regex("GET_USAGE_STATS:\\s*(\\w+)")
@@ -127,24 +126,25 @@ class AppForegroundObserverInstrumentedTest {
                     AppForegroundObserver.hasUsageAccess(activity)
                 )
 
-                val settingsIntent = Intent(Settings.ACTION_SETTINGS)
+                val homeIntent = Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                val settingsPackage = activity.packageManager
-                    .resolveActivity(settingsIntent, 0)?.activityInfo?.packageName
-                assertNotNull("The emulator must provide a Settings activity.", settingsPackage)
-                assertFalse("Settings must be a different package.", packageName == settingsPackage)
+                val homePackage = activity.packageManager
+                    .resolveActivity(homeIntent, 0)?.activityInfo?.packageName
+                assertNotNull("The emulator must provide a HOME activity.", homePackage)
+                assertFalse("HOME must be a different package.", packageName == homePackage)
 
                 val dispatchStartedAt = System.currentTimeMillis()
-                activity.startActivity(settingsIntent)
+                activity.startActivity(homeIntent)
                 val observation = AppForegroundObserver(activity).awaitForeground(
-                    expectedPackage = settingsPackage!!,
+                    expectedPackage = homePackage!!,
                     dispatchStartedAtMillis = dispatchStartedAt,
                     timeoutMillis = 6_000L,
                     pollIntervalMillis = 200L
                 )
 
                 assertTrue(
-                    "Expected a real ACTIVITY_RESUMED event for $settingsPackage, got $observation.",
+                    "Expected a real ACTIVITY_RESUMED event for $homePackage, got $observation.",
                     observation is AppForegroundObservation.Observed
                 )
                 assertTrue(
@@ -169,5 +169,4 @@ class AppForegroundObserverInstrumentedTest {
             .bufferedReader()
             .use { it.readText() }
     }
-
 }
