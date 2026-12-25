@@ -108,8 +108,8 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 assertTrue(send.performClick())
 
                 val expectedFeedback = SettingsStore.text(
-                    "没有找到名称完全匹配的已安装应用：JARVIS-UNLISTED-APP-9F3C",
-                    "No installed app with an exact matching name: JARVIS-UNLISTED-APP-9F3C"
+                    "没有找到名称完全匹配的已安装应用：JARVIS-UNLISTED-APP-9F3C。未请求额外权限，也没有执行操作。",
+                    "No installed app exactly matched “JARVIS-UNLISTED-APP-9F3C”. No additional permission was requested and nothing was launched."
                 )
                 assertTrue(findViews(activity.window.decorView) {
                     it is TextView && (it as TextView).text.toString().contains(expectedFeedback)
