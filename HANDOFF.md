@@ -269,3 +269,8 @@ The current source path was reviewed end-to-end at code level. Preflight target 
 - Disposition: `PREVENTION_CLOSED` for the tested prompt-entry behavior only. Successful authorized app launch and OnePlus 9 Pro / crDroid Android 17 validation remain pending.
 - The collaboration protocol was added in `docs/process/AI_COLLABORATION_PROTOCOL.md`; Grok's initial task is read-only onboarding and independent audit. Documentation/process changes do not alter application behavior.
 - PR #1 remains open, Draft and unmerged.
+
+
+### 2026-12-26 — first-use dialog title assertion correction
+
+The instrumentation candidate `726d964cf3727912e74dffd163752b92cc094378` did not compile: `AlertDialog.title` is not exposed by the SDK API used here. Both CI and instrumentation stopped at `compileDebugAndroidTestKotlin`; no emulator test result exists for that candidate. Corrected the test in `d4fba8fe1b34525f0e3eeb499e65b590f45d7271` to locate the visible title TextView in the retained dialog's public `window.decorView` using the existing test helper. The Usage Access message remains checked through public `android.R.id.message`. Exact-SHA validation is pending. Full-PR-diff change detection is confirmed to launch downstream validation jobs. Keep PR #1 Draft/open/unmerged.
