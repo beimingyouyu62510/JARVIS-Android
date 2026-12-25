@@ -25,7 +25,7 @@ class TaskRecoveryPresentationTest {
             revision = 2L,
             createdAtMillis = 100L,
             updatedAtMillis = 250L,
-            dispatchStartedAtMillis = if (state == TaskState.NEEDS_ATTENTION) 150L else null
+            dispatchStartedAtMillis = if (state in setOf(TaskState.NEEDS_ATTENTION, TaskState.SUCCEEDED, TaskState.FAILED)) 150L else null
         ),
         disposition = disposition
     )
