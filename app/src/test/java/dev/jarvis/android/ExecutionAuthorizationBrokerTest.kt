@@ -192,7 +192,7 @@ class ExecutionAuthorizationBrokerTest {
         val req = request(capability = "test.sensitive")
         val challenge = (broker.requestAuthorization(req, null)
             as AuthorizationResult.RequiresUserConfirmation).challengeId
-        assertEquals(AuthorizationResult.Reason.USER_DECLINED,
+        assertEquals(AuthorizationResult.Reason.APPROVAL_PROOF_INVALID,
             (broker.confirm(challenge, invalidProof(), null)
                 as AuthorizationResult.Denied).reason)
         assertTrue(broker.confirm(challenge, invalidProof(), null) is AuthorizationResult.Denied)
