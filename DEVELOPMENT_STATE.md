@@ -385,3 +385,13 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Exact test adjustment commit: `307b945560864f04de89bf97716bf23fcb92823b`. Android CI #448 (run `51811821443`) passed the preceding code state; this follow-up test change still requires fresh CI and API 35 instrumentation.
 - **Disposition:** cancellation test is individually passed on the #132 candidate; the overall first-use prompt/cancellation suite remains `CORRECTED_PENDING` until the updated prompt-entry test and full instrumentation suite pass. Do not claim end-to-end app launch or real-device validation.
 - No production behavior, user-facing dialog wording, permission policy, execution authority, persisted state, Root/Accessibility permission, or replay behavior changed. PR #1 remains open, Draft and unmerged.
+
+
+## Instrumentation dialog assertion compile correction — pending validation (2026-12-26)
+
+- Follow-up candidate `307b945560864f04de89bf97716bf23fcb92823b` was correctly selected for both workflows, but Android CI #449 and Instrumentation #133 both failed before emulator execution because the test referenced `android.R.id.alertTitle`, which is not a public SDK resource symbol (`Unresolved reference 'alertTitle'`, test line 171).
+- The failure is a test-source compile error, not a product defect and not an assertion/runtime result. The separate cancellation test was not rerun in #133 because compilation failed before tests could execute.
+- Corrected the prompt-entry test to use the public `AlertDialog.title` API and the public `android.R.id.message` view for the visible explanation. It still checks the actual retained, showing dialog; no accessibility traversal or production state simulation is involved.
+- Correction commit: `726d964cf3727912e74dffd163752b92cc094378`. Both workflows must pass this exact code state before the prompt/cancellation suite can be closed.
+- Prevention note: instrumentation code must use public SDK APIs; avoid relying on framework-internal resource IDs even if they are familiar from platform source.
+- No production behavior, permissions, persistence, authority, or replay semantics changed. PR #1 remains Draft, open and unmerged.
