@@ -445,3 +445,14 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Inspected every per-test Logcat text file in artifact `17864410062`; no `WindowLeaked` / leaked-window signature was present. This is supporting emulator evidence, not proof that all lifecycle leaks are impossible.
 - **Disposition: `PREVENTION_CLOSED`** for the tested dialog cleanup and confirmation/cancellation paths on API 35 AOSP ATD. The older “Next validation target — post-Usage-Access settings confirmation UI” section above is superseded: real Cancel/Continue instrumentation now exists and passed.
 - Scope remains limited: no OnePlus 9 Pro / crDroid Android 17 device test has occurred; no claim is made that a target app's internal task completed. PR #1 remains Draft, open and unmerged.
+
+
+## First-use continue-without-verification path — validated (2026-12-26)
+
+- Exact code candidate: `ccde9fd5c4c25c73220f53ba5dab836021e2479d`.
+- Android CI run `51826122742`: completed successfully for this PR head. The full-PR-diff changes job selected validation; Android Lint, JVM unit tests, Debug build, shell/KernelSU checks and APK/module artifact uploads passed.
+- API 35 AOSP ATD Instrumentation run `51826122696`: completed successfully for the same head. JUnit XML in artifact `17864557174` reports **38 tests, 0 failures, 0 errors, 0 skipped**.
+- The new real-chat/UI test `continuingFirstUsePromptWithoutVerificationDispatchesOnceAndReportsUnverifiedLaunch` is present and passed. It confirms no dispatch before the user chooses, exactly one dispatch after choosing “Continue, but don't verify”, the expected package identity, verification disabled, consent state recorded, and explicit final feedback that foreground entry has not been independently confirmed.
+- Inspected all 40 per-test output/logcat text files in the artifact; no `WindowLeaked` / leaked-window signature was found. This is bounded evidence for this emulator run, not a universal leak-free guarantee.
+- **Disposition: `PREVENTION_CLOSED`** for the tested first-use “continue without verification” branch on API 35 AOSP ATD. It does not prove Usage Access grant flow, independently verified foreground entry, OnePlus 9 Pro / crDroid Android 17 behavior, or completion of any task inside the launched target app.
+- No new permission authority, Root/Accessibility execution, persistent command storage, or replay behavior was introduced. PR #1 remains Draft, open and unmerged.
