@@ -62,18 +62,25 @@ internal class AuthorizedTaskCoordinator(
                 is CapabilityAuthorizationDecision.Ready -> requested.grant
                 is CapabilityAuthorizationDecision.RequiresConfirmation -> {
                     if (!approveSensitiveAction) {
+                        gate.cancelChallenge(requested.challengeId)
                         return reject(taskId, "EXPLICIT_CONFIRMATION_REQUIRED")
                     }
                     when (val confirmed = gate.confirm(
                         requested.challengeId, true, confirmationEvidence
                     )) {
                         is AuthorizationResult.Granted -> confirmed.grant
-                        AuthorizationResult.RootPermissionRequired ->
+                        AuthorizationResult.RootPermissionRequired -> {
+                            gate.cancelChallenge(requested.challengeId)
                             return reject(taskId, "ROOT_PERMISSION_REQUIRED")
-                        is AuthorizationResult.Denied ->
+                        }
+                        is AuthorizationResult.Denied -> {
+                            gate.cancelChallenge(requested.challengeId)
                             return reject(taskId, confirmed.reason.name)
-                        is AuthorizationResult.RequiresUserConfirmation ->
+                        }
+                        is AuthorizationResult.RequiresUserConfirmation -> {
+                            gate.cancelChallenge(requested.challengeId)
                             return reject(taskId, "UNEXPECTED_CONFIRMATION")
+                        }
                     }
                 }
                 is CapabilityAuthorizationDecision.RootPermissionRequired ->
