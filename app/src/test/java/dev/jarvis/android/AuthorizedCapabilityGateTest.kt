@@ -60,12 +60,21 @@ class AuthorizedCapabilityGateTest {
             is CapabilityAuthorizationDecision.Ready)
     }
 
-    @Test fun sensitiveLogCaptureRequiresExplicitConfirmation() {
-        val gate = gate()
+    @Test fun sensitiveLogCaptureRequiresOperationBoundApprovalProof() {
+        val registry = SensitiveActionApprovalRegistry("gate-test")
+        val broker = ExecutionAuthorizationBroker(
+            consumeSensitiveApproval = { proof, challengeId, request ->
+                registry.consume(proof, challengeId, request.taskId, request.stepId, request.capabilityId, request.arguments)
+            }
+        )
+        val gate = AuthorizedCapabilityGate(broker)
         val logCommand = command("system.logcat.capture", emptyMap())
         val logContext = context("system.logcat.capture", emptyMap())
         val pending = gate.request(logCommand, logContext, root())
             as CapabilityAuthorizationDecision.RequiresConfirmation
-        assertTrue(gate.confirm(pending.challengeId, true, root()) is AuthorizationResult.Granted)
+        val ticket = registry.issue(logCommand.definition.id, logCommand.arguments)!!
+        val proof = registry.bind(ticket, pending.challengeId, logContext.taskId, logContext.stepId,
+            logContext.capabilityId, logContext.arguments)!!
+        assertTrue(gate.confirm(pending.challengeId, proof, root()) is AuthorizationResult.Granted)
     }
 }
