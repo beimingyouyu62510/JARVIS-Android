@@ -43,7 +43,8 @@ internal class ExecutionAuthorizationBroker(
     private val nowMillis: () -> Long = SystemClock::elapsedRealtime,
     private val grantTtlMillis: Long = DEFAULT_GRANT_TTL_MILLIS,
     private val challengeTtlMillis: Long = DEFAULT_CHALLENGE_TTL_MILLIS,
-    private val validateCapability: (CapabilityRequest) -> CapabilityValidation = CapabilityRegistry::validate
+    private val validateCapability: (CapabilityRequest) -> CapabilityValidation = CapabilityRegistry::validate,
+    private val consumeSensitiveApproval: (BrokerChallengeApprovalProof, String, AuthorizationRequest) -> Boolean = { _, _, _ -> false }
 ) {
     private data class PendingChallenge(
         val request: AuthorizationRequest,
@@ -114,6 +115,7 @@ internal class ExecutionAuthorizationBroker(
     @Synchronized
     fun confirm(
         challengeId: String,
+        approvalProof: BrokerChallengeApprovalProof,
         rootEvidence: RootAccessProbeResult?
     ): AuthorizationResult {
         val challenge = pending[challengeId]
@@ -126,6 +128,10 @@ internal class ExecutionAuthorizationBroker(
         // confirmation. Keep the challenge alive so the caller can retry with fresh evidence.
         if (challenge.requiresRoot && !hasFreshRootEvidence(rootEvidence)) {
             return AuthorizationResult.RootPermissionRequired
+        }
+        if (!consumeSensitiveApproval(approvalProof, challengeId, challenge.request)) {
+            pending.remove(challengeId)
+            return AuthorizationResult.Denied(AuthorizationResult.Reason.USER_DECLINED)
         }
         val accepted = validateCapability(
             CapabilityRequest(challenge.request.capabilityId, challenge.request.arguments)
