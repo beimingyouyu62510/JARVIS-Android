@@ -279,3 +279,8 @@ The instrumentation candidate `726d964cf3727912e74dffd163752b92cc094378` did not
 ### 2026-12-26 — first-use Usage Access suite passed
 
 Exact head `da32783e290775e64f3099b317b0e2a93975a229` passed Android CI (`51815771475`) and API 35 AOSP ATD Instrumentation (`51815771455`). Instrumentation executed 34 tests with 0 failures, 0 errors and 0 skipped. JUnit confirms the real AlertDialog privacy-prompt test and the real neutral-button cancellation test both passed on this same candidate. Related app resolution/dispatch, Usage Access denial/revocation, settings-return, Activity-recreation and no-replay tests also passed. This closes the recent instrumentation compile/assertion regression. It is emulator evidence only: real OnePlus 9 Pro permission/settings behavior and foreground observation remain unverified until device access. Do not claim the target app's internal task is completed merely from launch/foreground evidence. PR #1 stays Draft/open/unmerged.
+
+
+### Next focused test — post-settings confirmation
+
+The post-settings confirmation predicate has unit coverage, and production `onResume` asks again before resuming the in-memory app-launch command. The current 34-test API 35 Instrumentation suite does not yet click the actual return-dialog Cancel / Continue buttons or prove dispatch remains zero until the second confirmation. Next, add narrow coverage for the no-Usage-Access return path first (Cancel and Continue without verification), then the granted path if emulator permission control is reliable. Verify cancel=zero dispatch, continue=exactly one dispatch, and recreation=never replay. Avoid broad test seams or architecture expansion. This remains distinct from later real-device validation.
