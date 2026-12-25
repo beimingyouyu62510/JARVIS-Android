@@ -1,3 +1,15 @@
+## Read-only terminal task history — 2026-12-25
+
+- Revisited the process-death terminal-feedback gap without adding persistent acknowledgement data. Existing snapshots already retain bounded task identity, capability ID, terminal state, revision and update time; TaskRuntime recovery results also distinguish preserved terminal outcomes from unresolved tasks.
+- Chosen no-new-storage alternative: present the newest three retained terminal snapshots on Home as recent task history, separately from the existing NEEDS_ATTENTION recovery card. The history explicitly describes recorded terminal states, not undelivered notifications.
+- Added TaskRecoveryPresentation.recentTerminalSnapshots: only SUCCEEDED, FAILED, CANCELLED and BLOCKED are eligible; order newest-first; limit is explicit and positive; output contains only task ID, capability labels, terminal state and update time.
+- Home shows the bounded read-only projection and status labels (Verified / Failed / Cancelled / Blocked). It does not offer retry, replay, authorization, or task-state mutation.
+- Added JVM tests for terminal-only filtering, newest-first ordering, bounded output and preserving the distinction between unresolved and terminal tasks.
+- Privacy decision: no new persisted fields, acknowledgement store, preference, command, argument, grant, transcript text or execution metadata. This is a read-only projection of the existing bounded snapshot history.
+- Trade-off: because no durable acknowledgement is stored, the same retained history may appear again after later cold starts. This is intentional history, not an exactly-once notification. If product requirements later demand one-time delivery, that requires a separate explicit data-retention decision.
+- Validation must be attributed to the exact resulting branch HEAD; physical OnePlus 9 Pro validation remains separate.
+- PR #1 remains open, Draft and unmerged.
+
 ## Process-death terminal feedback gap — 2026-12-25
 
 - Follow-up review after the Activity-recreation mailbox fix found a separate, narrower gap: `TaskRecoveryPolicy` intentionally preserves terminal snapshots (`SUCCEEDED`, `FAILED`, `CANCELLED`, `BLOCKED`) unchanged after process death, but `MainActivity.addRecoveredTaskCard()` and `TaskRecoveryPresentation.pendingAttentionSnapshots()` surface only `NEEDS_ATTENTION` items.
