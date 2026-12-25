@@ -11,6 +11,10 @@
 - [ ] **OnePlus 9 Pro / crDroid Android 17 integrated run:** exercise actual settings, permission, launch and foreground-observation behavior on the target device. API 35 AOSP ATD results are not a substitute.
 - [ ] **End-to-end target-app task completion:** opening an app is not completing a task inside it. Any future in-app action needs its own explicit authorization, evidence and truthful completion boundary; do not expand into Accessibility automation prematurely.
 
+## P1 — Authorization policy consistency
+
+- [ ] Review whether android.settings.open and app.launch should remain CapabilityRisk.READ_ONLY despite dispatching external Android intents. The broker treats READ_ONLY as eligible for a grant without its separate sensitive-action challenge; app-launch first-use/post-settings UX is a distinct consent layer. Trace all policy consumers and define the intended confirmation contract before changing risk values. No behavior changed; recorded as an unresolved design finding in DEVELOPMENT_STATE.md.
+
 ## P1 — Transcript and process lifecycle consistency
 
 - [x] Process-session-aware transcript recovery and idempotent proposal summaries have regression coverage and were previously validated by exact-SHA CI. Executable proposals/commands are not persisted or replayed.
