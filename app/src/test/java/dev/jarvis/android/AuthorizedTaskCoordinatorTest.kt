@@ -57,7 +57,7 @@ class AuthorizedTaskCoordinatorTest {
     }
 
     @Test fun nonValidatingTaskCannotBeAuthorizedAgain() {
-        val (lifecycle, coordinator) = setup()
+        val (lifecycle, coordinator, registry) = setup()
         val pending = lifecycle.createForAuthorization("android.settings.open")
         lifecycle.cancel(pending.taskId)
 
@@ -67,7 +67,6 @@ class AuthorizedTaskCoordinatorTest {
             requestEvidence = null,
             confirmationEvidence = null,
             consumeEvidence = null,
-            approveSensitiveAction = false
         ) as AuthorizedTaskStartResult.Rejected
 
         assertEquals("TASK_NOT_VALIDATING", result.reason)
@@ -95,7 +94,7 @@ class AuthorizedTaskCoordinatorTest {
         val pending = lifecycle.createForAuthorization("system.logcat.capture")
         val cmd = command("system.logcat.capture")
         val result = coordinator.authorizeExisting(
-            pending.taskId, cmd, root(), root(), root(), false
+            pending.taskId, cmd, root(), root(), root()
         ) as AuthorizedTaskStartResult.Rejected
         assertEquals("EXPLICIT_CONFIRMATION_REQUIRED", result.reason)
         assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
@@ -148,10 +147,11 @@ class AuthorizedTaskCoordinatorTest {
         )
         val coordinator = AuthorizedTaskCoordinator(lifecycle, AuthorizedCapabilityGate(broker), null, registry)
         val pending = lifecycle.createForAuthorization("system.logcat.capture")
+        val cmd = command("system.logcat.capture")
 
         val result = coordinator.authorizeExisting(
             pending.taskId,
-            command("system.logcat.capture"),
+            cmd,
             requestEvidence = root(),
             confirmationEvidence = root(status = RootProbeStatus.NOT_ROOT),
             consumeEvidence = null,
@@ -169,18 +169,17 @@ class AuthorizedTaskCoordinatorTest {
                 requestEvidence = root(),
                 confirmationEvidence = null,
                 consumeEvidence = null,
-                approveSensitiveAction = false
             ) as AuthorizedTaskStartResult.Rejected
             assertEquals("EXPLICIT_CONFIRMATION_REQUIRED", denied.reason)
         }
         val finalTask = lifecycle.createForAuthorization("system.logcat.capture")
         val finalResult = coordinator.authorizeExisting(
             finalTask.taskId,
-            command("system.logcat.capture"),
+            cmd,
             requestEvidence = root(),
             confirmationEvidence = root(),
             consumeEvidence = root(),
-            sensitiveActionTicket = registry.issue("system.logcat.capture", command("system.logcat.capture").arguments)!!
+            sensitiveActionTicket = registry.issue(cmd.definition.id, cmd.arguments)!!
         )
         assertTrue(finalResult is AuthorizedTaskStartResult.Authorized)
     }
