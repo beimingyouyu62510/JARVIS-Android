@@ -119,3 +119,15 @@ The current source path was reviewed end-to-end at code level. Preflight target 
 - Status: `CORRECTED_PENDING`. New exact-SHA CI and instrumentation results are required before closure. The earlier instrumentation pass does not clear the JVM failure.
 - PR #1 remains open, Draft and unmerged.
 
+
+## Handoff — terminal history fixture validation closed — 2026-12-25
+
+- Current branch HEAD at this handoff: `50fb0d8f19ee7fca872b8b4d79079de9087cd4a4` (documentation-only commits follow the validated code candidate).
+- Corrected code candidate: `8d58abe7ebc21db1528194ab2e9236c0cb28a326`.
+- Android CI #403 / run `51764569701`: **success** for exact code SHA; full validation passed, including JVM tests, lint, Debug build, shell/KernelSU checks and APK/module artifact uploads.
+- Android Instrumentation #87 / run `51764569684`: **success** for the same exact code SHA on API 35 AOSP ATD.
+- Docs-only HEAD checks: Android CI #404 / run `51764603243` and Instrumentation #88 / run `51764603222`; both change-detection jobs passed and correctly skipped expensive jobs.
+- Earlier CI #402 failure belongs to the pre-correction SHA `995b21d...`; do not attribute it to the corrected candidate. The failure was a test-fixture timestamp invariant violation. Correction changed only test fixture timestamps, not production code or assertions.
+- Status: `PREVENTION_CLOSED` for the fixture regression. The recent terminal history remains a read-only projection of existing retained snapshots; no acknowledgement storage, command persistence, retry, replay or permission expansion was added.
+- Still pending: OnePlus 9 Pro / crDroid Android 17 device validation, abrupt process-kill timing and the integrated chat-to-launch-to-foreground-verification journey. Do not ask the user to perform device steps while they are unavailable.
+- PR #1 remains Draft, open and unmerged. Do not merge without explicit authorization.
