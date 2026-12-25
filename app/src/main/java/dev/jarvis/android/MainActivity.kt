@@ -30,7 +30,7 @@ import android.widget.Toast
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
-class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningCompletionListener {
+class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningCompletionListener, AndroidCapabilityCompletionListener {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var conversationScroll: ScrollView
@@ -67,6 +67,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private var chatDiagnosticPending = false
     private var activityResumed = false
     private val handledCompletionIds = mutableSetOf<String>()
+    private val handledAndroidCapabilityCompletionIds = mutableSetOf<String>()
     private val handledAiPlanningIds = mutableSetOf<Long>()
     private val presentedAiProposalIds = mutableSetOf<Long>()
 
@@ -1105,11 +1106,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             "outcome" to (completion.task ?: taskCoordinator.get(taskId))?.outcome?.name.orEmpty(),
             "closure_warning" to (closureFailureNotice != null).toString()
         ))
-        runOnUiThread {
-            if (!isFinishing && !isDestroyed) {
-                handleAndroidCapabilityResult(result, closureFailureNotice)
-            }
-        }
+        // The process-owned mailbox retains this result until an active Activity
+        // presents it. Activity recreation must not silently drop terminal feedback.
+        runtime.publishAndroidCapabilityCompletion(
+            AndroidCapabilityCompletion(taskId, result, closureFailureNotice)
+        )
     }
 
     private fun handleAndroidCapabilityResult(
@@ -1680,6 +1681,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         activityResumed = true
         runtime.addAiPlanningListener(this)
         runtime.dispatchPendingAiPlanning()
+        runtime.addAndroidCapabilityCompletionListener(this)
+        runtime.dispatchPendingAndroidCapabilityCompletions()
         runtime.dispatchPendingCompletions()
 
         // Keep a launch-pending marker until the user accepts or cancels the
@@ -1824,12 +1827,22 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     override fun onPause() {
         activityResumed = false
         runtime.removeAiPlanningListener(this)
+        runtime.removeAndroidCapabilityCompletionListener(this)
         super.onPause()
     }
 
     override fun onStop() {
         runtime.removeCompletionListener(this)
         super.onStop()
+    }
+
+    override fun onAndroidCapabilityCompletion(event: AndroidCapabilityCompletion) {
+        runOnUiThread {
+            if (!activityResumed || isFinishing || isDestroyed) return@runOnUiThread
+            if (!handledAndroidCapabilityCompletionIds.add(event.taskId)) return@runOnUiThread
+            handleAndroidCapabilityResult(event.result, event.closureFailureNotice)
+            runtime.acknowledgeAndroidCapabilityCompletion(event.taskId)
+        }
     }
 
     override fun onDiagnosticCompletion(event: DiagnosticCompletion) {
@@ -1850,6 +1863,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     override fun onDestroy() {
         runtime.removeCompletionListener(this)
         runtime.removeAiPlanningListener(this)
+        runtime.removeAndroidCapabilityCompletionListener(this)
         speechOutput?.stop()
         speechOutput?.shutdown()
         speechOutput = null

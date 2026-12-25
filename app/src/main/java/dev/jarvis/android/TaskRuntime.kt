@@ -80,6 +80,17 @@ internal class TaskRuntime(
     fun acknowledgeCompletion(taskId: String) = completionMailbox.acknowledge(taskId)
     fun publishCompletion(event: DiagnosticCompletion) = completionMailbox.publish(event)
 
+    private val androidCapabilityCompletionMailbox = AndroidCapabilityCompletionMailbox()
+    fun addAndroidCapabilityCompletionListener(listener: AndroidCapabilityCompletionListener) =
+        androidCapabilityCompletionMailbox.addListener(listener)
+    fun removeAndroidCapabilityCompletionListener(listener: AndroidCapabilityCompletionListener) =
+        androidCapabilityCompletionMailbox.removeListener(listener)
+    fun dispatchPendingAndroidCapabilityCompletions() = androidCapabilityCompletionMailbox.dispatchPending()
+    fun acknowledgeAndroidCapabilityCompletion(taskId: String) =
+        androidCapabilityCompletionMailbox.acknowledge(taskId)
+    fun publishAndroidCapabilityCompletion(event: AndroidCapabilityCompletion) =
+        androidCapabilityCompletionMailbox.publish(event)
+
     /** Register and read review metadata only for a persisted unresolved task. */
     fun recoveryReviewState(taskId: String): RecoveryReviewState? {
         if (!recoveryReviewStorageReady) return null
