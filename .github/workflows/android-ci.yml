@@ -23,9 +23,8 @@ permissions:
   contents: write
 
 jobs:
-  # PR path filters consider the whole PR diff. Inspect only the latest
-  # head commit here so documentation-only follow-up commits do not repeat
-  # Gradle/build work already validated for the unchanged product code.
+  # Inspect the complete PR diff so docs-only follow-up commits cannot hide
+  # unvalidated product changes.
   changes:
     runs-on: ubuntu-latest
     env:
@@ -47,7 +46,13 @@ jobs:
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          changed_files="$(git diff --no-renames --name-only HEAD^ HEAD)"
+          base_sha="${{ github.event.pull_request.base.sha || '' }}"
+          head_sha="${{ github.event.pull_request.head.sha || github.sha }}"
+          if [[ -n "$base_sha" ]]; then
+            changed_files="$(git diff --no-renames --name-only "$base_sha...$head_sha")"
+          else
+            changed_files="$(git diff --no-renames --name-only HEAD^ HEAD)"
+          fi
           printf '%s\n' "$changed_files"
           if printf '%s\n' "$changed_files" | grep -Eq '^(app/|ksu-module/|gradle/|gradle[.]properties$|gradlew$|gradlew[.]bat$|build[.]gradle([.]kts)?$|settings[.]gradle([.]kts)?$|scripts/)'; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
