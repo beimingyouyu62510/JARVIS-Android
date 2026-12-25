@@ -1,7 +1,6 @@
 package dev.jarvis.android
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -87,6 +86,5 @@ class InstalledAppTargetResolverTest {
             InstalledAppResolution.Resolved(InstalledAppTarget("Maps", "com.vendor.maps")),
             result
         )
-        assertFalse(result === InstalledAppResolution.Ambiguous)
     }
 }
