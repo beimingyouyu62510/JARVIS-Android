@@ -338,3 +338,13 @@ Read-only trace at this candidate confirms the mismatch and its coupling to cons
 **Conclusion:** the classification is inaccurate, but changing only the two enum values would break the current dispatch path. The next safe engineering change is to model explicit approval provenance at the task boundary (e.g. direct user-issued command versus an acknowledged AI proposal), define which reversible navigation actions require a separate confirmation, pass that provenance through coordinator → broker/policy, and add end-to-end tests before changing registry risk levels. Do not use a bare boolean that conflates privacy consent, action approval, and user takeover. No production code or authorization behavior changed in this audit pass. Treat this as an unresolved security/policy design decision, not a closed defect.
 
 **Additional dependency found during call-site review:** `AiPlanValidator` rejects every capability whose registry risk is not `READ_ONLY` (`NON_READ_ONLY_CAPABILITY`). Therefore, reclassifying `android.settings.open` / `app.launch` without revising this validator would prevent AI proposals from reaching their explicit review UI. Any future change must replace this broad risk-based gate with an explicit allowlist of proposal-eligible low-impact navigation capabilities; it must not broaden AI proposals to sensitive or destructive capabilities. This is a design dependency only; no production behavior changed.
+
+### 2026-12-26 — authorization challenge cleanup implementation candidate
+
+- Found that `AuthorizedTaskCoordinator` could cancel a task while leaving its Broker confirmation challenge pending until the 60-second TTL.
+- This also occurred when the user-approved confirmation was followed by a failed/stale Root preflight: Broker correctly retained the challenge for retry, but this coordinator terminates the task and has no retry path.
+- Candidate `28953c1cf7dc66ebdc9f6ecd2e6971ef033ed9d3` adds synchronized Broker challenge cancellation, Gate forwarding, and coordinator cleanup on every abandoned/non-granted confirmation branch.
+- Broker's direct retry behavior remains intact; a challenge is revoked only when the coordinator abandons the task.
+- Added regressions for 130 repeated denials, cancellation invalidating a challenge, and Root-preflight failure not leaking capacity.
+- No risk taxonomy, approval provenance, UI, permission or dispatch semantics changed.
+- Exact-SHA Android CI and instrumentation status are not yet confirmed. This candidate remains unvalidated; PR #1 remains Draft/open/unmerged.
