@@ -1836,12 +1836,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         super.onStop()
     }
 
-    override fun onAndroidCapabilityCompletion(event: AndroidCapabilityCompletion) {
+    override fun onAndroidCapabilityCompletion(taskId: String) {
         runOnUiThread {
             if (!activityResumed || isFinishing || isDestroyed) return@runOnUiThread
-            if (!handledAndroidCapabilityCompletionIds.add(event.taskId)) return@runOnUiThread
+            if (!handledAndroidCapabilityCompletionIds.add(taskId)) return@runOnUiThread
+            val event = runtime.pendingAndroidCapabilityCompletion(taskId) ?: return@runOnUiThread
             handleAndroidCapabilityResult(event.result, event.closureFailureNotice)
-            runtime.acknowledgeAndroidCapabilityCompletion(event.taskId)
+            runtime.acknowledgeAndroidCapabilityCompletion(taskId)
         }
     }
 

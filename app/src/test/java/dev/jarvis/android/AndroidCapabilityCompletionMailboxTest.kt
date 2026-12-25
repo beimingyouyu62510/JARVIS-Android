@@ -6,9 +6,9 @@ import org.junit.Test
 
 class AndroidCapabilityCompletionMailboxTest {
     private class Listener : AndroidCapabilityCompletionListener {
-        val events = mutableListOf<AndroidCapabilityCompletion>()
-        override fun onAndroidCapabilityCompletion(event: AndroidCapabilityCompletion) {
-            events += event
+        val taskIds = mutableListOf<String>()
+        override fun onAndroidCapabilityCompletion(taskId: String) {
+            taskIds += taskId
         }
     }
 
@@ -33,7 +33,8 @@ class AndroidCapabilityCompletionMailboxTest {
         val recreatedActivity = Listener()
         mailbox.addListener(recreatedActivity)
 
-        assertEquals(listOf(event()), recreatedActivity.events)
+        assertEquals(listOf("task-1"), recreatedActivity.taskIds)
+        assertEquals(event(), mailbox.get("task-1"))
         assertEquals(1, mailbox.pendingCount())
     }
 
@@ -49,7 +50,7 @@ class AndroidCapabilityCompletionMailboxTest {
         mailbox.addListener(recreatedActivity)
         mailbox.dispatchPending()
 
-        assertTrue(recreatedActivity.events.isEmpty())
+        assertTrue(recreatedActivity.taskIds.isEmpty())
         assertEquals(0, mailbox.pendingCount())
     }
 
@@ -60,10 +61,10 @@ class AndroidCapabilityCompletionMailboxTest {
         mailbox.publish(event())
         mailbox.dispatchPending()
 
-        assertEquals(2, listener.events.size)
+        assertEquals(2, listener.taskIds.size)
         mailbox.acknowledge("task-1")
         mailbox.dispatchPending()
-        assertEquals(2, listener.events.size)
+        assertEquals(2, listener.taskIds.size)
     }
 
     @Test fun separateTasksKeepIndependentPendingResults() {

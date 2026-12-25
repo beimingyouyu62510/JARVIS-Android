@@ -88,6 +88,8 @@ internal class TaskRuntime(
     fun dispatchPendingAndroidCapabilityCompletions() = androidCapabilityCompletionMailbox.dispatchPending()
     fun acknowledgeAndroidCapabilityCompletion(taskId: String) =
         androidCapabilityCompletionMailbox.acknowledge(taskId)
+    fun pendingAndroidCapabilityCompletion(taskId: String): AndroidCapabilityCompletion? =
+        androidCapabilityCompletionMailbox.get(taskId)
     fun publishAndroidCapabilityCompletion(event: AndroidCapabilityCompletion) =
         androidCapabilityCompletionMailbox.publish(event)
 

@@ -9,8 +9,8 @@ internal data class AndroidCapabilityCompletion(
     val closureFailureNotice: String?
 )
 
-internal interface AndroidCapabilityCompletionListener {
-    fun onAndroidCapabilityCompletion(event: AndroidCapabilityCompletion)
+interface AndroidCapabilityCompletionListener {
+    fun onAndroidCapabilityCompletion(taskId: String)
 }
 
 /** Keeps final UI feedback deliverable across Activity replacement without retaining Activities. */
@@ -25,7 +25,7 @@ internal class AndroidCapabilityCompletionMailbox {
             if (listeners.none { it.get() === listener }) listeners += WeakReference(listener)
             pending.values.toList()
         }
-        events.forEach(listener::onAndroidCapabilityCompletion)
+        events.forEach { listener.onAndroidCapabilityCompletion(it.taskId) }
     }
 
     fun removeListener(listener: AndroidCapabilityCompletionListener) {
@@ -39,13 +39,13 @@ internal class AndroidCapabilityCompletionMailbox {
             pending[event.taskId] = event
             liveListeners()
         }
-        targets.forEach { it.onAndroidCapabilityCompletion(event) }
+        targets.forEach { it.onAndroidCapabilityCompletion(event.taskId) }
     }
 
     fun dispatchPending() {
         val pair = synchronized(lock) { pending.values.toList() to liveListeners() }
         pair.second.forEach { listener ->
-            pair.first.forEach(listener::onAndroidCapabilityCompletion)
+            pair.first.forEach { listener.onAndroidCapabilityCompletion(it.taskId) }
         }
     }
 
@@ -54,6 +54,9 @@ internal class AndroidCapabilityCompletionMailbox {
     }
 
     fun pendingCount(): Int = synchronized(lock) { pending.size }
+
+    fun get(taskId: String): AndroidCapabilityCompletion? =
+        synchronized(lock) { pending[taskId] }
 
     private fun prune() {
         listeners.removeAll { it.get() == null }
