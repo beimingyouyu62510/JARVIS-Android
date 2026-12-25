@@ -228,4 +228,69 @@ class AuthorizedTaskCoordinatorTest {
         assertEquals(null, lifecycle.get(pending.taskId)?.executionIdentity)
     }
 
+
+    @Test fun aiProposalApprovalIsBoundToFreshTaskAndConsumedBeforeAuthorization() {
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { now })
+        val registry = AiProposalApprovalRegistry("test-session", nowMillis = { now })
+        val gate = AuthorizedCapabilityGate(ExecutionAuthorizationBroker(nowMillis = { now }))
+        val coordinator = AuthorizedTaskCoordinator(lifecycle, gate, registry)
+        val cmd = command("app.launch", mapOf("label" to "WeChat"))
+        val plan = (AiPlanValidator.validate(
+            AiCapabilityProposal("app.launch", mapOf("label" to "WeChat"))
+        ) as AiPlanValidationResult.Accepted).plan
+        val ticket = registry.issue("proposal-7", plan)!!
+        val result = coordinator.createAndAuthorize(
+            cmd, "app.launch", AiProposalApprovalContext("proposal-7", ticket)
+        ) as AuthorizedTaskStartResult.Authorized
+
+        assertEquals(TaskState.RUNNING, result.task.state)
+        assertEquals(0, registry.pendingTicketCountForTest())
+        assertEquals(0, registry.pendingProofCountForTest())
+        assertEquals(result.task.taskId, result.invocation.identity.taskId)
+    }
+
+    @Test fun aiProposalApprovalWithMismatchedRequestIsRejectedAndTaskCancelled() {
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { now })
+        val registry = AiProposalApprovalRegistry("test-session", nowMillis = { now })
+        val coordinator = AuthorizedTaskCoordinator(
+            lifecycle,
+            AuthorizedCapabilityGate(ExecutionAuthorizationBroker(nowMillis = { now })),
+            registry
+        )
+        val cmd = command("app.launch", mapOf("label" to "WeChat"))
+        val plan = (AiPlanValidator.validate(
+            AiCapabilityProposal("app.launch", mapOf("label" to "WeChat"))
+        ) as AiPlanValidationResult.Accepted).plan
+        val ticket = registry.issue("proposal-expected", plan)!!
+        val result = coordinator.createAndAuthorize(
+            cmd, "app.launch", AiProposalApprovalContext("proposal-tampered", ticket)
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("AI_APPROVAL_INVALID", result.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(result.taskId!!)?.state)
+        assertEquals(0, registry.pendingTicketCountForTest())
+        assertEquals(0, registry.pendingProofCountForTest())
+    }
+
+    @Test fun replayedAiProposalTicketCannotAuthorizeASecondTask() {
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { now })
+        val registry = AiProposalApprovalRegistry("test-session", nowMillis = { now })
+        val coordinator = AuthorizedTaskCoordinator(
+            lifecycle,
+            AuthorizedCapabilityGate(ExecutionAuthorizationBroker(nowMillis = { now })),
+            registry
+        )
+        val cmd = command("app.launch", mapOf("label" to "WeChat"))
+        val plan = (AiPlanValidator.validate(
+            AiCapabilityProposal("app.launch", mapOf("label" to "WeChat"))
+        ) as AiPlanValidationResult.Accepted).plan
+        val ticket = registry.issue("proposal-once", plan)!!
+        val approval = AiProposalApprovalContext("proposal-once", ticket)
+
+        assertTrue(coordinator.createAndAuthorize(cmd, "app.launch", approval) is AuthorizedTaskStartResult.Authorized)
+        val replay = coordinator.createAndAuthorize(cmd, "app.launch", approval) as AuthorizedTaskStartResult.Rejected
+        assertEquals("AI_APPROVAL_INVALID", replay.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(replay.taskId!!)?.state)
+    }
+
 }
