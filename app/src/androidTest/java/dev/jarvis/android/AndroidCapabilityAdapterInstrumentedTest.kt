@@ -298,10 +298,13 @@ class AndroidCapabilityAdapterInstrumentedTest {
 
     @Test
     fun cancellingPostSettingsConfirmationDoesNotDispatchAppLaunch() {
-        val previous = previousForegroundSettings()
+        var previous: List<Boolean>? = null
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
-            scenario.onActivity { activity -> seedPendingSettingsReturn(activity) }
+            scenario.onActivity { activity ->
+                previous = previousForegroundSettings()
+                seedPendingSettingsReturn(activity)
+            }
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -333,18 +336,21 @@ class AndroidCapabilityAdapterInstrumentedTest {
             }
         } finally {
             scenario.close()
-            restoreForegroundSettings(previous)
+            previous?.let(::restoreForegroundSettings)
         }
     }
 
     @Test
     fun continuingPostSettingsConfirmationDispatchesExactlyOnceWithoutVerification() {
-        val previous = previousForegroundSettings()
+        var previous: List<Boolean>? = null
+        var expectedPackageName: String? = null
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         var dispatchCount = 0
         var dispatchedPackage: String? = null
         try {
             scenario.onActivity { activity ->
+                previous = previousForegroundSettings()
+                expectedPackageName = activity.packageName
                 activity.appLaunchDispatchOverride = { intent ->
                     dispatchCount += 1
                     dispatchedPackage = intent.component?.packageName
@@ -368,17 +374,13 @@ class AndroidCapabilityAdapterInstrumentedTest {
             assertEquals(1, dispatchCount)
             assertEquals(
                 "The explicitly confirmed target must be dispatched, not substituted.",
-                scenario.let { activityScenario ->
-                    var packageName: String? = null
-                    activityScenario.onActivity { activity -> packageName = activity.packageName }
-                    packageName
-                },
+                expectedPackageName,
                 dispatchedPackage
             )
             assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
         } finally {
             scenario.close()
-            restoreForegroundSettings(previous)
+            previous?.let(::restoreForegroundSettings)
         }
     }
 
