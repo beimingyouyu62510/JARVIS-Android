@@ -2,6 +2,7 @@ package dev.jarvis.android
 
 import android.app.AlertDialog
 import android.content.Intent
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
@@ -259,6 +260,93 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 SettingsStore.appForegroundVerificationPromptPending = previous[2]
                 SettingsStore.appForegroundVerificationLaunchPending = previous[3]
             }
+        }
+    }
+
+    @Test
+    fun continuingFirstUsePromptWithoutVerificationDispatchesOnceAndReportsUnverifiedLaunch() {
+        var previous: List<Boolean>? = null
+        var dispatchCount = 0
+        var dispatchedPackage: String? = null
+        var expectedPackage: String? = null
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                previous = previousForegroundSettings()
+                assertFalse(
+                    "The API 35 emulator test must not begin with Usage Access granted.",
+                    AppForegroundObserver.hasUsageAccess(activity)
+                )
+                expectedPackage = activity.packageName
+                activity.appLaunchDispatchOverride = { intent ->
+                    dispatchCount += 1
+                    dispatchedPackage = intent.component?.packageName
+                }
+                SettingsStore.appForegroundVerificationEnabled = false
+                SettingsStore.appForegroundVerificationConsentChoiceRecorded = false
+                SettingsStore.appForegroundVerificationPromptPending = false
+                SettingsStore.appForegroundVerificationSetupPending = false
+                SettingsStore.appForegroundVerificationLaunchPending = false
+
+                val label = activity.applicationInfo.loadLabel(activity.packageManager).toString()
+                val input = findViews(activity.window.decorView) {
+                    it is EditText && it.hint?.toString() ==
+                        SettingsStore.text("发送消息或描述任务…", "Message JARVIS or describe a task…")
+                }.single() as EditText
+                val send = findViews(activity.window.decorView) {
+                    it is TextView && it.isClickable && it.text.toString() == "↑"
+                }.single()
+
+                input.setText("打开 $label")
+                assertTrue(send.performClick())
+            }
+
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                val dialog = activity.firstUseForegroundVerificationDialog
+                assertNotNull("The first-use privacy prompt must appear before launch.", dialog)
+                assertTrue(dialog!!.isShowing)
+                assertEquals("No launch is allowed before the user chooses to continue.", 0, dispatchCount)
+                val continueWithoutVerification = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+                assertNotNull(continueWithoutVerification)
+                assertTrue(continueWithoutVerification.performClick())
+            }
+
+            instrumentation.waitForIdleSync()
+            assertEquals("The explicit Continue choice must dispatch exactly once.", 1, dispatchCount)
+            assertEquals(
+                "The dispatch must preserve the exact resolved package.",
+                expectedPackage,
+                dispatchedPackage
+            )
+            assertFalse(SettingsStore.appForegroundVerificationEnabled)
+            assertTrue(SettingsStore.appForegroundVerificationConsentChoiceRecorded)
+            assertFalse(SettingsStore.appForegroundVerificationPromptPending)
+            assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+
+            val expectedFeedback = SettingsStore.text(
+                "尚未独立确认应用是否进入前台。",
+                "the app's foreground entry has not been independently confirmed."
+            )
+            var feedbackVisible = false
+            val deadline = SystemClock.uptimeMillis() + 5_000L
+            while (!feedbackVisible && SystemClock.uptimeMillis() < deadline) {
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    feedbackVisible = findViews(activity.window.decorView) {
+                        it is TextView && it.text.toString().contains(expectedFeedback)
+                    }.isNotEmpty()
+                }
+                if (!feedbackVisible) SystemClock.sleep(50L)
+            }
+            assertTrue(
+                "The user must be told that launch was requested but foreground entry was not verified.",
+                feedbackVisible
+            )
+        } finally {
+            scenario.close()
+            previous?.let(::restoreForegroundSettings)
         }
     }
 
