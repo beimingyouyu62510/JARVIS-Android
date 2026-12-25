@@ -117,8 +117,15 @@ object LocalTaskPlanner {
         politePrefixes.firstOrNull { text.startsWith(it) }
             ?.let { text.removePrefix(it).trim() } ?: text
 
+    private fun containsQuoteDelimiter(text: String): Boolean =
+        quoteMarkers.filter { it != '\\'' }.any(text::contains) ||
+            text.indices.any { index ->
+                text[index] == '\\'' && !(index > 0 && index < text.lastIndex &&
+                    text[index - 1].isLetterOrDigit() && text[index + 1].isLetterOrDigit())
+            }
+
     private fun containsUnsafeContext(text: String): Boolean =
-        quoteMarkers.any(text::contains) ||
+        containsQuoteDelimiter(text) ||
             negationMarkers.any { marker ->
                 if (marker.all { it.isAscii() }) Regex("(?<![a-z])" + Regex.escape(marker) + "(?![a-z])").containsMatchIn(text)
                 else text.contains(marker)
