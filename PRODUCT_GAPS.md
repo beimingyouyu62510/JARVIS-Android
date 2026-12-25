@@ -13,7 +13,7 @@
 
 ## P1 — Authorization policy consistency
 
-- [ ] Review whether android.settings.open and app.launch should remain CapabilityRisk.READ_ONLY despite dispatching external Android intents. The broker treats READ_ONLY as eligible for a grant without its separate sensitive-action challenge; app-launch first-use/post-settings UX is a distinct consent layer. Trace all policy consumers and define the intended confirmation contract before changing risk values. No behavior changed; recorded as an unresolved design finding in DEVELOPMENT_STATE.md.
+- [ ] **Approval provenance + risk taxonomy:** `android.settings.open` and `app.launch` dispatch external Android intents but are registered `READ_ONLY`; both broker and ExecutionPolicy therefore allow them without the sensitive/reversible confirmation path. Do not merely change their risk enum: `createAndAuthorize` hardcodes `approveSensitiveAction=false`, and AI proposal approval is not propagated into that coordinator API, so a risk change would reject/cancel these tasks. First model distinct approval provenance (direct user-issued command vs acknowledged AI proposal; separate from Usage Access privacy consent/user takeover), wire it through coordinator → broker/policy, and add end-to-end dispatch tests. Audit evidence and exact call chain are in DEVELOPMENT_STATE.md. No production authorization behavior changed.
 
 ## P1 — Transcript and process lifecycle consistency
 
