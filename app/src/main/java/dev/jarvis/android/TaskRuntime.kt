@@ -49,13 +49,10 @@ internal class TaskRuntime(
     val recoveryReviewStorageFailure: String? = reviewInitialization.failureType
 
     // Process-scoped only: approval tickets/proofs never survive process death.
-    val aiProposalApprovalRegistry = AiProposalApprovalRegistry(
+    private val processSessionId =
         (context.applicationContext as? JarvisApplication)?.processSessionId ?: UUID.randomUUID().toString()
-    )
-
-    val sensitiveActionApprovalRegistry = SensitiveActionApprovalRegistry(
-        (context.applicationContext as? JarvisApplication)?.processSessionId ?: UUID.randomUUID().toString()
-    )
+    val aiProposalApprovalRegistry = AiProposalApprovalRegistry(processSessionId)
+    val sensitiveActionApprovalRegistry = SensitiveActionApprovalRegistry(processSessionId)
 
     val aiCredentialStore = AiCredentialStore(context.applicationContext)
     val aiPlanningCoordinator = AiPlanningCoordinator(planner = { userText ->
