@@ -163,3 +163,21 @@ The current source path was reviewed end-to-end at code level. Preflight target 
 - **Disposition:** `PREVENTION_CLOSED` for cross-repository fail-closed capacity coordination and preservation of existing review/snapshot data under the tested saturation scenario. The broader product retention policy remains `UNRESOLVED`: reviewed terminal snapshots may remain protected indefinitely, and full stores can reduce long-run availability.
 - No production behavior or user data changed. Preserve the existing policy until retention semantics are explicitly decided; do not silently prune review history or weaken protection for active / `NEEDS_ATTENTION` tasks.
 - OnePlus 9 Pro / crDroid Android 17 and physical process-kill timing remain separate, unverified device checks. PR #1 remains open, Draft, and unmerged.
+
+
+## Recovery / feedback architecture review — 2026-12-25
+
+- Reviewed the live source at branch HEAD `06f28849f01b055d86912c03e866397319209528`: `TaskRuntime`, `TaskLifecycleCoordinator`, `TaskSnapshotRepository`, `TaskRecoveryPolicy`, `TaskRecoveryPresentation`, `RecoveryReviewStorage`, `AndroidCapabilityCompletionMailbox`, and the corresponding `MainActivity` lifecycle integration.
+- **No architectural rewrite is justified.** The responsibilities are distinct and the data boundaries are coherent:
+  - `TaskSnapshotRepository` is the authoritative, bounded execution-history source; lifecycle transitions are validated and persisted before in-memory publication.
+  - `TaskRecoveryPolicy` only classifies interrupted work; it never resumes or replays it.
+  - `RecoveryReviewRepository` stores bounded user annotations separately; user-reported completion never changes authoritative task state or authorizes execution.
+  - `AndroidCapabilityCompletionMailbox` is process-local UI delivery only; it carries a completed result, not an executable command. Acknowledgement removes the pending event after presentation.
+  - `TaskRecoveryPresentation` and Home history are read-only projections of retained snapshots.
+- `TaskRuntime` is a reasonable process-scope composition root. Its initialization order is intentional: the review repository is initialized against known snapshot IDs before review IDs can influence snapshot eviction. A failed review-store initialization returns a null protection set, which conservatively prevents terminal eviction. Do not split it merely to reduce file size.
+- `MainActivity` remains a large lifecycle/UI integration point, but this audit found no reason for a broad extraction. Extract only a cohesive app-launch interaction when the next feature or a stable test seam benefits from it.
+- The diagnostic and Android-capability completion mailboxes share a delivery pattern but have different payload and consumer contracts. Do not introduce a generic event bus or unify them pre-emptively.
+- Minor maintainability observation: Activity-local handled-completion ID sets are retained for the Activity lifetime. This is not a correctness blocker; revisit only if long-lived sessions or measured growth justify a bounded/in-flight deduplication change. No speculative patch was made.
+- **Decision:** stop adding lifecycle/persistence scaffolding for now. Preserve current fail-closed behavior, no-replay guarantees, data minimization and unresolved retention policy. Resume product progress on the first real app-launch workflow; complete OnePlus 9 Pro / crDroid Android 17 integrated validation when the device is available.
+- The read-only recent-terminal-history projection remains the chosen alternative to a new persistent acknowledgement store. Any earlier historical suggestion to add such a store is superseded by this decision; no new persisted fields or retention changes are authorized.
+- No source code, runtime behavior, permission, persistent schema, or user data changed in this audit. Documentation-only update; PR #1 remains open, Draft and unmerged.
