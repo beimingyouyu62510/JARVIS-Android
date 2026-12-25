@@ -425,3 +425,12 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Scope limitation: API 35 emulator evidence is not a real-device test on the OnePlus 9 Pro, and does not establish that a third-party target app's internal task completed. Real-device permission/settings behavior and foreground observation remain to be checked when the device is available.
 - Workflow full-PR-diff detection is validated operationally: both changes jobs selected and ran their downstream validation jobs for the PR source changes.
 - PR #1 remains Draft, open and unmerged. No elevated permissions or new autonomous execution authority were introduced.
+
+
+## Next validation target — post-Usage-Access settings confirmation UI
+
+- The policy unit test `postSettingsConfirmationRequiresPendingLaunchAndRestoredCommand` covers the decision predicate, and the production `onResume` path presents a second confirmation before dispatching the previously approved app launch.
+- Current API 35 Instrumentation coverage validates the first-use privacy prompt and cancellation, but does not yet exercise the post-settings return dialog's real Cancel / Continue buttons or assert that dispatch remains zero until Continue is pressed.
+- Next test target: cover the return path with Usage Access absent (Cancel and Continue-without-verification), and, where reliably controllable in emulator tests, the granted path (Cancel and Continue). Assert no launch before the second confirmation; Cancel never dispatches; Continue dispatches exactly once; stale/recreated Activity state never replays the old command.
+- Prefer a narrow test seam or a small extracted decision/presentation boundary only if needed. Do not introduce broad dependency injection, new permission authority, persistent command replay, or a generic workflow abstraction merely to test this path.
+- Real OnePlus 9 Pro validation remains a separate later step. PR #1 remains Draft/open/unmerged.
