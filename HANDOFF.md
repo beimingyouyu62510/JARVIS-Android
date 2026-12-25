@@ -284,3 +284,14 @@ Exact head `da32783e290775e64f3099b317b0e2a93975a229` passed Android CI (`518157
 ### Next focused test — post-settings confirmation
 
 The post-settings confirmation predicate has unit coverage, and production `onResume` asks again before resuming the in-memory app-launch command. The current 34-test API 35 Instrumentation suite does not yet click the actual return-dialog Cancel / Continue buttons or prove dispatch remains zero until the second confirmation. Next, add narrow coverage for the no-Usage-Access return path first (Cancel and Continue without verification), then the granted path if emulator permission control is reliable. Verify cancel=zero dispatch, continue=exactly one dispatch, and recreation=never replay. Avoid broad test seams or architecture expansion. This remains distinct from later real-device validation.
+
+
+### 2026-12-26 — first-use and post-settings dialog lifecycle cleanup passed
+
+- Exact validated code candidate: `022d6899dafb8283f90c7fbe274a36c9156e35c0`.
+- Android CI run `51824650177`: success; full-PR-diff detection selected validation, and lint, JVM tests, Debug build, shell checks, KernelSU module validation and artifact uploads passed.
+- Android Instrumentation run `51824650203`: success on API 35 AOSP ATD; JUnit XML: **37 tests, 0 failures, 0 errors, 0 skipped**.
+- Coverage includes real first-use privacy prompt entry, explicit dialog-dismissal assertion after ActivityScenario close, post-settings Cancel (zero dispatch), Continue (exactly one dispatch), and recreation without replay.
+- Production `onDestroy()` now dismisses and clears both dialog references. Artifact `17864410062` was inspected across all per-test Logcat files; no `WindowLeaked` or leaked-window signature was found.
+- This supersedes the earlier “Next focused test — post-settings confirmation” item: that UI coverage is now implemented and validated.
+- Evidence is API 35 emulator-only. OnePlus 9 Pro / crDroid Android 17 behavior and successful completion of any task inside a launched target app remain unverified. PR #1 stays Draft/open/unmerged.
