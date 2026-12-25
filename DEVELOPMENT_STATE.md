@@ -641,3 +641,21 @@ Security boundary still intentionally retained:
 - The proposal proof is consumed by the task coordinator; it is **not** treated as Usage Access consent or as a broker challenge approval.
 - If the broker requests a separate explicit challenge confirmation, the existing challenge path remains independently enforced. An AI proposal click cannot silently approve a future sensitive/destructive broker challenge.
 - AI eligibility and capability risk classifications remain unchanged. This is a coordinator/UI integration slice, not permission to expand the AI allowlist or reclassify current capabilities. Full integrated UI lifecycle/recovery/takeover regression coverage and explicit broker-challenge provenance remain follow-up work; no claim of complete end-to-end sensitive-action authorization is made.
+
+
+## Broker challenge provenance audit (2026-12-26)
+
+A focused static trace of `ExecutionAuthorizationBroker`, `AuthorizedCapabilityGate`, `AuthorizedTaskCoordinator`, `MainActivity`, and `DiagnosticTaskRunner` identified the remaining sensitive-challenge approval boundary:
+
+- `ExecutionAuthorizationBroker.requestAuthorization` creates a pending challenge for every accepted capability whose risk is not `READ_ONLY`; the challenge record binds the request (task, step, capability, canonical arguments digest), risk, Root requirement and expiry.
+- `ExecutionAuthorizationBroker.confirm(challengeId, approved, rootEvidence)` still accepts a raw Boolean. The challenge ID is a correlation handle, not proof that the user approved that exact operation.
+- `AuthorizedTaskCoordinator.authorizeExisting` still accepts `approveSensitiveAction: Boolean`. When true, it immediately calls `gate.confirm(challengeId, true, confirmationEvidence)`, then passes the same Boolean to `ExecutionPolicy` as `userApproved`.
+- The production `system.logcat.capture` path currently gets that Boolean from the explicit **Capture Android system log?** positive dialog callback. However, the dialog is shown before task creation, Root preflight and challenge creation. The subsequent challenge is therefore not bound to the actual UI confirmation event, task identity or challenge identity by an opaque one-shot credential.
+- Root preflight failure currently preserves the Broker challenge for a standalone retry, while coordinator-owned task abandonment cancels it. Preserve this distinction.
+- AI proposal approval is already a separate process-local ticket/proof flow. It must never satisfy a Broker challenge. Usage Access consent is also unrelated to action approval.
+
+No production code or authorization behavior changed in this audit slice. This is a provenance precision gap, not evidence that the current user-facing confirmation dialog is absent. Do not claim sensitive-action authorization is complete.
+
+Required next implementation: add a distinct process-local sensitive-action approval issuer. Issue its short-lived opaque ticket only from the explicit positive confirmation callback; bind it to process session, exact capability and canonical argument digest; after the coordinator creates the fresh task and Broker challenge, bind/consume it against exact task ID, step ID and challenge ID. Change Broker confirmation and coordinator APIs to accept the typed proof rather than a raw approval Boolean. Reject expiry, replay, cancellation, mismatch, process restart and unknown proofs. Keep AI proposal proof and Usage Access consent separate. A failed Root preflight may retain the Broker challenge for a documented retry only while the owning task remains active; when the coordinator abandons the task, revoke both challenge and any associated proof. Add tests for exact binding, all mismatch dimensions, replay, expiry, cancellation, Root retry, task abandonment and policy approval provenance before changing any risk classification.
+
+The existing lifecycle instrumentation proves Activity recreation preserves the process-owned runtime and that pending app-launch/first-use prompts are interrupted rather than replayed. It does not yet prove that an unresolved restored task ID cannot be reauthorized through a fresh runtime, nor that user takeover always receives a distinct task ID. Add those regressions before declaring lifecycle/takeover coverage complete.
