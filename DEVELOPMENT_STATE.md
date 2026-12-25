@@ -345,3 +345,12 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Two earlier test attempts exposed incorrect test expectations, not product defects: first the expected feedback text did not match the actual product wording; then the test expected uppercase app text although the planner normalizes the target to lowercase. The final test expectation now matches the actual user-visible normalized output. No production behavior was weakened to make the test pass.
 - **Disposition: `PREVENTION_CLOSED`** for the tested unknown-target rejection route: no extra permission prompt and no launch. Successful unique-target flow, real app launch, full chat-to-foreground verification, process-death boundaries, and OnePlus 9 Pro / crDroid Android 17 remain unverified.
 - No permission policy, persistent data, Root/Accessibility authority, execution authority, or replay behavior changed. PR #1 remains open, Draft and unmerged.
+
+
+## Multi-AI collaboration protocol
+
+- Added `docs/process/AI_COLLABORATION_PROTOCOL.md` as the single operating agreement for ChatGPT coordination and Grok's independent engineering contributions.
+- ChatGPT owns project-wide coordination, task boundaries, integration, validation and state synchronization. Grok begins with a read-only repository onboarding/audit; no code changes in the first assignment.
+- User retains approval authority for consequential product, security, permission, privacy, persistence, retention and autonomy decisions. Existing no-replay and least-privilege boundaries remain unchanged.
+- Grok's initial copy-ready prompt is provided in the current ChatGPT conversation. The repository protocol defines its role, scope, evidence standards and handoff format.
+- This is a documentation/process change only; it does not alter application code, permissions, data handling or execution behavior.
