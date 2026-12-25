@@ -59,3 +59,15 @@ The coordinator/Broker cleanup gap is now addressed in code, pending exact-SHA C
 - Regression coverage: 130 consecutive coordinator denials must not exhaust the 128 pending-challenge capacity; failed Root confirmation must also release its challenge; broker cancellation must make later confirmation fail and permit a fresh full set of challenges.
 - Candidate: `28953c1cf7dc66ebdc9f6ecd2e6971ef033ed9d3`. No CI result has yet been observed for this exact SHA. Do not mark this closed until Android CI and instrumentation/change-detection status are checked.
 - This cleanup does not change capability risk classifications, approval provenance, UI confirmation rules, or production authorization policy. PR #1 remains Draft/open/unmerged.
+
+
+### Exact-SHA validation closure — 2026-12-26
+
+The authorization-challenge cleanup candidate was validated after the missing JUnit `assertTrue` import was corrected in commit `691544e9e0478f10d1bf9a406e3e87274c13b9c3` (this supersedes the earlier pending-validation statements for candidate `28953c1cf7dc66ebdc9f6ecd2e6971ef033ed9d3`):
+
+- Android CI run `51840826030`: completed successfully; both `changes` and `validate` jobs succeeded. The validation job includes shell/module checks, Android Lint, unit tests, and debug build.
+- Android Instrumentation run `51840826034`: completed successfully; emulator instrumentation job succeeded on API 35 AOSP ATD.
+- Downloaded instrumentation artifact `17870386813`: JUnit XML reports 39 tests, 0 failures, 0 errors, 0 skipped. The first-use continuation-without-verification regression is present in the report.
+- Reviewed all 39 per-test Logcat files in the artifact: no `WindowLeaked` matches.
+- These are CI/emulator results only; OnePlus 9 Pro / crDroid Android 17 real-device validation remains pending. They do not establish completion of an in-app task after app launch.
+- PR #1 remains Draft, open, and unmerged. No risk taxonomy, approval provenance, UI confirmation, permission, or dispatch policy was changed by this validation-only correction.
