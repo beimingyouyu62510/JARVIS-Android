@@ -134,3 +134,15 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Android CI #384 (run ID `51687017102`) passed for the exact SHA.
 - Android Instrumentation #68 (run ID `51687017051`) passed for the same SHA on API 35 AOSP ATD. The uploaded report records 31 tests, zero failures/errors/skips, including the first-use prompt interruption, settings-handoff interruption and settings-only return regression tests.
 - This closes the asynchronous-marker durability gap at the code level. Real process-kill and OnePlus 9 Pro validation remain pending; no test here simulates abrupt process termination at the exact disk-write boundary.
+
+
+## Process-restart-after-dispatch persistence regression — 2026-12-25
+
+- Added JVM repository-level regression test `TaskLifecyclePersistenceTest.processRestartAfterDispatchMarksVerifyingTaskNeedsAttentionWithoutReplay`. It records an `app.launch` task as `VERIFYING / DISPATCHED`, creates a fresh repository over the same durable-store test double, and verifies recovery to `NEEDS_ATTENTION` while preserving the dispatch timestamp, incrementing revision exactly once, and never returning to `RUNNING` or `VERIFYING`. Re-initialization is idempotent.
+- Test initially failed compilation because `assertTrue` was used without its JUnit import. Corrected with a test-only import; no assertion or production behavior was weakened.
+- Corrected exact candidate: `cd9450a54ef34583bbba687e6e12f77988db5f85`.
+- Android CI #389 (run ID `51759736825`) passed for this exact SHA, including Android Lint, all JVM unit tests, Debug build, APK and KernelSU module artifact uploads.
+- Android Instrumentation #73 (run ID `51759736850`) passed for the same SHA on API 35 AOSP ATD. Artifact `android-instrumentation-results-51759736850` records 31 instrumentation tests, zero failures/errors/skips. The new regression itself is a JVM test and is covered by the CI unit-test step, not by the instrumentation report.
+- **Disposition:** `PREVENTION_CLOSED` for the durable-store restart classification contract under the repository test double and the exact-SHA CI/emulator suites. This does not simulate an actual Android process kill or prove OnePlus 9 Pro behavior.
+- Process improvement: after adding a test, validate the test in its owning source set as well as the full CI pipeline; instrumentation success alone cannot establish JVM test compilation. The missing JUnit import was a test-source compile issue, not a product-code defect.
+- PR #1 remains open, Draft and unmerged.
