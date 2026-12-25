@@ -58,7 +58,17 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private val authorizedTaskCoordinator: AuthorizedTaskCoordinator get() = runtime.authorizedTaskCoordinator
     private val verificationCoordinator: TaskVerificationCoordinator get() = runtime.verificationCoordinator
     private val worker get() = runtime.worker
-    private val platformAdapter by lazy { AndroidCapabilityAdapter(this) }
+    // Narrow instrumentation seam: tests can count app-launch dispatch without opening another app.
+    internal var appLaunchDispatchOverride: ((Intent) -> Unit)? = null
+    private val platformAdapter by lazy {
+        AndroidCapabilityAdapter(this) { intent ->
+            val isLauncherIntent = intent.action == Intent.ACTION_MAIN &&
+                intent.categories?.contains(Intent.CATEGORY_LAUNCHER) == true
+            val testDispatch = appLaunchDispatchOverride
+            if (isLauncherIntent && testDispatch != null) testDispatch(intent)
+            else startActivity(intent)
+        }
+    }
     private val diagnosticButtons = mutableListOf<Button>()
     private var currentTab = "home"
     private var currentLogFilter = "ALL"
