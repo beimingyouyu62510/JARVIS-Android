@@ -116,6 +116,12 @@ internal object AiPlanValidator {
 }
 
 
+/** A short-lived context passed only from the explicit proposal review callback. */
+internal data class AiProposalApprovalContext(
+    val requestId: String,
+    val ticket: AiProposalApprovalTicket
+)
+
 /**
  * Opaque, process-local approval handle. Its random token is never exposed to the
  * planner, serialized, or written to task snapshots.
