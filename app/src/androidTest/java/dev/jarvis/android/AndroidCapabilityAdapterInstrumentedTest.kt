@@ -168,9 +168,8 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 val dialog = activity.firstUseForegroundVerificationDialog
                 assertNotNull("The first-use privacy dialog must be retained while visible.", dialog)
                 assertTrue("The first-use privacy dialog must be showing.", dialog!!.isShowing)
-                val title = dialog.findViewById<android.widget.TextView>(android.R.id.alertTitle)
                 val message = dialog.findViewById<android.widget.TextView>(android.R.id.message)
-                assertEquals(expectedTitle, title?.text?.toString())
+                assertEquals(expectedTitle, dialog.title?.toString())
                 assertTrue(message?.text?.contains(expectedPrivacyPhrase) == true)
             }
             assertTrue(SettingsStore.appForegroundVerificationPromptPending)
