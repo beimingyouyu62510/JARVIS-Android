@@ -114,7 +114,6 @@ internal class ExecutionAuthorizationBroker(
     @Synchronized
     fun confirm(
         challengeId: String,
-        approved: Boolean,
         rootEvidence: RootAccessProbeResult?
     ): AuthorizationResult {
         val challenge = pending[challengeId]
@@ -122,10 +121,6 @@ internal class ExecutionAuthorizationBroker(
         if (nowMillis() >= challenge.expiresAtMillis) {
             pending.remove(challengeId)
             return AuthorizationResult.Denied(AuthorizationResult.Reason.EXPIRED)
-        }
-        if (!approved) {
-            pending.remove(challengeId)
-            return AuthorizationResult.Denied(AuthorizationResult.Reason.USER_DECLINED)
         }
         // A failed or stale Root preflight must not silently consume the user's
         // confirmation. Keep the challenge alive so the caller can retry with fresh evidence.
