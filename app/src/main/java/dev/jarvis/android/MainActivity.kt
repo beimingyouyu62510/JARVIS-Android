@@ -1816,6 +1816,9 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     "刚才的打开应用请求没有继续执行（应用界面在系统设置期间被重建或进程结束）。权限状态已更新；请重新发出打开应用指令。JARVIS 不会自动重放旧请求。",
                     "The previous app-launch request was not resumed because the app Activity or process was recreated while system settings were open. Permission status has been updated; issue the app-launch request again. JARVIS will not replay the old request automatically."
                 ))
+                // addChatMessage updates the model only; refresh the visible
+                // conversation after lifecycle recovery so the notice is not hidden.
+                if (currentTab == "home") showHome()
             }
 
             if (AppForegroundVerificationPolicy.shouldShowLaunchConfirmation(
@@ -1965,6 +1968,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     }
 
     override fun onDestroy() {
+        // A dialog belongs to this Activity window and must not outlive it
+        // during configuration changes or Activity recreation.
+        postSettingsLaunchConfirmationDialog?.dismiss()
+        postSettingsLaunchConfirmationDialog = null
         runtime.removeCompletionListener(this)
         runtime.removeAiPlanningListener(this)
         runtime.removeAndroidCapabilityCompletionListener(this)
