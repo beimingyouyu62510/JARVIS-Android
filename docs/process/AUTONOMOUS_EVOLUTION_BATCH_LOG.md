@@ -773,3 +773,20 @@ Security boundary still intentionally retained:
 - The proposal proof is consumed by the task coordinator; it is **not** treated as Usage Access consent or as a broker challenge approval.
 - If the broker requests a separate explicit challenge confirmation, the existing challenge path remains independently enforced. An AI proposal click cannot silently approve a future sensitive/destructive broker challenge.
 - AI eligibility and capability risk classifications remain unchanged. This is a coordinator/UI integration slice, not permission to expand the AI allowlist or reclassify current capabilities. Full integrated UI lifecycle/recovery/takeover regression coverage and explicit broker-challenge provenance remain follow-up work; no claim of complete end-to-end sensitive-action authorization is made.
+
+
+## Batch: Broker challenge provenance audit (2026-12-26)
+
+**Scope:** static trace of `ExecutionAuthorizationBroker` -> `AuthorizedCapabilityGate` -> `AuthorizedTaskCoordinator` -> `MainActivity` / `DiagnosticTaskRunner`, plus existing lifecycle instrumentation.
+
+**Findings:**
+- Broker pending challenges are internally bound to task, step, capability, canonical argument digest, risk, Root requirement and expiry.
+- The confirmation API still accepts a raw Boolean, and the coordinator's `approveSensitiveAction` Boolean both confirms the newly-created challenge and supplies `ExecutionPolicy.userApproved`.
+- The only current production sensitive-action caller is system log capture. Its positive confirmation dialog is real, but it runs before task creation, Root preflight and challenge creation; no opaque one-shot proof binds that click to the later challenge/task.
+- AI proposal proof is already separate and must not satisfy Broker challenge approval. Usage Access consent remains privacy/observation consent only.
+- Broker Root preflight failure preserves a pending challenge for standalone retry; coordinator abandonment cancels the challenge. Both semantics must remain intact.
+- Existing lifecycle instrumentation covers Activity recreation and no-replay behavior for pending app-launch/first-use flows, but not fresh-runtime reauthorization of restored task IDs or distinct identity on user takeover.
+
+**Decision:** do not rename the Boolean or weaken confirmation. Introduce a separate process-local sensitive-action ticket/proof issued only from the positive confirmation UI callback, then bind it to process session, challenge ID, task ID, step ID, capability ID, canonical argument digest and expiry. Consume once before Broker confirmation and policy execution. Add mismatch/expiry/replay/revocation/process-restart/Root-retry/task-abandonment tests, plus restored-task and takeover lifecycle regressions. Keep AI proposal approval and Usage Access consent separate. Do not change risk levels or AI eligibility until the proof path and regression matrix pass.
+
+**Code changes:** none in this audit slice. This is a documented security boundary, not a claim of completed sensitive-action authorization.
