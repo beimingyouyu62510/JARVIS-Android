@@ -90,13 +90,14 @@ class TaskRetentionCoordinationTest {
         // One terminal snapshot is protected by review metadata; the other is active
         // NEEDS_ATTENTION. There is no safe eviction candidate, so creation fails
         // before the in-memory orchestrator can publish a partial task.
+        val rejectedTaskId = "task-${now}-3"
         assertThrows(IllegalStateException::class.java) {
             lifecycle.createForAuthorization("app.launch")
         }
         assertEquals(snapshotsBeforeCapacityFailure, snapshotRepository.all())
         assertEquals(snapshotsBeforeCapacityFailure, snapshotStore.records)
         assertEquals(reviewsBeforeCapacityFailure, reviewRepository.all())
-        assertNull(lifecycle.get("task-${now}-3"))
+        assertNull(lifecycle.get(rejectedTaskId))
         assertTrue(snapshotRepository.all().any { it.taskId == reviewedTaskId && it.state == TaskState.CANCELLED })
         assertTrue(snapshotRepository.all().any { it.taskId == unresolvedTaskId && it.state == TaskState.NEEDS_ATTENTION })
 
