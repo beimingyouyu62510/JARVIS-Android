@@ -220,3 +220,22 @@ class AiProposalApprovalRegistryTest {
         ) != null)
     }
 }
+
+
+    @Test fun handlesCannotCrossProcessSessionsEvenWhenTokensCollide() {
+        val sameToken = { "deterministic-token" }
+        val firstProcess = AiProposalApprovalRegistry("session-a", tokenFactory = sameToken)
+        val secondProcess = AiProposalApprovalRegistry("session-b", tokenFactory = sameToken)
+        val ticket = firstProcess.issue("request", plan)!!
+        assertEquals(null, secondProcess.bind(
+            ticket, "request", "task", "step", "app.launch", mapOf("label" to "WeChat")
+        ))
+        val proof = firstProcess.bind(
+            firstProcess.issue("request-2", plan)!!, "request-2", "task", "step",
+            "app.launch", mapOf("label" to "WeChat")
+        )!!
+        assertFalse(secondProcess.consume(
+            proof, "task", "step", "app.launch", mapOf("label" to "WeChat")
+        ))
+    }
+}
