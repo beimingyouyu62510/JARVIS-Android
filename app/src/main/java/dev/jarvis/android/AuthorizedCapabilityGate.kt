@@ -58,9 +58,8 @@ internal class AuthorizedCapabilityGate(
 
     fun confirm(
         challengeId: String,
-        approved: Boolean,
         rootEvidence: RootAccessProbeResult?
-    ): AuthorizationResult = broker.confirm(challengeId, approved, rootEvidence)
+    ): AuthorizationResult = broker.confirm(challengeId, rootEvidence)
 
     /** Revokes a challenge when the owning coordinator abandons its task. */
     fun cancelChallenge(challengeId: String): Boolean =
