@@ -194,3 +194,19 @@ The current source path was reviewed end-to-end at code level. Preflight target 
 - Android CI #417 (run `51769611818`) and Android Instrumentation #101 (run `51769611850`) were triggered for this exact SHA. At documentation time both runs were pending after their `changes` jobs succeeded; no build/test success is claimed yet.
 - **Disposition:** `CORRECTED_PENDING` — code change committed, exact-SHA validation pending. If validation fails, diagnose and correct without weakening existing tests.
 - No app-launch security boundary or execution authority was relaxed. PR #1 remains Draft, open and unmerged.
+
+
+## App display-name punctuation and apostrophe matching — 2026-12-25
+
+- Exact code candidate: `ffd04129cf259cf47f78bd7e803f763776bfe530`.
+- Corrected app-target extraction to use the original user input rather than globally normalized command text. Only command-edge punctuation is trimmed; internal punctuation and repeated spaces are preserved for exact Android launcher-label matching.
+- Added JVM regressions for hyphens, commas, periods, parentheses, repeated internal spaces, and natural-language polite prefixes. Added apostrophe cases: `O'Reilly` and `Foo'Bar` are accepted as ordinary app-name characters, while a genuinely quoted target remains rejected as unsafe context.
+- A prior explanation incorrectly suggested hyphens were normalized away. Source inspection corrected that claim: hyphens already survived; the actual mismatch involved punctuation such as commas/periods and internal spacing.
+- Engineering failures caught before closure:
+  - Initial apostrophe implementation `aa3c815753f11791e4e7e5fcec527d1c50bdf0af` used malformed Kotlin character escaping; Android CI #422 and Instrumentation #106 failed. The implementation was corrected to compare the apostrophe character code (39), without weakening tests.
+  - Intermediate syntax correction `85a9e1bb61454fddb26025d9ef9aa71fe7ab5b3b` was constructed from an outdated Git tree and unintentionally omitted the new regression test. Diff review caught this before accepting its validation; the test was restored in `ffd04129`. Prevention: when creating Git trees/commits manually, always use the exact latest parent tree and inspect the full resulting diff, not only the intended file patch.
+- Android CI #424 (run `51776642124`) passed for exact SHA `ffd04129cf259cf47f78bd7e803f763776bfe530`: shell/KernelSU validation, Android Lint, JVM unit tests, Debug build, APK and KernelSU module artifact uploads all succeeded.
+- Android Instrumentation #108 (run `51776642176`) passed for the same exact SHA on API 35 AOSP ATD; instrumentation test execution and report upload succeeded. The new app-name planner regressions are JVM tests covered by Android CI; do not misattribute them to the instrumentation report.
+- **Disposition:** `PREVENTION_CLOSED` for the app-label punctuation/apostrophe planner behavior covered by the exact-SHA JVM and emulator suites. OnePlus 9 Pro / crDroid Android 17 validation remains pending.
+- No permissions, persistence fields, Root/Accessibility authority, execution routing, or automatic replay behavior changed. PR #1 remains open, Draft and unmerged.
+- Follow-up review identified a separate deterministic test gap: duplicate installed-app labels are safely rejected as ambiguous in `AndroidCapabilityAdapter`, but the branch lacks stable synthetic coverage of zero/one/multiple candidate resolution. Next bounded improvement: extract only the pure candidate-selection rule for JVM tests; do not add an app picker or relax exact-match safety without a demonstrated product need.
