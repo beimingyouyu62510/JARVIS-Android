@@ -150,3 +150,16 @@ The current source path was reviewed end-to-end at code level. Preflight target 
 - Therefore the previously recorded capacity concern is real but should be described precisely: a finite set of reviewed tasks (including tasks later moved to terminal states) can remain protected indefinitely; once all 100 snapshot slots are active or protected, new task creation fails closed. Separately, after 100 distinct review records, further feedback writes fail closed. This preserves history but can reduce availability after prolonged use.
 - Existing coverage verifies the individual policies (snapshot eviction protects referenced IDs; review history is bounded and never evicted; store failures do not publish memory state), but lacks an end-to-end saturation test exercising both repositories and the `TaskRuntime` callback together. This is the next useful regression test once a retention policy is chosen.
 - No code or data was changed. Do not automatically delete or rewrite user feedback. Keep the authoritative execution state separate from user-reported status. Status remains `UNRESOLVED` as a product-retention decision, not a current data-integrity failure.
+
+
+## Cross-repository retention capacity regression — 2026-12-25
+
+- Added `TaskRetentionCoordinationTest.fullReviewAndSnapshotCapacityFailClosedWithoutPartialTaskCreationOrHistoryLoss` as a JVM regression exercising the interaction between `TaskSnapshotRepository`, `RecoveryReviewRepository`, and `TaskLifecycleCoordinator`.
+- The test fills a one-record review store, verifies a rejected second review write leaves both repositories unchanged, then fills a two-snapshot store with one review-protected terminal task and one active `NEEDS_ATTENTION` task. A third task creation must fail closed before partial in-memory publication.
+- Reopening both repositories over the same stores preserves both authoritative task states and the existing review reference. No eviction, pruning, review rewrite, or new persistent field was introduced.
+- Exact code candidate: `8109f33fcb413cbb8e1ebc6b0fdbf77924306f02`.
+- Android CI #411 (run `51766519853`) passed for the exact SHA, including the owning JVM unit-test step, Android Lint, Debug build, shell/KernelSU validation, and APK/KernelSU artifact uploads.
+- Android Instrumentation #95 (run `51766519794`) passed for the same SHA on API 35 AOSP ATD; instrumentation report upload succeeded. This is complementary emulator validation; the new test itself is a JVM unit test covered by Android CI.
+- **Disposition:** `PREVENTION_CLOSED` for cross-repository fail-closed capacity coordination and preservation of existing review/snapshot data under the tested saturation scenario. The broader product retention policy remains `UNRESOLVED`: reviewed terminal snapshots may remain protected indefinitely, and full stores can reduce long-run availability.
+- No production behavior or user data changed. Preserve the existing policy until retention semantics are explicitly decided; do not silently prune review history or weaken protection for active / `NEEDS_ATTENTION` tasks.
+- OnePlus 9 Pro / crDroid Android 17 and physical process-kill timing remain separate, unverified device checks. PR #1 remains open, Draft, and unmerged.
