@@ -103,6 +103,7 @@ internal class AuthorizedTaskCoordinator(
             capabilityId = command.definition.id,
             arguments = command.arguments
         )
+        var sensitiveActionApproved = false
         try {
             val requested = gate.request(command, context, requestEvidence)
             val grant = when (requested) {
@@ -131,7 +132,10 @@ internal class AuthorizedTaskCoordinator(
                     when (val confirmed = gate.confirm(
                         requested.challengeId, proof, confirmationEvidence
                     )) {
-                        is AuthorizationResult.Granted -> confirmed.grant
+                        is AuthorizationResult.Granted -> {
+                            sensitiveActionApproved = true
+                            confirmed.grant
+                        }
                         AuthorizationResult.RootPermissionRequired -> {
                             gate.cancelChallenge(requested.challengeId)
                             registry.revokeChallenge(requested.challengeId)
@@ -176,8 +180,7 @@ internal class AuthorizedTaskCoordinator(
                     confidence = command.intentConfidence,
                     capabilityAvailable = true,
                     permissionGranted = true,
-                    userApproved = proposalApproved || (sensitiveActionTicket != null &&
-                        canonicalDefinition.risk != CapabilityRisk.READ_ONLY),
+                    userApproved = proposalApproved || sensitiveActionApproved,
                     destructiveActionsEnabled = false
                 )
             )
