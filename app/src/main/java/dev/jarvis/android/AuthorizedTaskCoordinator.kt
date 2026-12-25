@@ -123,40 +123,40 @@ internal class AuthorizedTaskCoordinator(
                         capabilityId = context.capabilityId,
                         arguments = context.arguments
                     )
-                    if (proof == null || !registry.consume(
-                        proof = proof,
-                        challengeId = requested.challengeId,
-                        taskId = taskId,
-                        stepId = context.stepId,
-                        capabilityId = context.capabilityId,
-                        arguments = context.arguments
-                    )) {
+                    if (proof == null) {
                         gate.cancelChallenge(requested.challengeId)
                         registry.revokeChallenge(requested.challengeId)
                         return reject(taskId, "SENSITIVE_ACTION_APPROVAL_INVALID")
                     }
                     when (val confirmed = gate.confirm(
-                        requested.challengeId, confirmationEvidence
+                        requested.challengeId, proof, confirmationEvidence
                     )) {
                         is AuthorizationResult.Granted -> confirmed.grant
                         AuthorizationResult.RootPermissionRequired -> {
                             gate.cancelChallenge(requested.challengeId)
+                            registry.revokeChallenge(requested.challengeId)
                             return reject(taskId, "ROOT_PERMISSION_REQUIRED")
                         }
                         is AuthorizationResult.Denied -> {
                             gate.cancelChallenge(requested.challengeId)
+                            registry.revokeChallenge(requested.challengeId)
                             return reject(taskId, confirmed.reason.name)
                         }
                         is AuthorizationResult.RequiresUserConfirmation -> {
                             gate.cancelChallenge(requested.challengeId)
+                            registry.revokeChallenge(requested.challengeId)
                             return reject(taskId, "UNEXPECTED_CONFIRMATION")
                         }
                     }
                 }
-                is CapabilityAuthorizationDecision.RootPermissionRequired ->
+                is CapabilityAuthorizationDecision.RootPermissionRequired -> {
+                    sensitiveActionTicket?.let { sensitiveApprovalRegistry?.revoke(it) }
                     return reject(taskId, "ROOT_PERMISSION_REQUIRED")
-                is CapabilityAuthorizationDecision.Rejected ->
+                }
+                is CapabilityAuthorizationDecision.Rejected -> {
+                    sensitiveActionTicket?.let { sensitiveApprovalRegistry?.revoke(it) }
                     return reject(taskId, requested.reason)
+                }
             }
 
             val consumed = gate.consume(command, context, grant.grantId, consumeEvidence)
