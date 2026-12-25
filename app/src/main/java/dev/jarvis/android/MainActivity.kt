@@ -675,15 +675,16 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
         // Prefer deterministic on-device handling for commands already understood locally.
         // Only requests outside the local capability grammar are sent to the configured AI provider.
-        val localCommand = LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan(message))
+        val localPlan = LocalTaskPlanner.plan(message)
+        val localCommand = LocalTaskDispatcher.dispatch(localPlan)
         if (localCommand is LocalTaskCommand.InvokeCapability) {
-            handleLocalChatMessage(message, null, localCommand)
+            handleLocalChatMessage(message, null, localPlan, localCommand)
             return
         }
 
         val configured = runCatching { runtime.aiCredentialStore.hasApiKey() }.getOrDefault(false)
         if (!configured) {
-            handleLocalChatMessage(message, null, localCommand)
+            handleLocalChatMessage(message, null, localPlan, localCommand)
             return
         }
 
@@ -760,10 +761,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private fun handleLocalChatMessage(
         message: String,
         preface: String?,
-        command: LocalTaskCommand = LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan(message))
+        plan: LocalTaskPlan = LocalTaskPlanner.plan(message),
+        command: LocalTaskCommand = LocalTaskDispatcher.dispatch(plan)
     ) {
         preface?.let { addChatMessage(false, it) }
-        val plan = LocalTaskPlanner.plan(message)
         AppLogger.info("task_planned", "Local task planner classified request", mapOf(
             "action" to plan.action.name,
             "input_chars" to message.length.toString()
