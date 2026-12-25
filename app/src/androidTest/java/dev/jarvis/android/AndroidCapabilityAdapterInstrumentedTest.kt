@@ -76,7 +76,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 var dispatchCount = 0
                 val adapter = AndroidCapabilityAdapter(activity) { dispatchCount += 1 }
 
-                val result = adapter.launchInstalledApp("JARVIS-APP-THAT-DOES-NOT-EXIST-9F3C")
+                val result = adapter.launchInstalledApp("JARVIS-UNLISTED-APP-9F3C")
 
                 assertTrue(result is AndroidCapabilityResult.AppNotFound)
                 assertEquals(0, dispatchCount)
@@ -104,12 +104,12 @@ class AndroidCapabilityAdapterInstrumentedTest {
                     it is TextView && it.isClickable && (it as TextView).text.toString() == "↑"
                 }.single()
 
-                input.setText("打开 JARVIS-APP-THAT-DOES-NOT-EXIST-9F3C")
+                input.setText("打开 JARVIS-UNLISTED-APP-9F3C")
                 assertTrue(send.performClick())
 
                 val expectedFeedback = SettingsStore.text(
-                    "没有找到名称完全匹配的已安装应用：JARVIS-APP-THAT-DOES-NOT-EXIST-9F3C",
-                    "No installed app with an exact matching name: JARVIS-APP-THAT-DOES-NOT-EXIST-9F3C"
+                    "没有找到名称完全匹配的已安装应用：JARVIS-UNLISTED-APP-9F3C",
+                    "No installed app with an exact matching name: JARVIS-UNLISTED-APP-9F3C"
                 )
                 assertTrue(findViews(activity.window.decorView) {
                     it is TextView && (it as TextView).text.toString().contains(expectedFeedback)
