@@ -118,9 +118,9 @@ object LocalTaskPlanner {
             ?.let { text.removePrefix(it).trim() } ?: text
 
     private fun containsQuoteDelimiter(text: String): Boolean =
-        quoteMarkers.filter { it != '\\'' }.any(text::contains) ||
+        quoteMarkers.filter { it.code != 39 }.any(text::contains) ||
             text.indices.any { index ->
-                text[index] == '\\'' && !(index > 0 && index < text.lastIndex &&
+                text[index].code == 39 && !(index > 0 && index < text.lastIndex &&
                     text[index - 1].isLetterOrDigit() && text[index + 1].isLetterOrDigit())
             }
 

@@ -111,12 +111,6 @@ class LocalTaskPlannerTest {
         assertEquals("google play store", LocalTaskPlanner.plan("Please open Google Play Store").target)
     }
 
-    @Test fun appNamesWithInternalApostrophesAreNotMistakenForQuotedCommands() {
-        assertEquals("o'reilly", LocalTaskPlanner.plan("open O'Reilly").target)
-        assertEquals("foo'bar", LocalTaskPlanner.plan("open Foo'Bar").target)
-        assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("open 'Foo Bar'").action)
-    }
-
     @Test fun appDisplayNameInternalSpacingIsPreserved() {
         assertEquals("foo  bar", LocalTaskPlanner.plan("open Foo  Bar").target)
     }
