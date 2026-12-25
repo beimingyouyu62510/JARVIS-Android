@@ -207,3 +207,18 @@ The current production sensitive path is system log capture: the user explicitly
 Required fix: a distinct process-local sensitive-action ticket/proof issued only from the positive UI callback and bound, after fresh task/challenge creation, to process session + challenge ID + task ID + step ID + capability ID + canonical argument digest + expiry. Consume once before Broker confirmation and policy execution. Reject expired/replayed/revoked/unknown/mismatched proofs. Keep AI proposal proof and Usage Access consent in separate types/flows. Preserve standalone Broker Root-preflight retry; coordinator task abandonment must revoke the challenge/proof. Add focused unit tests and end-to-end caller tests before changing capability risk classifications or AI allowlisting.
 
 Related lifecycle coverage gap: existing instrumentation covers Activity recreation and interruption/no replay for pending launch and first-use prompts, but not yet fresh-runtime reauthorization of a restored task ID or distinct task identity on user takeover.
+
+
+## Broker challenge approval proof integration and remaining validation gap (2026-12-26)
+
+The former `approveSensitiveAction: Boolean` path has been replaced on the working branch with a typed, process-local proof flow:
+
+- A positive system-log capture confirmation callback issues a short-lived opaque ticket bound to capability and canonical arguments.
+- After a fresh task and Broker challenge are created, the coordinator binds the ticket to process session, challenge ID, task ID, step ID, capability ID and arguments digest.
+- Broker confirmation requires the typed proof and consumes it once through the registry against the exact pending challenge request. A challenge ID alone cannot confirm an operation.
+- Root evidence is checked before proof consumption, so a standalone Root preflight failure leaves the same challenge/proof retryable. If the owning coordinator abandons the task, it cancels the challenge and revokes proof state.
+- AI proposal approval and Usage Access consent remain separate.
+
+The registry, Broker, gate and coordinator have focused unit tests. A further instrumentation test covers runtime restart: old RUNNING task becomes NEEDS_ATTENTION, old ID is not in the fresh runtime's executable task set, reauthorization with that ID is rejected, and takeover creates a distinct task ID. Task IDs now include UUIDs to prevent cross-process timestamp/sequence collisions.
+
+**Still not complete:** current-head CI and instrumentation have not yet been confirmed. The first run (`51856714900`, SHA `267c7c8...`) failed one gate-test fixture because the synthetic Root timestamp did not use the Broker's injected test clock; production Kotlin compilation succeeded, and the fixture was fixed afterward. The associated instrumentation run (`51856714924`) was still in progress and also targets the older SHA. Do not treat either run as validation of current head. Capability risk levels remain unchanged; AI eligibility remains separately allowlisted. Real-device testing on OnePlus 9 Pro remains pending.
