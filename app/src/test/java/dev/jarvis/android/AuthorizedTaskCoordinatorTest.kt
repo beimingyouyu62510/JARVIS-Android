@@ -112,6 +112,70 @@ class AuthorizedTaskCoordinatorTest {
         assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
     }
 
+    @Test fun rejectedSensitiveActionsDoNotLeakPendingChallenges() {
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { now })
+        val broker = ExecutionAuthorizationBroker(nowMillis = { now })
+        val coordinator = AuthorizedTaskCoordinator(lifecycle, AuthorizedCapabilityGate(broker))
+
+        repeat(130) { index ->
+            val pending = lifecycle.createForAuthorization("system.logcat.capture")
+            val result = coordinator.authorizeExisting(
+                pending.taskId,
+                command("system.logcat.capture"),
+                requestEvidence = root(),
+                confirmationEvidence = null,
+                consumeEvidence = null,
+                approveSensitiveAction = false
+            ) as AuthorizedTaskStartResult.Rejected
+
+            assertEquals("EXPLICIT_CONFIRMATION_REQUIRED", result.reason)
+            assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+        }
+    }
+
+    @Test fun failedRootConfirmationCancelsItsPendingChallenge() {
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { now })
+        val broker = ExecutionAuthorizationBroker(nowMillis = { now })
+        val coordinator = AuthorizedTaskCoordinator(lifecycle, AuthorizedCapabilityGate(broker))
+        val pending = lifecycle.createForAuthorization("system.logcat.capture")
+
+        val result = coordinator.authorizeExisting(
+            pending.taskId,
+            command("system.logcat.capture"),
+            requestEvidence = root(),
+            confirmationEvidence = root(status = RootProbeStatus.NOT_ROOT),
+            consumeEvidence = null,
+            approveSensitiveAction = true
+        ) as AuthorizedTaskStartResult.Rejected
+
+        assertEquals("ROOT_PERMISSION_REQUIRED", result.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
+
+        val retryTask = lifecycle.createForAuthorization("system.logcat.capture")
+        repeat(128) { index ->
+            val extraTask = lifecycle.createForAuthorization("system.logcat.capture")
+            val denied = coordinator.authorizeExisting(
+                extraTask.taskId,
+                command("system.logcat.capture"),
+                requestEvidence = root(),
+                confirmationEvidence = null,
+                consumeEvidence = null,
+                approveSensitiveAction = false
+            ) as AuthorizedTaskStartResult.Rejected
+            assertEquals("EXPLICIT_CONFIRMATION_REQUIRED", denied.reason)
+        }
+        val finalTask = lifecycle.createForAuthorization("system.logcat.capture")
+        val finalResult = coordinator.authorizeExisting(
+            finalTask.taskId,
+            command("system.logcat.capture"),
+            requestEvidence = root(),
+            confirmationEvidence = root(),
+            consumeEvidence = root(),
+            approveSensitiveAction = true
+        )
+        assertTrue(finalResult is AuthorizedTaskStartResult.Authorized)
+    }
+
     @Test fun sensitiveActionWithExplicitApprovalConsumesGrantBeforeRunning() {
         val (lifecycle, coordinator) = setup()
         val pending = lifecycle.createForAuthorization("system.logcat.capture")
