@@ -103,6 +103,18 @@ class LocalTaskPlannerTest {
         assertEquals("wechat", LocalTaskPlanner.plan("open WeChat app").target)
     }
 
+    @Test fun appDisplayNamePunctuationIsPreservedForExactMatching() {
+        assertEquals("foo-bar", LocalTaskPlanner.plan("open Foo-Bar").target)
+        assertEquals("foo, bar", LocalTaskPlanner.plan("打开 Foo, Bar").target)
+        assertEquals("foo.bar", LocalTaskPlanner.plan("open Foo.Bar!").target)
+        assertEquals("foo (beta)", LocalTaskPlanner.plan("打开 Foo (Beta)。").target)
+        assertEquals("google play store", LocalTaskPlanner.plan("Please open Google Play Store").target)
+    }
+
+    @Test fun appDisplayNameInternalSpacingIsPreserved() {
+        assertEquals("foo  bar", LocalTaskPlanner.plan("open Foo  Bar").target)
+    }
+
     @Test fun emptyAndUnrelatedCommandsStayUnknown() {
         assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("打开设置并删除数据").action)
         assertEquals(LocalTaskAction.UNKNOWN, LocalTaskPlanner.plan("open settings and delete data").action)
