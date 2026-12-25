@@ -337,3 +337,13 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - **Disposition:** `PREVENTION_CLOSED` for the repository-level restart classification/idempotency contract. Real abrupt process-kill timing and OnePlus 9 Pro / crDroid behavior remain pending.
 - **Prevention rule:** confirm the owning test source set compiles and runs as part of full CI; do not infer JVM test coverage from a green instrumentation workflow. Preserve exact-SHA attribution.
 - PR #1 remains open, Draft and unmerged.
+
+
+## App-launch vertical-slice review — 2026-12-25
+
+- Reviewed chat routing, AI proposal review, capability preflight, Usage Access consent, task authorization, Android Intent dispatch, foreground observation and lifecycle closure.
+- Confirmed non-dispatching exact-target preflight occurs before Usage Access consent and before task authorization. Unknown, ambiguous, missing-launch-intent and resolution-failure outcomes neither prompt nor dispatch. The resolved label/package identity remains Activity-memory-only and is revalidated immediately before launch.
+- Confirmed RUNNING is persisted before platform dispatch; with foreground verification enabled, VERIFYING / DISPATCHED is persisted before UsageEvents observation. Without independent foreground evidence, dispatch is not reported as success. Failures and durable closure errors have explicit non-success handling.
+- Feedback distinguishes dispatch acceptance from observed foreground entry and does not claim an in-app task completed.
+- No code change was warranted; no defect was found in this reviewed path. Avoid brittle UI tests without a stable seam. The remaining proof gap is integrated OnePlus 9 Pro / crDroid Android 17 device validation.
+- Docs-only checkpoint 8cffbdc67a0efb2e5787cd20317c65e3aaa0d861: CI #390 (run ID 51760326164) passed change detection and skipped expensive validation; Instrumentation #74 (run ID 51760326143) passed change detection and skipped emulator execution. Full code validation remains exact SHA cd9450a54ef34583bbba687e6e12f77988db5f85 (CI #389 run ID 51759736825; Instrumentation #73 run ID 51759736850).
