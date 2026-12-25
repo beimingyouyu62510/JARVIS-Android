@@ -73,20 +73,39 @@ object LocalTaskPlanner {
         }
         if (action != LocalTaskAction.UNKNOWN) return LocalTaskPlan(action, action.name.lowercase(), routeConfidence = 95)
 
-        val appPrefix = listOf("打开", "启动", "open ")
-            .firstOrNull { command.startsWith(it) }
-        if (appPrefix != null) {
-            val rawTarget = command.removePrefix(appPrefix).trim()
-            val target = rawTarget.removeSuffix(" 应用").removeSuffix(" app")
-                .removeSuffix("应用").trim()
-            if (target.length in 2..48 &&
-                target !in setOf("设置", "电池", "电池设置", "系统设置", "手机设置") &&
-                !unsafeCompoundAction.containsMatchIn(target)) {
-                return LocalTaskPlan(LocalTaskAction.OPEN_APP, "open_app", target, routeConfidence = 95)
-            }
+        // Extract the app label from the original input, not the globally normalized command.
+        // Command punctuation may be discarded at the edges, but punctuation inside a display
+        // name (for example "Foo.Bar" or "Foo, Bar") must survive exact PackageManager matching.
+        val target = extractAppTarget(input)
+        if (target != null && target.length in 2..48 &&
+            target !in setOf("设置", "电池", "电池设置", "系统设置", "手机设置") &&
+            !unsafeCompoundAction.containsMatchIn(target)) {
+            return LocalTaskPlan(LocalTaskAction.OPEN_APP, "open_app", target, routeConfidence = 95)
         }
         return unknown()
     }
+
+    private val trailingCommandPunctuation = setOf('，', '。', '！', '？', '、', ',', '.', '!', '?', ';', '；', ':', '：')
+
+    private fun extractAppTarget(input: String): String? {
+        var command = input.trim()
+        politePrefixes.firstOrNull { command.startsWith(it, ignoreCase = true) }
+            ?.let { command = command.substring(it.length).trim() }
+
+        val prefix = listOf("打开", "启动", "open ")
+            .firstOrNull { command.startsWith(it, ignoreCase = true) } ?: return null
+        var target = command.substring(prefix.length).trim()
+        target = target.trimEnd { it in trailingCommandPunctuation }.trim()
+        target = target.removeSuffixIgnoreCase(" 应用")
+            .removeSuffixIgnoreCase(" app")
+            .removeSuffixIgnoreCase("应用")
+            .trim()
+            .lowercase()
+        return target
+    }
+
+    private fun String.removeSuffixIgnoreCase(suffix: String): String =
+        if (endsWith(suffix, ignoreCase = true)) dropLast(suffix.length) else this
 
     private fun normalize(input: String): String = input.trim().lowercase()
         .replace(Regex("[\\t\\n\\r]+"), " ")
