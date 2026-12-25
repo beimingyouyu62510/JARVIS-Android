@@ -203,6 +203,7 @@ internal class AuthorizedTaskCoordinator(
     }
 
     private fun reject(taskId: String, reason: String): AuthorizedTaskStartResult.Rejected {
+        sensitiveApprovalRegistry?.revokeTask(taskId)
         if (lifecycle.get(taskId)?.state == TaskState.VALIDATING) {
             lifecycle.cancel(taskId)
         }
