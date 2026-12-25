@@ -563,3 +563,12 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Replaced it with a public view-tree assertion against the retained dialog's visible `window.decorView`, reusing `findViews`; message verification continues through `android.R.id.message`.
 - Fix commit: `d4fba8fe1b34525f0e3eeb499e65b590f45d7271`. Exact-SHA CI and instrumentation remain pending.
 - Confirmed full-PR-diff detection selected real `validate` and `instrumentation` jobs for the preceding branch head. Those jobs do not validate the subsequent assertion fix.
+
+
+## 2026-12-26 — first-use privacy prompt/cancellation validation closed
+
+- Candidate `da32783e290775e64f3099b317b0e2a93975a229` passed Android CI run `51815771475` and API 35 AOSP ATD Instrumentation run `51815771455`.
+- Instrumentation JUnit report: 34 tests, 0 failures, 0 errors, 0 skipped. Both the first-use privacy prompt and cancellation tests passed in the same run; related permission denial/revocation, exact app resolution/dispatch and no-replay recovery tests passed too.
+- CI full-PR-diff detection is confirmed to select downstream validation for source changes even when later commits only update documentation.
+- Closed: the test-source compile/assertion regression. Not closed: real-device validation, end-to-end target-app task completion, or any claim beyond the tested app-launch/foreground evidence boundary.
+- PR #1 remains Draft, open and unmerged.
