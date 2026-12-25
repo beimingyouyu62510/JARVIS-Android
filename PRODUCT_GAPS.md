@@ -117,3 +117,41 @@ Limitations / follow-up controls:
 - A `NEEDS_ATTENTION` task may retain its old execution identity in the current in-memory history object, but state-machine transitions prohibit it from returning to execution; the durable snapshot does not persist that identity. Do not interpret retained identity as a reusable authorization ticket.
 
 Disposition: no immediate lifecycle/recovery code change justified by this static pass. Preserve current no-replay behavior. Next implementation work should first build typed, task-scoped approval provenance and explicit invalidation hooks, then add the integrated recovery/user-takeover tests; do not change risk classifications or expand the AI allowlist ahead of those controls. PR #1 remains Draft/open/unmerged.
+
+
+### Approval-provenance implementation contract — 2026-12-26 (design locked, production behavior unchanged)
+
+A second pass traced the actual proposal mailbox and Activity review lifecycle through `AiPlanningCoordinator.kt` and `MainActivity.kt`.
+
+Observed lifecycle facts:
+
+- `AiPlanningCoordinator` owns a process-local completion mailbox. A completed proposal remains pending until the Activity acknowledges its exact request ID; a recreated Activity can receive that pending event again.
+- `MainActivity` reconstructs a validated plan from the mailbox event and only invokes the positive review callback after the user presses the review card's explicit approve button. The negative button acknowledges and discards the proposal.
+- The proposal's request ID is a correlation identifier, not a security credential. The Activity's local `pendingAiPlan` is not persisted; after process death the process session changes and unresolved proposals are reconciled as interrupted, not restored for execution.
+- The `userConfirmed` Boolean in `ValidatedAiPlan.toCommandAfterUserReview` is a local guard only. It is not passed as authorization provenance to the coordinator or broker.
+
+Required approval-context design before higher-risk capability enablement:
+
+1. **Separate intent from approval.** Record the request origin (direct user instruction, AI proposal, post-handoff restatement) independently from approval. A direct instruction expresses user intent but must not silently satisfy a sensitive-action confirmation requirement. Usage Access is privacy consent for observation only and must never satisfy action approval.
+2. **Use app-issued opaque context, not a Boolean.** The exact UI approval callback may request a short-lived, process-local approval ticket from an application-owned issuer. Its internal record binds the current process-session ID, exact proposal request ID, capability ID, canonical argument digest and expiry. Model output cannot construct or modify it. The ticket is not Parcelable, persisted, serialized into task snapshots, or exposed as a user-editable value.
+3. **Bind to the actual task at authorization time.** The coordinator creates a fresh task and binds/consumes the ticket to that task ID and step ID before broker authorization. It rejects expired, already-consumed, wrong-session, wrong-request, wrong-capability, changed-argument, cancelled, replaced or unknown tickets. A successful bind is one-shot. No approval object is accepted from a restored task.
+4. **Keep explicit confirmation separate.** For a broker challenge, the app must obtain a fresh explicit confirmation event for that exact challenge and exact operation, then pass a typed confirmation proof to the coordinator/broker. The broker challenge ID alone is not proof that the user approved it. Never infer approval from Usage Access, a generic `explicitUserConfirmation` flag, or a previous task.
+5. **Invalidate at every ownership boundary.** Revoke pending proposal tickets on Cancel, proposal replacement, mailbox acknowledgement without approval, review dismissal/Activity loss where the review cannot be reconstructed, task cancellation, task rejection, timeout, or process-session change. If the Activity is recreated and the same mailbox proposal is reconstructed, require the user to click Approve again; do not carry an already-issued ticket across Activity instances. Process death invalidates all tickets by construction.
+6. **Treat takeover as a new authorization episode.** A task in `AWAITING_USER` remains non-resumable. A user restatement creates a new task ID, new step/attempt identity, and fresh intent/approval evaluation. Never attach the old task's approval context to the replacement task.
+7. **Keep eligibility separate from risk.** AI proposal capability allowlisting remains an explicit application-owned allowlist. Raising a capability's risk must not implicitly make it AI-eligible; expanding AI eligibility must not lower its risk.
+
+Required regression matrix before enabling any capability above `READ_ONLY` or expanding the AI allowlist:
+
+- exact proposal approved -> exactly one ticket bind and at most one dispatch;
+- proposal cancelled / replaced / acknowledged without approval -> no ticket and no dispatch;
+- wrong request ID, capability, canonical arguments, task ID or step ID -> rejected;
+- expired, replayed, revoked or unknown ticket -> rejected;
+- Activity recreation -> proposal may be reconstructed from mailbox, but approval must be clicked again;
+- process death/restart -> old ticket cannot be restored or consumed;
+- task cancellation/rejection and coordinator handoff -> pending ticket/challenge revoked;
+- user takeover -> new task identity and fresh authorization; old task remains non-executable;
+- Usage Access consent alone -> never satisfies action approval;
+- explicit challenge approval -> bound to that challenge and exact task/capability/arguments, consumed once;
+- dispatch is impossible before authorization proof is validated and consumed.
+
+Implementation sequencing: first introduce and unit-test the ephemeral issuer/registry and typed provenance model; next thread typed provenance through the real review callback -> `executeCapability` -> coordinator -> broker -> policy path; then add integrated Activity/recovery/takeover tests. Only after those tests pass should registry risk levels or AI eligibility change. Until then, keep the current `READ_ONLY` classification, allowlist and dispatch behavior unchanged. No production code or authorization behavior was changed in this design pass.
