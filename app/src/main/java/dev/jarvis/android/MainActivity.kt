@@ -1009,9 +1009,9 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                         showPrompt = { resolvedTarget ->
                             showFirstUseForegroundVerificationPrompt(command, resolvedTarget)
                         },
-                        authorizeAndExecute = { resolvedTarget ->
+                        authorizeAndExecute = { launchTarget ->
                             executeAuthorizedAndroidCapability(command, "app.launch") {
-                                platformAdapter.launchResolvedApp(expectedAppTarget ?: resolvedTarget)
+                                platformAdapter.launchResolvedApp(launchTarget)
                             }
                         },
                         reject = ::reportAppResolutionFailure
