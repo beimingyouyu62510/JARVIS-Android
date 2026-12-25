@@ -5,10 +5,10 @@
 ## Live continuation state — 2026-12-25
 
 - **Repository / branch:** `beimingyouyu62510/JARVIS-Android` / `work/ai-transcript-process-recovery`.
-- **Latest validated product candidate:** `b104f354f0d927eaf873aa9a35591cdb25773d64`.
-- **Android CI #384** (run ID `51687017102`): **success** for the exact candidate SHA.
-- **Android Instrumentation #68** (run ID `51687017051`): **success** for the same SHA on API 35 AOSP ATD. Report: 31 tests, zero failures/errors/skips; the first-use prompt interruption, settings-handoff interruption and settings-only return tests passed.
-- Documentation-only checkpoints followed the validated product candidate; they do not change the code validation attribution.
+- **Latest validated product/test candidate:** `cd9450a54ef34583bbba687e6e12f77988db5f85`.
+- **Android CI #389** (run ID `51759736825`): **success** for the exact candidate SHA, including Lint, JVM unit tests, Debug build and APK/module artifacts.
+- **Android Instrumentation #73** (run ID `51759736850`): **success** for the same SHA on API 35 AOSP ATD. Report: 31 instrumentation tests, zero failures/errors/skips. The newly added process-restart-after-dispatch regression is a JVM test, covered by Android CI's unit-test step rather than the instrumentation report.
+- The new JVM regression verifies a persisted `VERIFYING / DISPATCHED` task is recovered as `NEEDS_ATTENTION` by a fresh repository instance, without replay, with dispatch timestamp preserved and recovery idempotent. A missing JUnit `assertTrue` import was corrected in a test-only follow-up; no assertions were weakened.
 - **PR #1:** open, Draft and unmerged. Keep it Draft; passing checks do not authorize merge.
 - **Device validation:** OnePlus 9 Pro LE2120 / crDroid Android 17 remains pending. Emulator evidence is not physical-device evidence.
 - **End-to-end boundary:** the complete chat UI → AI review → authorization → real Intent dispatch → foreground observation → final user feedback / process recovery journey is not yet proven as one integrated real-device flow.
@@ -52,3 +52,6 @@
 - **Durable engineering rules:** [ENGINEERING_PLAYBOOK.md](ENGINEERING_PLAYBOOK.md).
 - **Process decisions and failure learning:** [Autonomous Evolution Batch Log](docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md).
 - Before code changes, fetch the live branch and verify its exact head SHA. Attribute every validation result to its exact SHA. Keep code validation, device validation and merge authorization separate.
+
+
+Latest validated exact SHA: `cd9450a54ef34583bbba687e6e12f77988db5f85` (CI #389 / Instrumentation #73). The emulator suite is not evidence of a real process kill or physical-device behavior. Continue with the integrated app-launch path review and prepare a minimal OnePlus 9 Pro validation checklist.
