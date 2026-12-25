@@ -48,6 +48,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     // Retained only with the in-memory command; never persisted across process death.
     private var pendingForegroundSetupTarget: InstalledAppTarget? = null
     private var pendingForegroundSetupConfirmationShown = false
+    internal var firstUseForegroundVerificationDialog: AlertDialog? = null
+        private set
     private val voiceInputRequestCode = 8101
     private val runtime: TaskRuntime get() = (application as JarvisApplication).taskRuntime
     private val busy: AtomicBoolean get() = runtime.busy
@@ -870,7 +872,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         resolvedTarget: InstalledAppTarget
     ) {
         SettingsStore.appForegroundVerificationPromptPending = true
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle(SettingsStore.text("开启应用前台验证？", "Enable app foreground verification?"))
             .setMessage(SettingsStore.text(
                 "为了确认 JARVIS 是否成功打开了你指定的应用，需要 Android 的“使用情况访问权限”。开启后，JARVIS 只会在本次打开应用的任务中，检查指定应用是否进入前台；不会建立使用统计、保存事件历史或上传这些记录。它不能证明应用内部操作已经完成。你可以随时在系统设置中撤销权限。\n\n不启用也可以继续打开应用，只是 JARVIS 无法自动确认是否进入前台。",
@@ -918,7 +920,14 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             .setOnCancelListener {
                 cancelFirstUseForegroundVerificationPrompt()
             }
-            .show()
+            .create()
+        firstUseForegroundVerificationDialog = dialog
+        dialog.setOnDismissListener {
+            if (firstUseForegroundVerificationDialog === dialog) {
+                firstUseForegroundVerificationDialog = null
+            }
+        }
+        dialog.show()
     }
 
     private fun cancelFirstUseForegroundVerificationPrompt() {
