@@ -236,3 +236,15 @@ The current source path was reviewed end-to-end at code level. Preflight target 
 - Android Instrumentation #114 (run `51779318908`) passed for the same SHA on API 35 AOSP ATD. The five coordinator tests are JVM tests covered by Android CI, not instrumentation-report tests.
 - **Disposition: `PREVENTION_CLOSED`** for preflight ordering and rejection-before-authorization behavior under the tested JVM/emulator conditions. This does not replace OnePlus 9 Pro / crDroid Android 17 validation or prove the complete chat-to-real-launch journey end-to-end.
 - No permission policy, task persistence semantics, user-facing interaction, Root/Accessibility authority, or replay behavior changed. PR #1 remains open, Draft and unmerged.
+
+
+## Chat-to-app-launch unknown-target rejection — validated (2026-12-25)
+
+- Exact code candidate: `3d3dc70853061d914ba79e90a6f5a3f8d2635e9b`.
+- Added instrumentation test `chatComposerRoutesUnknownAppLaunchLocallyAndReportsExactNotFoundWithoutPrompt`. It launches MainActivity, submits an unknown app name through the real chat composer, verifies the rendered exact not-found feedback, and verifies that neither first-use Usage Access prompt nor settings-handoff marker was set.
+- The test exercises chat UI → local-first routing/planning → local capability dispatch → exact installed-app resolution → user-visible rejection. It does not launch an app and does not prove the successful app-launch journey.
+- Android CI #436 (run `51783055789`) passed for the exact code SHA, including JVM unit tests, Android Lint, Debug build, Shell/KernelSU checks and artifact uploads.
+- Android Instrumentation #121 (run `51783055790`) passed on API 35 AOSP ATD. The emulator executed 32 instrumentation tests and Gradle reported `BUILD SUCCESSFUL`; the instrumentation result artifact was uploaded (artifact ID `17847409503`). This chat-composer regression is an instrumentation test, not a JVM test.
+- Two earlier test attempts exposed incorrect test expectations, not product defects: first the expected feedback text did not match the actual product wording; then the test expected uppercase app text although the planner normalizes the target to lowercase. The final test expectation now matches the actual user-visible normalized output. No production behavior was weakened to make the test pass.
+- **Disposition: `PREVENTION_CLOSED`** for the tested unknown-target rejection route: no extra permission prompt and no launch. Successful unique-target flow, real app launch, full chat-to-foreground verification, process-death boundaries, and OnePlus 9 Pro / crDroid Android 17 remain unverified.
+- No permission policy, persistent data, Root/Accessibility authority, execution authority, or replay behavior changed. PR #1 remains open, Draft and unmerged.
