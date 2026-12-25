@@ -197,6 +197,27 @@ class AuthorizedTaskCoordinatorTest {
 
         assertEquals(TaskState.RUNNING, result.task.state)
     }
+    @Test fun sensitiveApprovalTicketCannotAuthorizeASecondTask() {
+        val (lifecycle, coordinator, registry) = setup()
+        val cmd = command("system.logcat.capture")
+        val ticket = registry.issue(cmd.definition.id, cmd.arguments)!!
+
+        val firstTask = lifecycle.createForAuthorization(cmd.definition.id)
+        val first = coordinator.authorizeExisting(
+            firstTask.taskId, cmd, root(), root(), root(),
+            sensitiveActionTicket = ticket
+        )
+        assertTrue(first is AuthorizedTaskStartResult.Authorized)
+
+        val secondTask = lifecycle.createForAuthorization(cmd.definition.id)
+        val replay = coordinator.authorizeExisting(
+            secondTask.taskId, cmd, root(), root(), root(),
+            sensitiveActionTicket = ticket
+        ) as AuthorizedTaskStartResult.Rejected
+        assertEquals("SENSITIVE_ACTION_APPROVAL_INVALID", replay.reason)
+        assertEquals(TaskState.CANCELLED, lifecycle.get(secondTask.taskId)?.state)
+    }
+
     @Test fun lowTrustedIntentConfidenceHandsOffWithoutEnteringRunning() {
         val (lifecycle, coordinator) = setup()
         val pending = lifecycle.createForAuthorization("android.settings.open")
