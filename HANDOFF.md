@@ -295,3 +295,12 @@ The post-settings confirmation predicate has unit coverage, and production `onRe
 - Production `onDestroy()` now dismisses and clears both dialog references. Artifact `17864410062` was inspected across all per-test Logcat files; no `WindowLeaked` or leaked-window signature was found.
 - This supersedes the earlier “Next focused test — post-settings confirmation” item: that UI coverage is now implemented and validated.
 - Evidence is API 35 emulator-only. OnePlus 9 Pro / crDroid Android 17 behavior and successful completion of any task inside a launched target app remain unverified. PR #1 stays Draft/open/unmerged.
+
+
+### 2026-12-26 — first-use Continue without verification passed
+
+- Exact code head `ccde9fd5c4c25c73220f53ba5dab836021e2479d` passed Android CI run `51826122742` and API 35 AOSP ATD Instrumentation run `51826122696`.
+- JUnit artifact `17864557174`: 38 tests, 0 failures, 0 errors, 0 skipped. The added `continuingFirstUsePromptWithoutVerificationDispatchesOnceAndReportsUnverifiedLaunch` test is explicitly present and passed.
+- The real chat-composer path verifies no dispatch before choice, one dispatch after “Continue, but don't verify”, verification remains disabled, and final user feedback explicitly says foreground entry was not independently confirmed.
+- All 40 per-test output/logcat text files were checked; no `WindowLeaked` signature was found.
+- This closes only that first-use branch on API 35 AOSP ATD. It is not OnePlus 9 Pro validation, not proof of positive foreground observation, and not proof of an in-app task completing. PR #1 remains Draft/open/unmerged.
