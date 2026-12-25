@@ -593,3 +593,14 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - The test proves the no-verification choice dispatches exactly once only after user action, keeps foreground verification disabled, and presents explicit unverified feedback. It does not claim foreground verification or target-app task completion.
 - Inspected all 40 per-test output/logcat text files; no `WindowLeaked` signature was present.
 - **Disposition: `PREVENTION_CLOSED`** for this tested branch on API 35 AOSP ATD. OnePlus 9 Pro / crDroid Android 17 integrated validation remains pending. PR #1 remains Draft, open and unmerged.
+
+
+## 2026-12-26 — positive Usage Access foreground observation closed
+
+- Exact candidate 60c6309211c4fd0955b1f7c19d22a38e6ae44693 passed Android CI 51828578965 and API 35 AOSP ATD Instrumentation 51828579000.
+- CI completed shell/KernelSU validation, Android Lint, JVM unit tests, Debug build and APK/module artifact uploads successfully.
+- Instrumentation artifact 17865297277 reports 39 tests, 0 failures, 0 errors, 0 skipped. The positive real-system-event test grantedUsageAccessObservesTheRealForegroundHomePackage passed.
+- The test temporarily grants Usage Access, starts the system HOME activity, and verifies that the production observer sees the exact expected package's real UsageEvents foreground event with timestamp at/after dispatch start; cleanup restores the original app-op.
+- Prior failure on c034abfbd87575521dd7c7ba6261ffdb0b292df6 was a test fixture assumption (ATD did not resolve a Settings activity), before the observer positive assertion. The fixture was changed to HOME; no observer assertion was relaxed.
+- All 41 per-test Logcat files were checked; no WindowLeaked signature was present.
+- Disposition: PREVENTION_CLOSED for this positive observer path on API 35 AOSP ATD. Still pending: OnePlus 9 Pro / crDroid Android 17 integrated validation and any claim of completion inside a target app. PR #1 remains Draft, open and unmerged.
