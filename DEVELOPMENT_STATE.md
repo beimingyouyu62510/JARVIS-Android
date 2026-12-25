@@ -456,3 +456,15 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Inspected all 40 per-test output/logcat text files in the artifact; no `WindowLeaked` / leaked-window signature was found. This is bounded evidence for this emulator run, not a universal leak-free guarantee.
 - **Disposition: `PREVENTION_CLOSED`** for the tested first-use “continue without verification” branch on API 35 AOSP ATD. It does not prove Usage Access grant flow, independently verified foreground entry, OnePlus 9 Pro / crDroid Android 17 behavior, or completion of any task inside the launched target app.
 - No new permission authority, Root/Accessibility execution, persistent command storage, or replay behavior was introduced. PR #1 remains Draft, open and unmerged.
+
+
+## First positive foreground observation on granted Usage Access — validated (2026-12-26)
+
+- Exact code candidate: 60c6309211c4fd0955b1f7c19d22a38e6ae44693.
+- The preceding candidate c034abfbd87575521dd7c7ba6261ffdb0b292df6 had one instrumentation failure because API 35 AOSP ATD did not expose a resolvable Settings activity; the test failed at environment setup, before exercising the observer's positive event assertion. This was a test-environment assumption, not evidence of an observer logic failure.
+- Corrected only the instrumentation fixture: use the system HOME activity/package as the real foreground target, retain actual Usage Access app-op grant, query UsageEvents through AppForegroundObserver, and require an Observed result with event timestamp no earlier than dispatch start. No assertion was weakened and no production behavior changed.
+- Android CI run 51828578965: success. Shell/KernelSU checks, Lint, JVM unit tests, Debug build and APK/KernelSU artifact uploads passed.
+- API 35 AOSP ATD Instrumentation run 51828579000: success. JUnit artifact 17865297277 reports 39 tests, 0 failures, 0 errors, 0 skipped. The positive test grantedUsageAccessObservesTheRealForegroundHomePackage is explicitly present and passed.
+- Inspected all 41 per-test Logcat text files in the artifact; no WindowLeaked signature was found.
+- Disposition: PREVENTION_CLOSED for the tested real UsageEvents positive-observation path on API 35 AOSP ATD. This demonstrates observation of the HOME package after it enters foreground, not yet the integrated chat → consent → target-app launch → foreground verification flow on the target phone.
+- OnePlus 9 Pro / crDroid Android 17 permission/settings and integrated foreground verification remain pending. Foreground entry still does not prove completion of a task inside the target app. PR #1 remains Draft, open and unmerged.
