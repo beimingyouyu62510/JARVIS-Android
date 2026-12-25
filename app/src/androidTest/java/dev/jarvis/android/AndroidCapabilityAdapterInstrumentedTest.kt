@@ -129,6 +129,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
     fun chatComposerShowsFirstUsePrivacyPromptForAnExactInstalledAppWithoutAuthorizingOrLaunching() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         var previousSettings: List<Boolean>? = null
+        var firstUseDialog: AlertDialog? = null
         try {
             scenario.onActivity { activity ->
                 previousSettings = listOf(
@@ -168,6 +169,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 val dialog = activity.firstUseForegroundVerificationDialog
                 assertNotNull("The first-use privacy dialog must be retained while visible.", dialog)
                 assertTrue("The first-use privacy dialog must be showing.", dialog!!.isShowing)
+                firstUseDialog = dialog
                 val message = dialog.findViewById<android.widget.TextView>(android.R.id.message)
                 assertTrue(findViews(dialog.window!!.decorView) {
                     it is TextView && it.text.toString() == expectedTitle
@@ -178,6 +180,9 @@ class AndroidCapabilityAdapterInstrumentedTest {
             assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
         } finally {
             scenario.close()
+            firstUseDialog?.let { dialog ->
+                assertFalse("The first-use privacy dialog must be dismissed with its Activity.", dialog.isShowing)
+            }
             previousSettings?.let { previous ->
                 SettingsStore.appForegroundVerificationEnabled = previous[0]
                 SettingsStore.appForegroundVerificationConsentChoiceRecorded = previous[1]
