@@ -30,7 +30,7 @@ sealed class AuthorizationResult {
     data class Denied(val reason: Reason) : AuthorizationResult()
 
     enum class Reason {
-        INVALID_CONTEXT, UNKNOWN_OR_INVALID_CAPABILITY, USER_DECLINED,
+        INVALID_CONTEXT, UNKNOWN_OR_INVALID_CAPABILITY, USER_DECLINED, APPROVAL_PROOF_INVALID,
         EXPIRED, REPLAYED, CONTEXT_MISMATCH, CAPACITY_REACHED
     }
 }
@@ -131,7 +131,7 @@ internal class ExecutionAuthorizationBroker(
         }
         if (!consumeSensitiveApproval(approvalProof, challengeId, challenge.request)) {
             pending.remove(challengeId)
-            return AuthorizationResult.Denied(AuthorizationResult.Reason.USER_DECLINED)
+            return AuthorizationResult.Denied(AuthorizationResult.Reason.APPROVAL_PROOF_INVALID)
         }
         val accepted = validateCapability(
             CapabilityRequest(challenge.request.capabilityId, challenge.request.arguments)
