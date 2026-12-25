@@ -407,3 +407,13 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Status: `CORRECTED_PENDING`. New exact-SHA CI and instrumentation results are required before closure. The earlier instrumentation pass does not clear the JVM failure.
 - PR #1 remains open, Draft and unmerged.
 
+
+## Terminal history fixture correction — validation and prevention closure — 2026-12-25
+
+- The failing CI #402 / run `51764009728` was associated with pre-correction code candidate `995b21da8bd02cd11bf9438ca59bd6f80dead397`, not the corrected code SHA. Its failing JVM test was `TaskRecoveryPresentationTest.recentTerminalHistoryShowsOnlyTrueTerminalStatesNewestFirstAndIsBounded`; API 35 Instrumentation #86 passing on the old SHA did not validate that JVM test.
+- Root cause recorded: the fixture copied snapshots to update times earlier than their dispatch evidence, violating the constructor invariant. Correction in `8d58abe7ebc21db1528194ab2e9236c0cb28a326` sets creation time 0 and dispatch time 50, so every updated timestamp remains later than dispatch.
+- Exact-SHA Android CI #403 / run `51764569701`: success, including full unit tests, lint, Debug build, shell/KernelSU checks and artifacts.
+- Exact-SHA API 35 Instrumentation #87 / run `51764569684`: success.
+- Documentation HEAD `50fb0d8f19ee7fca872b8b4d79079de9087cd4a4` then passed docs-only change detection in CI #404 / run `51764603243` and Instrumentation #88 / run `51764603222`; expensive jobs were correctly skipped.
+- Learning/prevention: for every copied task snapshot in a test fixture, validate the entire temporal invariant `createdAt <= dispatchAt <= updatedAt`, not only the newly assigned field. Keep CI evidence attached to the exact SHA that actually ran; do not infer the tested SHA from the latest PR HEAD alone.
+- **Disposition: `PREVENTION_CLOSED`** for this test-only defect. No production behavior, state invariant, permission, persistence scope or execution authority changed. Device validation remains a separate open item.
