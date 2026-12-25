@@ -146,3 +146,14 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - **Disposition:** `PREVENTION_CLOSED` for the durable-store restart classification contract under the repository test double and the exact-SHA CI/emulator suites. This does not simulate an actual Android process kill or prove OnePlus 9 Pro behavior.
 - Process improvement: after adding a test, validate the test in its owning source set as well as the full CI pipeline; instrumentation success alone cannot establish JVM test compilation. The missing JUnit import was a test-source compile issue, not a product-code defect.
 - PR #1 remains open, Draft and unmerged.
+
+
+## App-launch vertical-slice source review — 2026-12-25
+
+- Traced the current MainActivity path from local chat planning and AI proposal review through capability routing, exact app preflight, first-use Usage Access consent, one-shot authorization, Intent dispatch, foreground observation and task closure.
+- Ordering confirmed: app target resolution is non-dispatching and occurs before first-use Usage Access consent and before task authorization. Unknown, ambiguous, missing-launch-intent and resolution-failure cases stop without requesting Usage Access or dispatching an Intent. A resolved package identity is retained only in Activity memory across consent/settings handoff and revalidated immediately before dispatch.
+- Task lifecycle: authorization persists the RUNNING boundary before the platform call. When foreground verification is enabled and available, VERIFYING / DISPATCHED is durably recorded before UsageEvents observation. Otherwise, dispatch completion is recorded and classified as NEEDS_ATTENTION unless independent foreground evidence exists. Adapter failures and invalid targets close as FAILED; durable closure failures produce an explicit warning and prohibit blind retry.
+- User feedback distinguishes launch requested from target observed in foreground and explicitly states that foreground evidence does not prove an in-app operation completed.
+- No source change was justified by this review. The remaining gap is integrated UI/device evidence, not a confirmed defect. Avoid adding brittle Activity tests solely to mirror private orchestration; add coverage only when a stable seam protects a meaningful boundary.
+- Next proof step: OnePlus 9 Pro LE2120 / crDroid Android 17 validation of exact app resolution, consent choices, foreground verification, process interruption and honest final feedback. Emulator results do not substitute for this.
+- Docs-only branch head 8cffbdc67a0efb2e5787cd20317c65e3aaa0d861: Android CI #390 (run ID 51760326164) passed its change-detection job and correctly skipped the expensive validation job; Instrumentation #74 (run ID 51760326143) passed change detection and correctly skipped emulator execution. Full code validation remains attributed to exact code SHA cd9450a54ef34583bbba687e6e12f77988db5f85 (CI #389 / Instrumentation #73).
