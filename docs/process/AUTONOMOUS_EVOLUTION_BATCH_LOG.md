@@ -790,3 +790,16 @@ Security boundary still intentionally retained:
 **Decision:** do not rename the Boolean or weaken confirmation. Introduce a separate process-local sensitive-action ticket/proof issued only from the positive confirmation UI callback, then bind it to process session, challenge ID, task ID, step ID, capability ID, canonical argument digest and expiry. Consume once before Broker confirmation and policy execution. Add mismatch/expiry/replay/revocation/process-restart/Root-retry/task-abandonment tests, plus restored-task and takeover lifecycle regressions. Keep AI proposal approval and Usage Access consent separate. Do not change risk levels or AI eligibility until the proof path and regression matrix pass.
 
 **Code changes:** none in this audit slice. This is a documented security boundary, not a claim of completed sensitive-action authorization.
+
+
+## Batch: Typed sensitive-action approval and restored-task identity (2026-12-26)
+
+**Implementation:**
+- Added a separate `SensitiveActionApprovalRegistry` with opaque UI ticket and Broker challenge proof types; exact capability/argument/task/step/challenge/process-session binding; expiry, replay protection, capacity bounds and revocation.
+- The positive system-log capture confirmation callback issues the ticket. The ticket flows through `MainActivity` and `DiagnosticTaskRunner` into `AuthorizedTaskCoordinator`.
+- Coordinator binds it to the exact Broker challenge. `ExecutionAuthorizationBroker.confirm` now requires a `BrokerChallengeApprovalProof`, and the Broker consumes it through an injected verifier against the stored request. The former Boolean approval argument is removed from coordinator/Broker APIs.
+- Root preflight precedes proof consumption to preserve standalone retry. Coordinator cancellation/abandonment and exceptional paths clean challenge/proof state.
+- AI proposal approval remains independent; Usage Access is not action approval; risk levels and AI allowlist unchanged.
+- Task IDs now include a random UUID to prevent a timestamp + per-process counter collision after process restart. Added an instrumentation regression proving a recovered task ID cannot be reauthorized by a fresh runtime and takeover uses a distinct task ID.
+
+**Validation:** run `51856714900` on older SHA `267c7c8...` compiled production Kotlin but failed one unit test due to a test-only clock mismatch in `AuthorizedCapabilityGateTest`; fixed fixture now injects the same test clock. Run `51856714924` on the same old SHA was still running at last observation. Current branch head `d46c021...` has not yet been validated by fresh workflows. No claims of completion/passing are made. PR #1 remains Draft/open/unmerged.
