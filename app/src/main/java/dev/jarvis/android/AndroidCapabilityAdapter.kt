@@ -32,22 +32,12 @@ internal class AndroidCapabilityAdapter(
 
     fun resolveInstalledApp(requestedLabel: String): InstalledAppResolution = try {
         val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val matches = activity.packageManager.queryIntentActivities(query, 0).mapNotNull { item ->
+        val candidates = activity.packageManager.queryIntentActivities(query, 0).mapNotNull { item ->
             val label = item.loadLabel(activity.packageManager)?.toString()?.trim().orEmpty()
-            if (label.equals(requestedLabel.trim(), ignoreCase = true)) {
-                InstalledAppTarget(label, item.activityInfo.packageName)
-            } else null
-        }.distinctBy { it.packageName }
-
-        when (matches.size) {
-            0 -> InstalledAppResolution.NotFound
-            1 -> {
-                val target = matches.single()
-                if (activity.packageManager.getLaunchIntentForPackage(target.packageName) == null)
-                    InstalledAppResolution.MissingLaunchIntent
-                else InstalledAppResolution.Resolved(target)
-            }
-            else -> InstalledAppResolution.Ambiguous
+            if (label.isEmpty()) null else InstalledAppTarget(label, item.activityInfo.packageName)
+        }
+        InstalledAppTargetResolver.resolve(requestedLabel, candidates) { packageName ->
+            activity.packageManager.getLaunchIntentForPackage(packageName) != null
         }
     } catch (e: Exception) {
         InstalledAppResolution.Failed(e.message ?: e.javaClass.simpleName, e.javaClass.simpleName)
@@ -94,4 +84,31 @@ internal sealed class InstalledAppResolution {
     object Ambiguous : InstalledAppResolution()
     object MissingLaunchIntent : InstalledAppResolution()
     data class Failed(val message: String, val exceptionType: String) : InstalledAppResolution()
+}
+
+
+/**
+ * Pure installed-app candidate selection. Android package discovery and launch-intent
+ * lookup remain in the platform adapter; this class owns only exact-label ambiguity rules.
+ */
+internal object InstalledAppTargetResolver {
+    fun resolve(
+        requestedLabel: String,
+        candidates: List<InstalledAppTarget>,
+        hasLaunchIntent: (String) -> Boolean
+    ): InstalledAppResolution {
+        val matches = candidates.filter { candidate ->
+            candidate.label.trim().equals(requestedLabel.trim(), ignoreCase = true)
+        }.distinctBy { it.packageName }
+
+        return when (matches.size) {
+            0 -> InstalledAppResolution.NotFound
+            1 -> {
+                val target = matches.single()
+                if (hasLaunchIntent(target.packageName)) InstalledAppResolution.Resolved(target)
+                else InstalledAppResolution.MissingLaunchIntent
+            }
+            else -> InstalledAppResolution.Ambiguous
+        }
+    }
 }
