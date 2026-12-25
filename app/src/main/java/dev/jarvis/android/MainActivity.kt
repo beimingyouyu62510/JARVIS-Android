@@ -1028,7 +1028,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun executeCapability(
         command: LocalTaskCommand.InvokeCapability,
-        explicitUserConfirmation: Boolean = false,
+        sensitiveActionTicket: SensitiveActionApprovalTicket? = null,
         showStatusMessage: Boolean = true,
         expectedAppTarget: InstalledAppTarget? = null,
         aiProposalApproval: AiProposalApprovalContext? = null
@@ -1079,7 +1079,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     ).run(target.label, expectedAppTarget)
                 }
                 is CapabilityExecutionTarget.RunRootDiagnostic ->
-                    runDiagnostic(command, explicitUserConfirmation)
+                    runDiagnostic(command, sensitiveActionTicket)
             }
             is CapabilityRoutingResult.Rejected -> {
                 aiProposalApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
@@ -1537,7 +1537,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun runDiagnostic(
         command: LocalTaskCommand.InvokeCapability,
-        explicitUserConfirmation: Boolean
+        sensitiveActionTicket: SensitiveActionApprovalTicket?
     ) {
         val capabilityId = command.definition.id
         val capability = when (val validation = CapabilityRegistry.validate(
@@ -1559,6 +1559,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC
             ) || !capability.requiresRoot
         ) {
+            sensitiveActionTicket?.let { runtime.sensitiveActionApprovalRegistry.revoke(it) }
             AppLogger.warn("diagnostic_blocked", "Unregistered or non-Root diagnostic rejected", mapOf(
                 "type" to (kind ?: "unknown")
             ))
@@ -1570,6 +1571,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             return
         }
         if (!busy.compareAndSet(false, true)) {
+            sensitiveActionTicket?.let { runtime.sensitiveActionApprovalRegistry.revoke(it) }
             if (chatDiagnosticPending) {
                 chatDiagnosticPending = false
                 addChatMessage(false, SettingsStore.text("另一个检测正在运行，请稍后重试。", "Another diagnostic is running. Please try again shortly."))
@@ -1580,6 +1582,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         val managedTask = try {
             taskCoordinator.createForAuthorization(capabilityId)
         } catch (e: Exception) {
+            sensitiveActionTicket?.let { runtime.sensitiveActionApprovalRegistry.revoke(it) }
             busy.set(false)
             AppLogger.error("task_lifecycle_rejected", "Diagnostic task could not be created", mapOf(
                 "capability" to capabilityId, "exception" to e.javaClass.simpleName
@@ -1605,7 +1608,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 kind = kind,
                 capability = capability,
                 command = command,
-                explicitUserConfirmation = explicitUserConfirmation,
+                sensitiveActionTicket = sensitiveActionTicket,
                 replyToChat = replyToChat
             )
         }
@@ -1622,7 +1625,21 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     plan,
                     DispatchApproval.EXPLICIT_USER_CONFIRMATION
                 )) {
-                    is LocalTaskCommand.InvokeCapability -> executeCapability(command, explicitUserConfirmation = true)
+                    is LocalTaskCommand.InvokeCapability -> {
+                        val ticket = runtime.sensitiveActionApprovalRegistry.issue(
+                            capabilityId = command.definition.id,
+                            arguments = command.arguments
+                        )
+                        if (ticket == null) {
+                            addChatMessage(false, SettingsStore.text(
+                                "安全确认凭证暂不可用，操作未执行。请稍后重试。",
+                                "A secure approval token is unavailable; the action was not run. Please try again."
+                            ))
+                            showHome()
+                        } else {
+                            executeCapability(command, sensitiveActionTicket = ticket)
+                        }
+                    }
                     else -> {
                         AppLogger.warn("system_log_capture_blocked", "Confirmed log capture was not registered")
                         AlertDialog.Builder(this)
