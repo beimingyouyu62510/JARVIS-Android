@@ -62,7 +62,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
     concurrency:
-      group: android-instrumentation-${{ github.ref }}
+      # Scope the lock to a commit so a stalled older PR run cannot block
+      # validation of the latest candidate indefinitely.
+      group: android-instrumentation-${{ github.ref }}-${{ github.sha }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 35
