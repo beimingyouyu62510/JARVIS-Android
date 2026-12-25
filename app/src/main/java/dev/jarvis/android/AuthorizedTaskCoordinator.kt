@@ -104,11 +104,13 @@ internal class AuthorizedTaskCoordinator(
             arguments = command.arguments
         )
         var sensitiveActionApproved = false
+        var activeChallengeId: String? = null
         try {
             val requested = gate.request(command, context, requestEvidence)
             val grant = when (requested) {
                 is CapabilityAuthorizationDecision.Ready -> requested.grant
                 is CapabilityAuthorizationDecision.RequiresConfirmation -> {
+                    activeChallengeId = requested.challengeId
                     val registry = sensitiveApprovalRegistry
                     val ticket = sensitiveActionTicket
                     if (registry == null || ticket == null) {
@@ -134,20 +136,24 @@ internal class AuthorizedTaskCoordinator(
                     )) {
                         is AuthorizationResult.Granted -> {
                             sensitiveActionApproved = true
+                            activeChallengeId = null
                             confirmed.grant
                         }
                         AuthorizationResult.RootPermissionRequired -> {
                             gate.cancelChallenge(requested.challengeId)
+                            activeChallengeId = null
                             registry.revokeChallenge(requested.challengeId)
                             return reject(taskId, "ROOT_PERMISSION_REQUIRED")
                         }
                         is AuthorizationResult.Denied -> {
                             gate.cancelChallenge(requested.challengeId)
+                            activeChallengeId = null
                             registry.revokeChallenge(requested.challengeId)
                             return reject(taskId, confirmed.reason.name)
                         }
                         is AuthorizationResult.RequiresUserConfirmation -> {
                             gate.cancelChallenge(requested.challengeId)
+                            activeChallengeId = null
                             registry.revokeChallenge(requested.challengeId)
                             return reject(taskId, "UNEXPECTED_CONFIRMATION")
                         }
@@ -197,6 +203,10 @@ internal class AuthorizedTaskCoordinator(
             val invocation = AuthorizedExecutionHandle.issue(identity, canonicalDefinition.route)
             return AuthorizedTaskStartResult.Authorized(running, consumed.target, invocation)
         } catch (e: Exception) {
+            activeChallengeId?.let { challengeId ->
+                gate.cancelChallenge(challengeId)
+                sensitiveApprovalRegistry?.revokeChallenge(challengeId)
+            }
             sensitiveActionTicket?.let { sensitiveApprovalRegistry?.revoke(it) }
             return reject(taskId, e.javaClass.simpleName)
         }
