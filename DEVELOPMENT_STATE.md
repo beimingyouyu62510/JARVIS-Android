@@ -218,3 +218,13 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Status: `CORRECTED_PENDING`. New exact-SHA CI and instrumentation results are required before closure. The earlier instrumentation pass does not clear the JVM failure.
 - PR #1 remains open, Draft and unmerged.
 
+
+## Terminal history fixture correction — exact-SHA validation closure — 2026-12-25
+
+- The earlier Android CI #402 failure (run `51764009728`) belonged to the pre-correction candidate `995b21da8bd02cd11bf9438ca59bd6f80dead397`; its JVM test failed in `TaskRecoveryPresentationTest.recentTerminalHistoryShowsOnlyTrueTerminalStatesNewestFirstAndIsBounded`. Instrumentation #86 passing on that older SHA did not clear the unit-test failure.
+- Test-only correction commit: `8d58abe7ebc21db1528194ab2e9236c0cb28a326`. The fixture now uses `createdAtMillis=0`, dispatch evidence at `50`, and later update times, satisfying `createdAt <= dispatchAt <= updatedAt` for every snapshot copy.
+- **Android CI #403** (run `51764569701`) passed for exact code SHA `8d58abe7ebc21db1528194ab2e9236c0cb28a326`: change detection and full validation both succeeded, including shell/KernelSU checks, Android Lint, all JVM unit tests, Debug build and artifact uploads.
+- **Android Instrumentation #87** (run `51764569684`) passed for the same exact code SHA on API 35 AOSP ATD; both change detection and instrumentation job succeeded.
+- Documentation-only branch HEAD `50fb0d8f19ee7fca872b8b4d79079de9087cd4a4` was subsequently checked: Android CI #404 (run `51764603243`) and Instrumentation #88 (run `51764603222`) both passed lightweight change detection and correctly skipped expensive build/emulator jobs.
+- **Disposition: `PREVENTION_CLOSED`** for the test-fixture timestamp invariant. No production lifecycle invariant or assertion was weakened. The full exact-SHA code validation is the `8d58abe` pair; docs-only HEAD checks are not represented as a replacement full build.
+- Remaining independent validation: integrated OnePlus 9 Pro / crDroid Android 17 device journey and abrupt physical process-kill behavior. PR #1 remains open, Draft and unmerged.
