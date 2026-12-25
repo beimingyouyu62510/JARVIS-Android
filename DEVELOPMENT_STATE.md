@@ -366,3 +366,12 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Disposition: `PREVENTION_CLOSED` for the tested prompt-entry behavior only. Successful authorized app launch and OnePlus 9 Pro / crDroid Android 17 validation remain pending.
 - The collaboration protocol was added in `docs/process/AI_COLLABORATION_PROTOCOL.md`; Grok's initial task is read-only onboarding and independent audit. Documentation/process changes do not alter application behavior.
 - PR #1 remains open, Draft and unmerged.
+
+
+## First-use Usage Access cancellation test seam — pending validation (2026-12-25)
+
+- Instrumentation #130 (run `51807970781`) failed the new cancellation test at the test helper's discovery assertion: the neutral-button label could not be found/clicked after three strategies (active-window root, parent traversal, then all accessibility windows). The other 33 instrumentation tests completed; Android CI #446 (run `51807970802`) passed Lint, JVM tests, Debug build, Shell/KernelSU checks and APK/module uploads for exact code SHA `c5a2834f9583467d1f35658dc087e75651c69531`.
+- The failure is in the test's UI-discovery mechanism, before the cancellation-state assertions. It does not establish that the product cancellation callback is broken or correct.
+- Stop iterating accessibility-tree traversal strategies for this AlertDialog. The next test seam retains the actual visible AlertDialog within MainActivity (internal read-only accessor) and clicks its real neutral Button via `getButton(BUTTON_NEUTRAL).performClick()`. This exercises the production listener and cancellation callback rather than a mock callback or duplicated state transition.
+- The dialog reference is cleared on dismissal. No public API, user-visible UI, permission policy, execution authority, persisted state, Root/Accessibility permission or replay behavior is added or changed.
+- Exact follow-up candidate is pending CI and API 35 instrumentation validation. Do not mark the cancellation behavior validated until the test passes. PR #1 remains Draft, open and unmerged.
