@@ -222,6 +222,11 @@ class AiProposalApprovalRegistryTest {
 }
 
 
+class AiProposalApprovalProcessSessionTest {
+    private val plan = (AiPlanValidator.validate(
+        AiCapabilityProposal("app.launch", mapOf("label" to "WeChat"))
+    ) as AiPlanValidationResult.Accepted).plan
+
     @Test fun handlesCannotCrossProcessSessionsEvenWhenTokensCollide() {
         val sameToken = { "deterministic-token" }
         val firstProcess = AiProposalApprovalRegistry("session-a", tokenFactory = sameToken)
