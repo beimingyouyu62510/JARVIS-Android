@@ -200,7 +200,7 @@ class ExecutionAuthorizationBrokerTest {
         val next = (broker.requestAuthorization(req, null)
             as AuthorizationResult.RequiresUserConfirmation).challengeId
         assertTrue(confirmWithApproval(broker, next, req, null) is AuthorizationResult.Granted)
-        assertTrue(broker.confirm(next, true, null) is AuthorizationResult.Denied)
+        assertTrue(broker.confirm(next, invalidProof(), null) is AuthorizationResult.Denied)
     }
 
     @Test fun cancelledChallengeCannotBeConfirmedAndReleasesCapacity() {
@@ -294,9 +294,11 @@ class ExecutionAuthorizationBrokerTest {
         val challenge = (broker.requestAuthorization(req, root())
             as AuthorizationResult.RequiresUserConfirmation).challengeId
 
-        assertTrue(confirmWithApproval(broker, challenge, req, root(RootProbeStatus.NOT_ROOT))
+        val ticket = approvalRegistry.issue(req.capabilityId, req.arguments)!!
+        val proof = approvalRegistry.bind(ticket, challenge, req.taskId, req.stepId, req.capabilityId, req.arguments)!!
+        assertTrue(broker.confirm(challenge, proof, root(RootProbeStatus.NOT_ROOT))
             is AuthorizationResult.RootPermissionRequired)
-        assertTrue(confirmWithApproval(broker, challenge, req, root())
+        assertTrue(broker.confirm(challenge, proof, root())
             is AuthorizationResult.Granted)
     }
 
