@@ -210,3 +210,16 @@ The current source path was reviewed end-to-end at code level. Preflight target 
 - **Disposition:** `PREVENTION_CLOSED` for the app-label punctuation/apostrophe planner behavior covered by the exact-SHA JVM and emulator suites. OnePlus 9 Pro / crDroid Android 17 validation remains pending.
 - No permissions, persistence fields, Root/Accessibility authority, execution routing, or automatic replay behavior changed. PR #1 remains open, Draft and unmerged.
 - Follow-up review identified a separate deterministic test gap: duplicate installed-app labels are safely rejected as ambiguous in `AndroidCapabilityAdapter`, but the branch lacks stable synthetic coverage of zero/one/multiple candidate resolution. Next bounded improvement: extract only the pure candidate-selection rule for JVM tests; do not add an app picker or relax exact-match safety without a demonstrated product need.
+
+
+## Deterministic installed-app ambiguity resolution — 2026-12-25
+
+- Exact code candidate: `6c8c06971f7e87feed24340a2622f8547b27b9b9`.
+- Extracted the installed-app candidate-selection rule into pure `InstalledAppTargetResolver`; Android package discovery and launch-intent lookup remain in the platform adapter.
+- Resolution is exact-label, case-insensitive and package-deduplicated: zero matches → NotFound; one candidate with a launch intent → Resolved; one candidate without a launch intent → MissingLaunchIntent; multiple distinct packages sharing the same label → Ambiguous. Ambiguous candidates are rejected before launch-intent checks.
+- Added six JVM tests covering no match, unique case-insensitive match, duplicate launcher activities for one package, same label across different packages, missing launch intent, and unrelated near-match candidates.
+- Android CI #426 (run `51777734273`) passed for the exact SHA, including Android Lint, JVM unit tests, Debug build, Shell/KernelSU validation and APK/KernelSU artifact uploads.
+- Android Instrumentation #110 (run `51777734113`) passed for the same SHA on API 35 AOSP ATD; test execution and report upload succeeded. The six resolver tests are JVM tests covered by Android CI, not tests in the instrumentation report.
+- **Disposition: `PREVENTION_CLOSED`** for deterministic exact-label candidate resolution and ambiguity rejection under the tested cases. Real OnePlus 9 Pro / crDroid Android 17 behavior remains unverified.
+- No app picker, fuzzy matching, new permission, persisted data, Root/Accessibility authority, or automatic replay was introduced. Existing fail-closed behavior remains intact.
+- PR #1 remains open, Draft and unmerged; green checks do not authorize merge.
