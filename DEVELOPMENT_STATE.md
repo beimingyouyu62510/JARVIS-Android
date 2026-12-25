@@ -208,3 +208,13 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - No source change was justified by this review. The remaining gap is integrated UI/device evidence, not a confirmed defect. Avoid adding brittle Activity tests solely to mirror private orchestration; add coverage only when a stable seam protects a meaningful boundary.
 - Next proof step: OnePlus 9 Pro LE2120 / crDroid Android 17 validation of exact app resolution, consent choices, foreground verification, process interruption and honest final feedback. Emulator results do not substitute for this.
 - Docs-only branch head 8cffbdc67a0efb2e5787cd20317c65e3aaa0d861: Android CI #390 (run ID 51760326164) passed its change-detection job and correctly skipped the expensive validation job; Instrumentation #74 (run ID 51760326143) passed change detection and correctly skipped emulator execution. Full code validation remains attributed to exact code SHA cd9450a54ef34583bbba687e6e12f77988db5f85 (CI #389 / Instrumentation #73).
+
+## Terminal history test fixture correction — 2026-12-25
+
+- Exact candidate `995b21da8bd02cd11bf9438ca59bd6f80dead397` failed Android CI unit tests: 274 tests completed, one failure in `TaskRecoveryPresentationTest.recentTerminalHistoryShowsOnlyTrueTerminalStatesNewestFirstAndIsBounded` at line 104. API 35 instrumentation on the same candidate passed; it did not cover this JVM-only failure.
+- Root cause: the test helper created snapshots with `createdAtMillis=100` and dispatch evidence at `150`, then copied one successful snapshot to `updatedAtMillis=100`. This violated the snapshot constructor invariant that dispatch time must fall within the task lifetime. The production invariant is correct; the fixture was invalid.
+- Minimal correction: test-only fixture now uses creation time `0` and dispatch time `50`, keeping every overridden update time (100, 200, 300, 400, 500) valid. No production behavior or lifecycle invariant was weakened.
+- Prevention: when test cases vary snapshot timestamps, validate the full timeline (creation <= dispatch <= update) after every `copy`; do not treat Kotlin data-class `copy` as bypassing constructor invariants.
+- Status: `CORRECTED_PENDING`. New exact-SHA CI and instrumentation results are required before closure. The earlier instrumentation pass does not clear the JVM failure.
+- PR #1 remains open, Draft and unmerged.
+
