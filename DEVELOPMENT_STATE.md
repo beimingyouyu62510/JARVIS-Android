@@ -320,3 +320,16 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - **Disposition: `PREVENTION_CLOSED`** for deterministic exact-label candidate resolution and ambiguity rejection under the tested cases. Real OnePlus 9 Pro / crDroid Android 17 behavior remains unverified.
 - No app picker, fuzzy matching, new permission, persisted data, Root/Accessibility authority, or automatic replay was introduced. Existing fail-closed behavior remains intact.
 - PR #1 remains open, Draft and unmerged; green checks do not authorize merge.
+
+
+## App-launch preflight ordering — 2026-12-25
+
+- Exact code candidate: `1bc10086837113021c70251be0a54924471cde39`.
+- Extracted the narrow `AppLaunchPreflightCoordinator` production seam so exact installed-app resolution and staged package-identity validation happen before the optional first-use Usage Access prompt decision or authorization/task-creation entry point.
+- Rejected outcomes (not found, ambiguous, missing launch intent, resolver failure, or changed expected package identity) return through the rejection callback without checking the first-use prompt policy, showing a prompt, or entering authorized execution.
+- A unique target may either show the first-use prompt or proceed to authorization. When a staged target is supplied after consent/settings handoff, the coordinator passes the re-resolved target with the verified package identity forward, preserving identity continuity.
+- Added five JVM tests in `AppLaunchPreflightCoordinatorTest`: ambiguous target blocks prompt and authorization; missing target blocks both; unique target can prompt; unique target without prompt enters authorization with the resolved identity; changed expected package blocks prompt and authorization.
+- Android CI #430 (run `51779318896`) passed for the exact SHA, including JVM unit tests, Android Lint, Debug build, Shell/KernelSU checks and artifact uploads.
+- Android Instrumentation #114 (run `51779318908`) passed for the same SHA on API 35 AOSP ATD. The five coordinator tests are JVM tests covered by Android CI, not instrumentation-report tests.
+- **Disposition: `PREVENTION_CLOSED`** for preflight ordering and rejection-before-authorization behavior under the tested JVM/emulator conditions. This does not replace OnePlus 9 Pro / crDroid Android 17 validation or prove the complete chat-to-real-launch journey end-to-end.
+- No permission policy, task persistence semantics, user-facing interaction, Root/Accessibility authority, or replay behavior changed. PR #1 remains open, Draft and unmerged.
