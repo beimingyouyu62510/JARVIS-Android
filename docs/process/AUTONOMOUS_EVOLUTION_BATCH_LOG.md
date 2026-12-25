@@ -572,3 +572,14 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - CI full-PR-diff detection is confirmed to select downstream validation for source changes even when later commits only update documentation.
 - Closed: the test-source compile/assertion regression. Not closed: real-device validation, end-to-end target-app task completion, or any claim beyond the tested app-launch/foreground evidence boundary.
 - PR #1 remains Draft, open and unmerged.
+
+
+## 2026-12-26 — first-use and post-settings dialog lifecycle cleanup validated
+
+- Candidate `022d6899dafb8283f90c7fbe274a36c9156e35c0` passed Android CI run `51824650177` and API 35 AOSP ATD Instrumentation run `51824650203`.
+- CI's full-PR-diff changes job selected the real `validate` job. Lint, JVM tests, Debug build, shell-script checks, KernelSU metadata/ZIP validation and APK/module artifact uploads passed.
+- Instrumentation JUnit artifact `17864410062`: 37 tests, 0 failures, 0 errors, 0 skipped. The actual first-use prompt close assertion, post-settings cancellation, continue-exactly-once, and recreation/no-replay tests all appear in the report.
+- Production cleanup dismisses and clears both first-use and post-settings dialogs in `MainActivity.onDestroy()`. The test retains the first-use dialog and asserts it is no longer showing after ActivityScenario close.
+- Inspected all per-test Logcat files from this run: no `WindowLeaked` / leaked-window signature found. Do not overgeneralize this single emulator run into a universal leak-free claim.
+- **Disposition: `PREVENTION_CLOSED`** for these tested lifecycle and confirmation paths on API 35 AOSP ATD. The earlier post-settings dialog UI test target is closed.
+- Not validated: OnePlus 9 Pro / crDroid Android 17 real-device behavior, complete real chat-to-launch flow on that device, or task completion inside the target application. PR #1 remains Draft, open and unmerged.
