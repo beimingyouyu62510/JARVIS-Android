@@ -751,3 +751,25 @@ Validation for exact head `f3bc89f0195733659bc4ce7e37df98dfb7e2266d`:
 - An earlier process-session test fixture failed due to its deterministic token factory reusing a token within the same registry; the fixture was corrected and the final exact-head CI/instrumentation runs both passed.
 
 Scope boundary: this is the isolated issuer/registry layer only. It is not yet owned by `TaskRuntime`, issued by the real AI review callback, or consumed by `AuthorizedTaskCoordinator` / broker / policy. Therefore it is not yet an end-to-end authorization fix. Do not change capability risk levels, AI eligibility, or dispatch behavior until the provenance is wired through the complete path and integrated tests pass. PR #1 remains Draft, open and unmerged.
+
+
+## AI proposal approval integration slice 2 (2026-12-26)
+
+The process-local ticket registry is now connected to the real proposal-review and task-authorization path.
+
+- `TaskRuntime` owns the registry and scopes it to `JarvisApplication.processSessionId`; no ticket/proof is persisted.
+- A ticket is issued only inside the explicit **Approve and continue** click callback. Proposal display alone does not issue approval.
+- The typed approval context is threaded through `executeCapability`, including the first-use Usage Access prompt and the post-settings second-confirmation path. Cancelling, failing setup, replacing a proposal, or destroying the owning Activity revokes the pending ticket. Activity/process recovery still never replays the old command.
+- `AuthorizedTaskCoordinator` creates a fresh durable task first, binds the ticket to that exact task ID, `step-1`, capability and canonical arguments, then consumes the resulting one-shot proof before authorization proceeds.
+- The policy receives `userApproved=true` only when that exact proposal proof was successfully consumed (or through the existing separate explicit-confirmation path). Invalid, expired, replayed or mismatched proofs cancel the task before dispatch.
+- Regression tests cover successful task binding, request-ID tampering, and replay against a second task. Existing direct-command and sensitive Root confirmation tests remain in the suite.
+
+Validation for exact code head `9881508f6b3b4e4fd1dde7e0fe1a28f9e58de8e2`:
+- Android CI run `51854907799`: success (Lint, JVM unit tests, Debug build, module checks and APK/module artifacts).
+- API 35 AOSP ATD instrumentation run `51854907795`: success.
+- PR #1 remains Draft, open and unmerged.
+
+Security boundary still intentionally retained:
+- The proposal proof is consumed by the task coordinator; it is **not** treated as Usage Access consent or as a broker challenge approval.
+- If the broker requests a separate explicit challenge confirmation, the existing challenge path remains independently enforced. An AI proposal click cannot silently approve a future sensitive/destructive broker challenge.
+- AI eligibility and capability risk classifications remain unchanged. This is a coordinator/UI integration slice, not permission to expand the AI allowlist or reclassify current capabilities. Full integrated UI lifecycle/recovery/takeover regression coverage and explicit broker-challenge provenance remain follow-up work; no claim of complete end-to-end sensitive-action authorization is made.
