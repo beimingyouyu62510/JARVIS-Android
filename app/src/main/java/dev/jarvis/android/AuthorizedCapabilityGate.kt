@@ -62,6 +62,10 @@ internal class AuthorizedCapabilityGate(
         rootEvidence: RootAccessProbeResult?
     ): AuthorizationResult = broker.confirm(challengeId, approved, rootEvidence)
 
+    /** Revokes a challenge when the owning coordinator abandons its task. */
+    fun cancelChallenge(challengeId: String): Boolean =
+        broker.cancelChallenge(challengeId)
+
     /** Consumes a matching grant exactly once and returns the already-canonical target. */
     fun consume(
         command: LocalTaskCommand.InvokeCapability,
