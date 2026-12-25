@@ -179,6 +179,86 @@ class AndroidCapabilityAdapterInstrumentedTest {
         }
     }
 
+    @Test
+    fun cancellingFirstUseForegroundVerificationDoesNotLaunchOrRecordAConsentChoice() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        var previousSettings: List<Boolean>? = null
+        try {
+            scenario.onActivity { activity ->
+                previousSettings = listOf(
+                    SettingsStore.appForegroundVerificationEnabled,
+                    SettingsStore.appForegroundVerificationConsentChoiceRecorded,
+                    SettingsStore.appForegroundVerificationPromptPending,
+                    SettingsStore.appForegroundVerificationLaunchPending
+                )
+                SettingsStore.appForegroundVerificationEnabled = false
+                SettingsStore.appForegroundVerificationConsentChoiceRecorded = false
+                SettingsStore.appForegroundVerificationPromptPending = false
+                SettingsStore.appForegroundVerificationLaunchPending = false
+
+                val installedAppLabel = activity.applicationInfo
+                    .loadLabel(activity.packageManager)
+                    .toString()
+                val input = findViews(activity.window.decorView) {
+                    it is EditText && it.hint?.toString() ==
+                        SettingsStore.text("发送消息或描述任务…", "Message JARVIS or describe a task…")
+                }.single() as EditText
+                val send = findViews(activity.window.decorView) {
+                    it is TextView && it.isClickable && (it as TextView).text.toString() == "↑"
+                }.single()
+
+                input.setText("打开 $installedAppLabel")
+                assertTrue(send.performClick())
+            }
+
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            instrumentation.waitForIdleSync()
+            assertTrue(
+                clickAccessibilityText(
+                    SettingsStore.text("取消本次操作", "Cancel this action")
+                )
+            )
+            instrumentation.waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertFalse(SettingsStore.appForegroundVerificationEnabled)
+                assertFalse(SettingsStore.appForegroundVerificationPromptPending)
+                assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+                // Cancellation is not a consent choice; a later launch may explain the option again.
+                assertFalse(SettingsStore.appForegroundVerificationConsentChoiceRecorded)
+
+                val expectedFeedback = SettingsStore.text(
+                    "本次操作已取消，应用未启动，也没有更改 Usage Access 权限。",
+                    "This action was cancelled. The app was not launched, and Usage Access permissions were not changed."
+                )
+                assertTrue(findViews(activity.window.decorView) {
+                    it is TextView && (it as TextView).text.toString().contains(expectedFeedback)
+                }.isNotEmpty())
+            }
+        } finally {
+            scenario.close()
+            previousSettings?.let { previous ->
+                SettingsStore.appForegroundVerificationEnabled = previous[0]
+                SettingsStore.appForegroundVerificationConsentChoiceRecorded = previous[1]
+                SettingsStore.appForegroundVerificationPromptPending = previous[2]
+                SettingsStore.appForegroundVerificationLaunchPending = previous[3]
+            }
+        }
+    }
+
+    private fun clickAccessibilityText(expected: String): Boolean {
+        val root = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow
+            ?: return false
+        val matches = root.findAccessibilityNodeInfosByText(expected)
+        return matches.any { node ->
+            if (node.isClickable) {
+                node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            } else {
+                node.parent?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+            }
+        }
+    }
+
     private fun accessibilityTreeContainsText(
         node: AccessibilityNodeInfo?,
         expected: String
