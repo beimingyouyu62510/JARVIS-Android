@@ -1,5 +1,6 @@
 package dev.jarvis.android
 
+import android.os.SystemClock
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -34,7 +35,7 @@ internal class BrokerChallengeApprovalProof private constructor(
  */
 internal class SensitiveActionApprovalRegistry(
     private val processSessionId: String,
-    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val nowMillis: () -> Long = SystemClock::elapsedRealtime,
     private val tokenFactory: () -> String = { UUID.randomUUID().toString() },
     private val ticketTtlMillis: Long = 60_000L,
     private val proofTtlMillis: Long = 30_000L,
