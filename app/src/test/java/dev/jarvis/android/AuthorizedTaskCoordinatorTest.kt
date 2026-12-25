@@ -10,12 +10,17 @@ class AuthorizedTaskCoordinatorTest {
     private fun root(at: Long = now, status: RootProbeStatus = RootProbeStatus.AVAILABLE) =
         RootAccessProbeResult(status, at, "test")
 
-    private fun setup(): Pair<TaskLifecycleCoordinator, AuthorizedTaskCoordinator> {
+    private fun setup(): Triple<TaskLifecycleCoordinator, AuthorizedTaskCoordinator, SensitiveActionApprovalRegistry> {
         val lifecycle = TaskLifecycleCoordinator(nowMillis = { now })
-        val gate = AuthorizedCapabilityGate(
-            ExecutionAuthorizationBroker(nowMillis = { now })
+        val registry = SensitiveActionApprovalRegistry("coordinator-test", nowMillis = { now })
+        val broker = ExecutionAuthorizationBroker(
+            nowMillis = { now },
+            consumeSensitiveApproval = { proof, challengeId, request ->
+                registry.consume(proof, challengeId, request.taskId, request.stepId, request.capabilityId, request.arguments)
+            }
         )
-        return lifecycle to AuthorizedTaskCoordinator(lifecycle, gate)
+        val gate = AuthorizedCapabilityGate(broker)
+        return Triple(lifecycle, AuthorizedTaskCoordinator(lifecycle, gate, null, registry), registry)
     }
 
     private fun command(id: String, args: Map<String, String> = emptyMap()): LocalTaskCommand.InvokeCapability {
@@ -25,7 +30,7 @@ class AuthorizedTaskCoordinatorTest {
     }
 
     @Test fun androidIntentTaskEntersRunningOnlyAfterGrantConsumption() {
-        val (_, coordinator) = setup()
+        val (_, coordinator, _) = setup()
         val result = coordinator.createAndAuthorize(
             command("android.settings.open"), "android.settings.open"
         ) as AuthorizedTaskStartResult.Authorized
@@ -37,7 +42,7 @@ class AuthorizedTaskCoordinatorTest {
     }
 
     @Test fun taskCapabilityMismatchIsRejectedAndCancelled() {
-        val (lifecycle, coordinator) = setup()
+        val (lifecycle, coordinator, registry) = setup()
         val pending = lifecycle.createForAuthorization("app.launch")
         val result = coordinator.authorizeExisting(
             pending.taskId,
@@ -45,7 +50,6 @@ class AuthorizedTaskCoordinatorTest {
             requestEvidence = null,
             confirmationEvidence = null,
             consumeEvidence = null,
-            approveSensitiveAction = false
         ) as AuthorizedTaskStartResult.Rejected
 
         assertEquals("TASK_CAPABILITY_MISMATCH", result.reason)
@@ -126,7 +130,6 @@ class AuthorizedTaskCoordinatorTest {
                 requestEvidence = root(),
                 confirmationEvidence = null,
                 consumeEvidence = null,
-                approveSensitiveAction = false
             ) as AuthorizedTaskStartResult.Rejected
 
             assertEquals("EXPLICIT_CONFIRMATION_REQUIRED", result.reason)
@@ -136,8 +139,14 @@ class AuthorizedTaskCoordinatorTest {
 
     @Test fun failedRootConfirmationCancelsItsPendingChallenge() {
         val lifecycle = TaskLifecycleCoordinator(nowMillis = { now })
-        val broker = ExecutionAuthorizationBroker(nowMillis = { now })
-        val coordinator = AuthorizedTaskCoordinator(lifecycle, AuthorizedCapabilityGate(broker))
+        val registry = SensitiveActionApprovalRegistry("coordinator-root-test", nowMillis = { now })
+        val broker = ExecutionAuthorizationBroker(
+            nowMillis = { now },
+            consumeSensitiveApproval = { proof, challengeId, request ->
+                registry.consume(proof, challengeId, request.taskId, request.stepId, request.capabilityId, request.arguments)
+            }
+        )
+        val coordinator = AuthorizedTaskCoordinator(lifecycle, AuthorizedCapabilityGate(broker), null, registry)
         val pending = lifecycle.createForAuthorization("system.logcat.capture")
 
         val result = coordinator.authorizeExisting(
@@ -146,7 +155,7 @@ class AuthorizedTaskCoordinatorTest {
             requestEvidence = root(),
             confirmationEvidence = root(status = RootProbeStatus.NOT_ROOT),
             consumeEvidence = null,
-            approveSensitiveAction = true
+            sensitiveActionTicket = registry.issue(cmd.definition.id, cmd.arguments)!!
         ) as AuthorizedTaskStartResult.Rejected
 
         assertEquals("ROOT_PERMISSION_REQUIRED", result.reason)
@@ -171,7 +180,7 @@ class AuthorizedTaskCoordinatorTest {
             requestEvidence = root(),
             confirmationEvidence = root(),
             consumeEvidence = root(),
-            approveSensitiveAction = true
+            sensitiveActionTicket = registry.issue("system.logcat.capture", command("system.logcat.capture").arguments)!!
         )
         assertTrue(finalResult is AuthorizedTaskStartResult.Authorized)
     }
@@ -185,7 +194,7 @@ class AuthorizedTaskCoordinatorTest {
             requestEvidence = root(),
             confirmationEvidence = root(),
             consumeEvidence = root(),
-            approveSensitiveAction = true
+            sensitiveActionTicket = registry.issue("system.logcat.capture", command("system.logcat.capture").arguments)!!
         ) as AuthorizedTaskStartResult.Authorized
 
         assertEquals(TaskState.RUNNING, result.task.state)
@@ -196,7 +205,7 @@ class AuthorizedTaskCoordinatorTest {
         val lowConfidence = command("android.settings.open").copy(intentConfidence = 40)
 
         val result = coordinator.authorizeExisting(
-            pending.taskId, lowConfidence, null, null, null, false
+            pending.taskId, lowConfidence, null, null, null
         ) as AuthorizedTaskStartResult.Rejected
 
         assertEquals("EXECUTION_POLICY_HANDOFF_TO_USER", result.reason)
@@ -219,7 +228,7 @@ class AuthorizedTaskCoordinatorTest {
 
         val result = coordinator.authorizeExisting(
             pending.taskId, command("app.launch", mapOf("label" to "Settings")).copy(intentConfidence = 20),
-            null, null, null, false
+            null, null, null
         ) as AuthorizedTaskStartResult.Rejected
 
         assertEquals("EXECUTION_POLICY_HANDOFF_TO_USER", result.reason)
