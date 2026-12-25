@@ -106,6 +106,11 @@ internal class ExecutionAuthorizationBroker(
         return AuthorizationResult.RequiresUserConfirmation(challengeId)
     }
 
+    /** Removes an abandoned confirmation challenge when its owning task is cancelled. */
+    @Synchronized
+    fun cancelChallenge(challengeId: String): Boolean =
+        pending.remove(challengeId) != null
+
     @Synchronized
     fun confirm(
         challengeId: String,
