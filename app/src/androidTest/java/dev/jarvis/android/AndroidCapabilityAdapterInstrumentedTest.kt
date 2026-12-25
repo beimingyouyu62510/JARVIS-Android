@@ -257,6 +257,133 @@ class AndroidCapabilityAdapterInstrumentedTest {
         }
     }
 
+    private fun seedPendingSettingsReturn(activity: MainActivity): String {
+        assertFalse("The API 35 emulator test requires Usage Access to remain ungranted.",
+            AppForegroundObserver.hasUsageAccess(activity))
+        val label = activity.applicationInfo.loadLabel(activity.packageManager).toString()
+        val command = LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan("打开 $label"))
+            as LocalTaskCommand.InvokeCapability
+        fun setPrivateField(name: String, value: Any?) {
+            MainActivity::class.java.getDeclaredField(name).apply {
+                isAccessible = true
+                set(activity, value)
+            }
+        }
+        setPrivateField("pendingForegroundSetupCommand", command)
+        setPrivateField("pendingForegroundSetupTarget", InstalledAppTarget(label, activity.packageName))
+        setPrivateField("pendingForegroundSetupConfirmationShown", false)
+        SettingsStore.appForegroundVerificationEnabled = false
+        SettingsStore.appForegroundVerificationConsentChoiceRecorded = true
+        SettingsStore.appForegroundVerificationPromptPending = false
+        SettingsStore.appForegroundVerificationSetupPending = true
+        SettingsStore.appForegroundVerificationLaunchPending = true
+        return label
+    }
+
+    private fun previousForegroundSettings() = listOf(
+        SettingsStore.appForegroundVerificationEnabled,
+        SettingsStore.appForegroundVerificationConsentChoiceRecorded,
+        SettingsStore.appForegroundVerificationPromptPending,
+        SettingsStore.appForegroundVerificationSetupPending,
+        SettingsStore.appForegroundVerificationLaunchPending
+    )
+
+    private fun restoreForegroundSettings(previous: List<Boolean>) {
+        SettingsStore.appForegroundVerificationEnabled = previous[0]
+        SettingsStore.appForegroundVerificationConsentChoiceRecorded = previous[1]
+        SettingsStore.appForegroundVerificationPromptPending = previous[2]
+        SettingsStore.appForegroundVerificationSetupPending = previous[3]
+        SettingsStore.appForegroundVerificationLaunchPending = previous[4]
+    }
+
+    @Test
+    fun cancellingPostSettingsConfirmationDoesNotDispatchAppLaunch() {
+        val previous = previousForegroundSettings()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity -> seedPendingSettingsReturn(activity) }
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                val dialog = activity.postSettingsLaunchConfirmationDialog
+                assertNotNull("Returning from settings must show a second confirmation.", dialog)
+                assertTrue(dialog!!.isShowing)
+                assertTrue(dialog.findViewById<android.widget.TextView>(android.R.id.message)
+                    ?.text?.contains("Usage Access was not granted") == true)
+                val cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+                assertNotNull(cancel)
+                assertTrue(cancel.performClick())
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+                assertEquals(null, activity.postSettingsLaunchConfirmationDialog)
+                assertTrue(findViews(activity.window.decorView) {
+                    it is TextView && it.text.toString().contains("App-launch request cancelled")
+                }.isNotEmpty())
+            }
+        } finally {
+            scenario.close()
+            restoreForegroundSettings(previous)
+        }
+    }
+
+    @Test
+    fun continuingPostSettingsConfirmationDispatchesExactlyOnceWithoutVerification() {
+        val previous = previousForegroundSettings()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                var dispatchCount = 0
+                var dispatchedPackage: String? = null
+                activity.appLaunchDispatchOverride = { intent ->
+                    dispatchCount += 1
+                    dispatchedPackage = intent.component?.packageName
+                }
+                val label = seedPendingSettingsReturn(activity)
+                scenario.onActivity { }
+                activity.window.decorView.tag = activity.window.decorView.tag
+                activity.javaClass.getDeclaredField("appLaunchDispatchOverride")
+                // The captured values are asserted after the UI callback completes.
+                activity.window.decorView.setTag(R.id.content, arrayOf(label, { dispatchCount }, { dispatchedPackage }))
+            }
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                val dialog = activity.postSettingsLaunchConfirmationDialog
+                assertNotNull("Returning from settings must show a second confirmation.", dialog)
+                assertTrue(dialog!!.isShowing)
+                val continueButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                assertNotNull(continueButton)
+                assertTrue(continueButton.performClick())
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                val values = activity.window.decorView.getTag(R.id.content) as Array<*>
+                val label = values[0] as String
+                @Suppress("UNCHECKED_CAST")
+                val count = (values[1] as () -> Int).invoke()
+                @Suppress("UNCHECKED_CAST")
+                val packageName = (values[2] as () -> String?).invoke()
+                assertEquals(1, count)
+                assertEquals(activity.packageName, packageName)
+                assertEquals(label.lowercase(), LocalTaskDispatcher.dispatch(
+                    LocalTaskPlanner.plan("打开 $label")
+                ).let { (it as LocalTaskCommand.InvokeCapability).arguments["label"] })
+                assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+            }
+        } finally {
+            scenario.close()
+            restoreForegroundSettings(previous)
+        }
+    }
+
     private fun accessibilityTreeContainsText(
         node: AccessibilityNodeInfo?,
         expected: String
