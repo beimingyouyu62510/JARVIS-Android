@@ -354,3 +354,15 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - User retains approval authority for consequential product, security, permission, privacy, persistence, retention and autonomy decisions. Existing no-replay and least-privilege boundaries remain unchanged.
 - Grok's initial copy-ready prompt is provided in the current ChatGPT conversation. The repository protocol defines its role, scope, evidence standards and handoff format.
 - This is a documentation/process change only; it does not alter application code, permissions, data handling or execution behavior.
+
+
+## Chat UI first-use app-launch privacy prompt — validated (2026-12-25)
+
+- Exact code candidate: `756bc88fe6c27f53984e784705a68adbc12350a8`.
+- Added instrumentation test `chatComposerShowsFirstUsePrivacyPromptForAnExactInstalledAppWithoutAuthorizingOrLaunching`. It submits the current app's exact installed launcher label through the real chat composer, verifies the first-use privacy dialog title and Usage Access explanation in the active accessibility tree, and confirms the prompt-pending marker is set while the settings-handoff marker remains clear. The test does not press any consent button.
+- Android CI #438 (run `51783876502`) passed exact SHA, including JVM unit tests, Android Lint, Debug build, Shell/KernelSU checks and artifact uploads.
+- Android Instrumentation #122 (run `51783876522`) passed exact SHA on API 35 AOSP ATD. The emulator completed 33 instrumentation tests; Gradle reported `BUILD SUCCESSFUL`; result artifact ID `17847729253` was uploaded.
+- Combined with the unknown-target rejection test, this adds UI-level coverage for both the fail-closed unknown-name route and the unique exact-name first-use explanation route. It does not validate the user's subsequent choice, authorization grant, actual launch, foreground observation, or full end-to-end success.
+- Disposition: `PREVENTION_CLOSED` for the tested prompt-entry behavior only. Successful authorized app launch and OnePlus 9 Pro / crDroid Android 17 validation remain pending.
+- The collaboration protocol was added in `docs/process/AI_COLLABORATION_PROTOCOL.md`; Grok's initial task is read-only onboarding and independent audit. Documentation/process changes do not alter application behavior.
+- PR #1 remains open, Draft and unmerged.
