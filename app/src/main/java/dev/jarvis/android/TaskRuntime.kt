@@ -48,6 +48,11 @@ internal class TaskRuntime(
     val recoveryReviewStorageReady: Boolean = reviewInitialization.ready
     val recoveryReviewStorageFailure: String? = reviewInitialization.failureType
 
+    // Process-scoped only: approval tickets/proofs never survive process death.
+    val aiProposalApprovalRegistry = AiProposalApprovalRegistry(
+        (context.applicationContext as? JarvisApplication)?.processSessionId ?: UUID.randomUUID().toString()
+    )
+
     val aiCredentialStore = AiCredentialStore(context.applicationContext)
     val aiPlanningCoordinator = AiPlanningCoordinator(planner = { userText ->
         OpenAiCompatibleTaskPlanner(aiCredentialStore).plan(userText)
@@ -59,7 +64,9 @@ internal class TaskRuntime(
 
     val taskCoordinator = TaskLifecycleCoordinator(repository = snapshotRepository)
     val authorizationGate = AuthorizedCapabilityGate()
-    val authorizedTaskCoordinator = AuthorizedTaskCoordinator(taskCoordinator, authorizationGate)
+    val authorizedTaskCoordinator = AuthorizedTaskCoordinator(
+        taskCoordinator, authorizationGate, aiProposalApprovalRegistry
+    )
     val verificationCoordinator = TaskVerificationCoordinator()
     // Ephemeral Accessibility authorization; deliberately never persisted or restored.
     val accessibilitySessions = AccessibilitySessionRegistry()
