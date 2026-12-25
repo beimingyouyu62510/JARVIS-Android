@@ -214,6 +214,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             instrumentation.waitForIdleSync()
             assertTrue(
+                "The first-use dialog's cancel action must be discoverable and clickable.",
                 clickAccessibilityText(
                     SettingsStore.text("取消本次操作", "Cancel this action")
                 )
@@ -251,11 +252,16 @@ class AndroidCapabilityAdapterInstrumentedTest {
             ?: return false
         val matches = root.findAccessibilityNodeInfosByText(expected)
         return matches.any { node ->
-            if (node.isClickable) {
-                node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            } else {
-                node.parent?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+            var candidate: AccessibilityNodeInfo? = node
+            while (candidate != null) {
+                if (candidate.isClickable &&
+                    candidate.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                ) {
+                    return@any true
+                }
+                candidate = candidate.parent
             }
+            false
         }
     }
 
