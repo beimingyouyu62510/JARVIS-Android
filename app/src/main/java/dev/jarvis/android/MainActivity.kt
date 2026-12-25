@@ -661,6 +661,18 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         if (message.isEmpty()) return
         addChatMessage(true, message)
 
+        // Preserve the process-scoped AI single-flight / pending-review gate before local fast-path routing.
+        if (runtime.aiPlanningCoordinator.hasUnresolvedRequest()) {
+            val awaitingReview = pendingAiPlan != null && pendingAiRequestId != null
+            addChatMessage(false, SettingsStore.text(
+                if (awaitingReview) "上一条 AI 建议仍待你确认或取消，请先处理它。" else "AI 正在处理上一条请求，请稍候。",
+                if (awaitingReview) "The previous AI proposal is still awaiting your review. Please approve or cancel it first."
+                else "AI is still processing the previous request. Please wait."
+            ))
+            showHome()
+            return
+        }
+
         // Prefer deterministic on-device handling for commands already understood locally.
         // Only requests outside the local capability grammar are sent to the configured AI provider.
         val localCommand = LocalTaskDispatcher.dispatch(LocalTaskPlanner.plan(message))
