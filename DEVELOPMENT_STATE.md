@@ -414,3 +414,14 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Correction commit: `d4fba8fe1b34525f0e3eeb499e65b590f45d7271`. Fresh exact-SHA CI and API 35 instrumentation validation are required; no result is claimed yet.
 - The full-PR-diff workflow fix is now demonstrably selecting real downstream jobs: on head `a2a10dcbdf69a1ab1b50f92f51eb0fef38a8e37d`, changes jobs succeeded and both `validate` and `instrumentation` entered `in_progress`. Those jobs are for the pre-correction SHA and do not validate `d4fba8f`.
 - PR #1 remains Draft, open and unmerged. No production behavior, permissions, persistence, execution authority, or replay semantics changed.
+
+
+## First-use Usage Access prompt and cancellation suite — validated (2026-12-26)
+
+- Exact validated branch head: `da32783e290775e64f3099b317b0e2a93975a229`.
+- Android CI run `51815771475`: all jobs completed successfully; `validate` passed.
+- API 35 AOSP ATD Instrumentation run `51815771455`: all jobs completed successfully; `connectedDebugAndroidTest` reported **34 tests, 0 failures, 0 errors, 0 skipped**. The archived JUnit XML confirms both `cancellingFirstUseForegroundVerificationDoesNotLaunchOrRecordAConsentChoice` and `chatComposerShowsFirstUsePrivacyPromptForAnExactInstalledAppWithoutAuthorizingOrLaunching` passed on the same candidate.
+- The suite also passed related exact-app dispatch, unknown-app non-dispatch, Usage Access denial/revocation, settings-only return, Activity recreation and no-replay recovery tests. This closes the test-source compilation/assertion regression and validates these emulator scenarios.
+- Scope limitation: API 35 emulator evidence is not a real-device test on the OnePlus 9 Pro, and does not establish that a third-party target app's internal task completed. Real-device permission/settings behavior and foreground observation remain to be checked when the device is available.
+- Workflow full-PR-diff detection is validated operationally: both changes jobs selected and ran their downstream validation jobs for the PR source changes.
+- PR #1 remains Draft, open and unmerged. No elevated permissions or new autonomous execution authority were introduced.
