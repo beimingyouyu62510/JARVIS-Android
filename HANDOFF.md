@@ -304,3 +304,14 @@ The post-settings confirmation predicate has unit coverage, and production `onRe
 - The real chat-composer path verifies no dispatch before choice, one dispatch after “Continue, but don't verify”, verification remains disabled, and final user feedback explicitly says foreground entry was not independently confirmed.
 - All 40 per-test output/logcat text files were checked; no `WindowLeaked` signature was found.
 - This closes only that first-use branch on API 35 AOSP ATD. It is not OnePlus 9 Pro validation, not proof of positive foreground observation, and not proof of an in-app task completing. PR #1 remains Draft/open/unmerged.
+
+
+### 2026-12-26 — positive Usage Access foreground observation passed
+
+- Exact candidate: 60c6309211c4fd0955b1f7c19d22a38e6ae44693.
+- Android CI run 51828578965: success, including shell/KernelSU checks, Lint, JVM tests, Debug build and APK/module artifact uploads.
+- API 35 AOSP ATD Instrumentation run 51828579000: success; JUnit artifact 17865297277 reports 39 tests, 0 failures, 0 errors, 0 skipped.
+- The new positive test grantedUsageAccessObservesTheRealForegroundHomePackage passed. It grants Usage Access for the test, starts the system HOME activity, and requires the production AppForegroundObserver to observe the actual expected package's foreground event after the dispatch timestamp. The app-op is restored in cleanup.
+- The earlier failure on c034abfbd87575521dd7c7ba6261ffdb0b292df6 was caused by assuming ATD had a resolvable Settings activity; the test never reached its positive observer assertion. The corrected fixture uses HOME without weakening the observer assertion.
+- All 41 per-test Logcat text files were inspected; no WindowLeaked signature was found.
+- This closes positive UsageEvents observation on API 35 AOSP ATD only. It does not establish OnePlus 9 Pro / crDroid Android 17 behavior or prove that an in-app target task completed. The integrated real-device workflow remains pending. PR #1 remains Draft/open/unmerged.
