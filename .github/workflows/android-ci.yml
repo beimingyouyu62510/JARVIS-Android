@@ -37,8 +37,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 2
-      - name: Check latest commit for build-relevant changes
+          fetch-depth: 0
+      - name: Check complete PR diff for build-relevant changes
         id: filter
         shell: bash
         run: |
