@@ -534,3 +534,12 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Two earlier test attempts exposed incorrect test expectations, not product defects: first the expected feedback text did not match the actual product wording; then the test expected uppercase app text although the planner normalizes the target to lowercase. The final test expectation now matches the actual user-visible normalized output. No production behavior was weakened to make the test pass.
 - **Disposition: `PREVENTION_CLOSED`** for the tested unknown-target rejection route: no extra permission prompt and no launch. Successful unique-target flow, real app launch, full chat-to-foreground verification, process-death boundaries, and OnePlus 9 Pro / crDroid Android 17 remain unverified.
 - No permission policy, persistent data, Root/Accessibility authority, execution authority, or replay behavior changed. PR #1 remains open, Draft and unmerged.
+
+
+## Multi-AI collaboration protocol introduced — 2026-12-25
+
+- Added `docs/process/AI_COLLABORATION_PROTOCOL.md` to establish a lightweight multi-AI operating model.
+- ChatGPT coordinates product direction, architecture coherence, bounded task assignment, integration, validation, CI/failure handling and project-state synchronization. Grok provides independent review, bounded research, test design and explicitly assigned isolated implementation.
+- Grok's initial onboarding task is read-only and requires evidence-based reconciliation of docs, implementation, test source sets, emulator evidence and physical-device gaps. No code edits in the first pass.
+- User remains final authority for consequential product, security, permission, privacy, persistence/retention, autonomy and cost decisions. No parallel edits to the same files; no PR merge without explicit authorization.
+- Documentation/process only; no application code, permissions, persistent data or execution behavior changed.
