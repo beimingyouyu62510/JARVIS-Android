@@ -183,8 +183,9 @@ class AuthorizedTaskCoordinatorTest {
     }
 
     @Test fun sensitiveActionWithExplicitApprovalConsumesGrantBeforeRunning() {
-        val (lifecycle, coordinator) = setup()
+        val (lifecycle, coordinator, registry) = setup()
         val pending = lifecycle.createForAuthorization("system.logcat.capture")
+        val cmd = command("system.logcat.capture")
         val result = coordinator.authorizeExisting(
             pending.taskId,
             cmd,
