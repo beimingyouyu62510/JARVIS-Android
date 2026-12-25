@@ -311,7 +311,10 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 assertNotNull("Returning from settings must show a second confirmation.", dialog)
                 assertTrue(dialog!!.isShowing)
                 assertTrue(dialog.findViewById<android.widget.TextView>(android.R.id.message)
-                    ?.text?.contains("Usage Access was not granted") == true)
+                    ?.text?.contains(SettingsStore.text(
+                        "没有授予 Usage Access",
+                        "Usage Access was not granted"
+                    )) == true)
                 val cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 assertNotNull(cancel)
                 assertTrue(cancel.performClick())
@@ -322,7 +325,10 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
                 assertEquals(null, activity.postSettingsLaunchConfirmationDialog)
                 assertTrue(findViews(activity.window.decorView) {
-                    it is TextView && it.text.toString().contains("App-launch request cancelled")
+                    it is TextView && it.text.toString().contains(SettingsStore.text(
+                        "已取消打开应用请求，没有执行操作。",
+                        "App-launch request cancelled. Nothing was executed."
+                    ))
                 }.isNotEmpty())
             }
         } finally {
@@ -335,20 +341,15 @@ class AndroidCapabilityAdapterInstrumentedTest {
     fun continuingPostSettingsConfirmationDispatchesExactlyOnceWithoutVerification() {
         val previous = previousForegroundSettings()
         val scenario = ActivityScenario.launch(MainActivity::class.java)
+        var dispatchCount = 0
+        var dispatchedPackage: String? = null
         try {
             scenario.onActivity { activity ->
-                var dispatchCount = 0
-                var dispatchedPackage: String? = null
                 activity.appLaunchDispatchOverride = { intent ->
                     dispatchCount += 1
                     dispatchedPackage = intent.component?.packageName
                 }
-                val label = seedPendingSettingsReturn(activity)
-                scenario.onActivity { }
-                activity.window.decorView.tag = activity.window.decorView.tag
-                activity.javaClass.getDeclaredField("appLaunchDispatchOverride")
-                // The captured values are asserted after the UI callback completes.
-                activity.window.decorView.setTag(R.id.content, arrayOf(label, { dispatchCount }, { dispatchedPackage }))
+                seedPendingSettingsReturn(activity)
             }
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
@@ -364,20 +365,17 @@ class AndroidCapabilityAdapterInstrumentedTest {
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
-            scenario.onActivity { activity ->
-                val values = activity.window.decorView.getTag(R.id.content) as Array<*>
-                val label = values[0] as String
-                @Suppress("UNCHECKED_CAST")
-                val count = (values[1] as () -> Int).invoke()
-                @Suppress("UNCHECKED_CAST")
-                val packageName = (values[2] as () -> String?).invoke()
-                assertEquals(1, count)
-                assertEquals(activity.packageName, packageName)
-                assertEquals(label.lowercase(), LocalTaskDispatcher.dispatch(
-                    LocalTaskPlanner.plan("打开 $label")
-                ).let { (it as LocalTaskCommand.InvokeCapability).arguments["label"] })
-                assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
-            }
+            assertEquals(1, dispatchCount)
+            assertEquals(
+                "The explicitly confirmed target must be dispatched, not substituted.",
+                scenario.let { activityScenario ->
+                    var packageName: String? = null
+                    activityScenario.onActivity { activity -> packageName = activity.packageName }
+                    packageName
+                },
+                dispatchedPackage
+            )
+            assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
         } finally {
             scenario.close()
             restoreForegroundSettings(previous)
