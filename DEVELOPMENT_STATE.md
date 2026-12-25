@@ -434,3 +434,14 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Next test target: cover the return path with Usage Access absent (Cancel and Continue-without-verification), and, where reliably controllable in emulator tests, the granted path (Cancel and Continue). Assert no launch before the second confirmation; Cancel never dispatches; Continue dispatches exactly once; stale/recreated Activity state never replays the old command.
 - Prefer a narrow test seam or a small extracted decision/presentation boundary only if needed. Do not introduce broad dependency injection, new permission authority, persistent command replay, or a generic workflow abstraction merely to test this path.
 - Real OnePlus 9 Pro validation remains a separate later step. PR #1 remains Draft/open/unmerged.
+
+
+## First-use and post-settings dialog lifecycle cleanup — validated (2026-12-26)
+
+- Exact validated code candidate: `022d6899dafb8283f90c7fbe274a36c9156e35c0`.
+- Android CI run `51824650177`: success. The complete PR diff selected the `validate` job; Android Lint, JVM tests, Debug build, shell-script checks, KernelSU module metadata/ZIP validation and APK/module artifact uploads all completed successfully.
+- API 35 AOSP ATD Instrumentation run `51824650203`: success. Archived JUnit XML reports **37 tests, 0 failures, 0 errors, 0 skipped**. It includes the first-use privacy prompt test, post-settings Cancel/Continue tests, and Activity-recreation/no-replay coverage.
+- The first-use prompt test now explicitly asserts that its retained dialog is no longer showing after ActivityScenario closes. Production `MainActivity.onDestroy()` dismisses and clears both first-use and post-settings confirmation dialogs.
+- Inspected every per-test Logcat text file in artifact `17864410062`; no `WindowLeaked` / leaked-window signature was present. This is supporting emulator evidence, not proof that all lifecycle leaks are impossible.
+- **Disposition: `PREVENTION_CLOSED`** for the tested dialog cleanup and confirmation/cancellation paths on API 35 AOSP ATD. The older “Next validation target — post-Usage-Access settings confirmation UI” section above is superseded: real Cancel/Continue instrumentation now exists and passed.
+- Scope remains limited: no OnePlus 9 Pro / crDroid Android 17 device test has occurred; no claim is made that a target app's internal task completed. PR #1 remains Draft, open and unmerged.
