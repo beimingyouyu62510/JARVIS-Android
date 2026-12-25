@@ -86,3 +86,11 @@ The current source path was reviewed end-to-end at code level. Preflight target 
 - Process death remains distinct: mailbox events are not persisted. Durable task snapshots remain authoritative, and no old operation is replayed. Review how already-terminal outcomes should be presented after a full process restart as a separate item.
 - PR #1 remains Draft, open and unmerged; no real-device test has been performed.
 
+
+
+## Next review finding — terminal feedback after full process death (2026-12-25)
+
+- Confirmed separate gap beyond Activity recreation: durable terminal task snapshots survive process death, but Home recovery presentation filters only `NEEDS_ATTENTION`. A terminal result committed just before process death can therefore remain correct in storage yet never be surfaced if its final chat feedback was not delivered.
+- Existing process-local mailbox fixes Activity replacement only; it cannot cross process death. No replay is performed.
+- Recommended next slice: dedicated bounded acknowledgement keyed by task ID + terminal revision; persist only after final feedback is presented. On startup show compact read-only summaries for unacknowledged terminal results. Failed acknowledgement means safe at-least-once presentation. Keep this distinct from unresolved-task user-review metadata.
+- No production changes made yet. Status: `UNRESOLVED`; next implementation should add JVM persistence/restart tests before UI wiring.

@@ -1,3 +1,14 @@
+## Process-death terminal feedback gap — 2026-12-25
+
+- Follow-up review after the Activity-recreation mailbox fix found a separate, narrower gap: `TaskRecoveryPolicy` intentionally preserves terminal snapshots (`SUCCEEDED`, `FAILED`, `CANCELLED`, `BLOCKED`) unchanged after process death, but `MainActivity.addRecoveredTaskCard()` and `TaskRecoveryPresentation.pendingAttentionSnapshots()` surface only `NEEDS_ATTENTION` items.
+- Therefore, if a terminal task snapshot is durably committed but the process dies before its final chat feedback is durably acknowledged/presented, the new process retains the authoritative terminal outcome but currently does not surface that outcome in the Home recovery UI. The old process-local completion mailbox cannot survive this boundary.
+- This is a presentation/delivery gap, not evidence that task execution is replayed or that the durable task state is incorrect. Current policy correctly never replays work and never converts dispatch acceptance into success.
+- Recommended minimal design: add a bounded, privacy-safe terminal-feedback acknowledgement keyed only by task ID and terminal snapshot revision. After a final result is actually appended/presented in chat, persist its acknowledgement. At startup, compare retained terminal snapshots with acknowledgements and surface only unacknowledged terminal outcomes in a compact, read-only recovery notice. Acknowledgement failure must cause at-least-once re-presentation, never loss of the authoritative snapshot. Do not persist chat text, commands, arguments, grants or retry state.
+- Keep unresolved `NEEDS_ATTENTION` review semantics separate from terminal feedback delivery; do not overload user-review states to represent UI delivery.
+- Add JVM tests for: terminal result committed but unacknowledged → shown after process restart; acknowledged terminal result → not shown again; ack write failure → remains eligible; different task revisions/IDs remain isolated; terminal outcomes remain unchanged and no execution callback is reachable.
+- No production code changed in this review. This is the next bounded implementation slice; it should use a small dedicated delivery-ack store only if existing storage boundaries support it cleanly.
+- **Disposition:** `UNRESOLVED` (confirmed by source review; implementation not started). Real-device process-kill behavior remains unverified.
+
 ## Android capability completion delivery — 2026-12-25 (validation pending)
 
 - Static lifecycle review found a same-process Activity recreation gap: Android capability closure correctly persisted the terminal task state, but its final chat feedback was posted only to the Activity instance that initiated the operation. If that Activity was destroyed before the UI callback ran, the feedback was dropped; a recreated Activity did not receive it.

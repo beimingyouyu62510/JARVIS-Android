@@ -371,3 +371,14 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Intermediate commit `37d986bff8c0b7a04efe74acbe3d44aad33f0ecd` was caught by CI for a Kotlin visibility error (public callback exposing internal event type). Corrected by changing the public callback to accept only task ID; event lookup stays internal to TaskRuntime.
 - Remaining boundary: process-death presentation of already-terminal task outcomes is not solved by this mailbox; review separately without persisting or replaying commands.
 
+
+
+## Full process-death terminal feedback review — 2026-12-25
+
+- Inspected `TaskSnapshotRepository`, `TaskRecoveryPolicy`, `TaskRecoveryPresentation`, `TaskRuntime`, `RecoveryReviewStorage`, and Home recovery UI in `MainActivity`.
+- Confirmed: terminal snapshots are preserved unchanged by recovery; `NEEDS_ATTENTION` snapshots are shown in the Home recovery card. However, terminal outcomes are not part of that card. The Activity completion mailbox is process-local and is lost on process death.
+- Consequence: when terminal state is durably written but final chat feedback is not yet presented/acknowledged, the next process has the authoritative terminal state but no current UI path to surface it. This is a user-feedback delivery gap, not an execution replay or task-state corruption.
+- Recommended bounded fix: a dedicated terminal-feedback acknowledgement record containing task ID and terminal revision only. Persist after the chat feedback is presented; startup shows only terminal snapshots without matching acknowledgements. On ack-store failure, re-present (at-least-once) rather than suppress. Do not reuse unresolved-task review states or persist executable data.
+- No code change in this review. Add storage/restart JVM tests first, then UI integration.
+- Status: `UNRESOLVED`; real-device process-kill testing remains pending.
+
