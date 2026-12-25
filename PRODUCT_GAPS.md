@@ -71,3 +71,26 @@ The authorization-challenge cleanup candidate was validated after the missing JU
 - Reviewed all 39 per-test Logcat files in the artifact: no `WindowLeaked` matches.
 - These are CI/emulator results only; OnePlus 9 Pro / crDroid Android 17 real-device validation remains pending. They do not establish completion of an in-app task after app launch.
 - PR #1 remains Draft, open, and unmerged. No risk taxonomy, approval provenance, UI confirmation, permission, or dispatch policy was changed by this validation-only correction.
+
+
+### Approval-provenance audit — 2026-12-26 (static review, no policy change)
+
+Reviewed `TaskExecutionCore.kt`, `ExecutionAuthorizationBroker.kt`, `AuthorizedTaskCoordinator.kt`, `AuthorizedCapabilityGate.kt`, `AiTaskPlanning.kt`, `AiPlanValidatorTest.kt`, `AuthorizedTaskCoordinatorTest.kt`, and the relevant `MainActivity.kt` call sites.
+
+Confirmed current safe boundary:
+
+- AI proposals are restricted by an application-owned capability ID allowlist to `android.settings.open` and `app.launch`; registry validation enforces canonical arguments, no Root, and currently `READ_ONLY` risk. Model-supplied risk/confidence/route/task identity are absent from the proposal schema.
+- The review card explicitly separates proposal presentation from execution; cancel acknowledges and discards the pending proposal. The positive callback is the user-visible approval point.
+- Broker grants are one-shot and bound to task ID, step ID, capability ID, canonical argument digest, risk, Root requirement and expiry; consumption revalidates those values.
+- Current settings/app-launch registry entries are `READ_ONLY`, so their execution does not currently depend on a sensitive-action confirmation challenge.
+
+Confirmed integration gap to resolve before any capability is reclassified above `READ_ONLY` or AI allowlist is expanded:
+
+- `ValidatedAiPlan.toCommandAfterUserReview(true)` only creates an ordinary `LocalTaskCommand.InvokeCapability`; the Boolean is not retained as trusted approval provenance.
+- The AI review callback invokes `executeCapability(...)` without a typed approval object. The Android path then calls `AuthorizedTaskCoordinator.createAndAuthorize(...)`, which unconditionally calls `authorizeExisting(... approveSensitiveAction=false)`.
+- The coordinator currently accepts a Boolean `approveSensitiveAction`; tests can set it directly, but production Android intent dispatch does not carry a review-origin credential through this boundary. The UI's approval event and the coordinator's sensitive-action approval are therefore not cryptographically/structurally linked.
+- The same command shape can represent direct user intent or an AI-reviewed proposal. The existing `explicitUserConfirmation` parameter is used by diagnostic flow and is not passed to Android capability authorization; it must not be repurposed as a generic provenance signal.
+
+Disposition: architectural gap / future-enablement blocker, not evidence of a currently exploitable bypass for the two allowlisted read-only capabilities. Do not change capability risk classifications, AI allowlist, or dispatch behavior in this slice.
+
+Required design before implementation: introduce an app-issued, task-scoped typed approval context (not a model field or Boolean), issued only from the exact review callback for the exact pending proposal; bind it to task/capability/canonical arguments and short expiry; consume once; reject stale, mismatched, replayed, cancelled, replaced, or process-restored contexts. Direct user intent, AI proposal review, explicit sensitive-action confirmation, Usage Access privacy consent, and post-handoff user takeover must remain distinct origins. AI proposal eligibility remains a separate explicit allowlist from risk classification. Add end-to-end tests across review callback -> command -> coordinator -> broker -> policy -> dispatch, including cancellation, stale proposal replacement, Activity recreation/process death, argument substitution, replay, and user takeover. Keep current read-only behavior unchanged until this is implemented and validated.
