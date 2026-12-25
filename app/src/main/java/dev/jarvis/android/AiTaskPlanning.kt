@@ -120,16 +120,24 @@ internal object AiPlanValidator {
  * Opaque, process-local approval handle. Its random token is never exposed to the
  * planner, serialized, or written to task snapshots.
  */
-internal class AiProposalApprovalTicket private constructor(internal val token: String) {
+internal class AiProposalApprovalTicket private constructor(
+    internal val token: String,
+    internal val processSessionId: String
+) {
     companion object {
-        internal fun create(token: String) = AiProposalApprovalTicket(token)
+        internal fun create(token: String, processSessionId: String) =
+            AiProposalApprovalTicket(token, processSessionId)
     }
 }
 
 /** Opaque proof bound to one fresh task step; only the issuing registry can validate it. */
-internal class TaskBoundApprovalProof private constructor(internal val token: String) {
+internal class TaskBoundApprovalProof private constructor(
+    internal val token: String,
+    internal val processSessionId: String
+) {
     companion object {
-        internal fun create(token: String) = TaskBoundApprovalProof(token)
+        internal fun create(token: String, processSessionId: String) =
+            TaskBoundApprovalProof(token, processSessionId)
     }
 }
 
@@ -180,7 +188,7 @@ internal class AiProposalApprovalRegistry(
             argumentDigest = digestArguments(plan.arguments),
             expiresAtMillis = nowMillis() + ticketTtlMillis
         )
-        return AiProposalApprovalTicket.create(token)
+        return AiProposalApprovalTicket.create(token, processSessionId)
     }
 
     /** Consumes the proposal ticket even if a binding field mismatches. */
@@ -194,6 +202,7 @@ internal class AiProposalApprovalRegistry(
         arguments: Map<String, String>
     ): TaskBoundApprovalProof? {
         cleanupExpired()
+        if (ticket.processSessionId != processSessionId) return null
         val record = tickets.remove(ticket.token) ?: return null
         if (requestId.isBlank() || taskId.isBlank() || stepId.isBlank() ||
             record.requestId != requestId ||
@@ -209,7 +218,7 @@ internal class AiProposalApprovalRegistry(
             argumentDigest = record.argumentDigest,
             expiresAtMillis = nowMillis() + proofTtlMillis
         )
-        return TaskBoundApprovalProof.create(token)
+        return TaskBoundApprovalProof.create(token, processSessionId)
     }
 
     /** Validates and consumes a proof exactly once at the authorization boundary. */
@@ -222,6 +231,7 @@ internal class AiProposalApprovalRegistry(
         arguments: Map<String, String>
     ): Boolean {
         cleanupExpired()
+        if (proof.processSessionId != processSessionId) return false
         val record = proofs.remove(proof.token) ?: return false
         return record.taskId == taskId &&
             record.stepId == stepId &&
