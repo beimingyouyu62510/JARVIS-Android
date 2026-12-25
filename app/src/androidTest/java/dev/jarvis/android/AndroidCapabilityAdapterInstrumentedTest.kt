@@ -2,6 +2,10 @@ package dev.jarvis.android
 
 import android.content.Intent
 import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -80,6 +84,54 @@ class AndroidCapabilityAdapterInstrumentedTest {
         } finally {
             scenario.close()
         }
+    }
+
+    @Test
+    fun chatComposerRoutesUnknownAppLaunchLocallyAndReportsExactNotFoundWithoutPrompt() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                // Isolate this assertion from persisted first-use prompt state left by other tests.
+                SettingsStore.appForegroundVerificationPromptPending = false
+                SettingsStore.appForegroundVerificationLaunchPending = false
+
+                val root = activity.window.decorView
+                val input = findViews(root) {
+                    it is EditText && it.hint?.toString() ==
+                        SettingsStore.text("发送消息或描述任务…", "Message JARVIS or describe a task…")
+                }.single() as EditText
+                val send = findViews(root) {
+                    it is TextView && it.isClickable && (it as TextView).text.toString() == "↑"
+                }.single()
+
+                input.setText("打开 JARVIS-APP-THAT-DOES-NOT-EXIST-9F3C")
+                assertTrue(send.performClick())
+
+                val expectedFeedback = SettingsStore.text(
+                    "没有找到名称完全匹配的已安装应用：JARVIS-APP-THAT-DOES-NOT-EXIST-9F3C",
+                    "No installed app with an exact matching name: JARVIS-APP-THAT-DOES-NOT-EXIST-9F3C"
+                )
+                assertTrue(findViews(activity.window.decorView) {
+                    it is TextView && (it as TextView).text.toString().contains(expectedFeedback)
+                }.isNotEmpty())
+                assertFalse(SettingsStore.appForegroundVerificationPromptPending)
+                assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    private fun findViews(root: View, predicate: (View) -> Boolean): List<View> {
+        val matches = mutableListOf<View>()
+        fun visit(view: View) {
+            if (predicate(view)) matches += view
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) visit(view.getChildAt(index))
+            }
+        }
+        visit(root)
+        return matches
     }
 
     @Test
