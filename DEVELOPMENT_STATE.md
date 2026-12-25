@@ -395,3 +395,13 @@ Do not restart the completed engineering-efficiency phase. Product delivery rema
 - Correction commit: `726d964cf3727912e74dffd163752b92cc094378`. Both workflows must pass this exact code state before the prompt/cancellation suite can be closed.
 - Prevention note: instrumentation code must use public SDK APIs; avoid relying on framework-internal resource IDs even if they are familiar from platform source.
 - No production behavior, permissions, persistence, authority, or replay semantics changed. PR #1 remains Draft, open and unmerged.
+
+
+## CI relevance detection hardened to the full PR diff — pending validation (2026-12-26)
+
+- Root cause confirmed in both workflows: their `changes` jobs compared only `HEAD^..HEAD`. A documentation-only commit appended after an unvalidated test/code commit could therefore skip the expensive validation jobs, even though the PR still contained unvalidated Android changes.
+- Updated `.github/workflows/android-ci.yml` and `.github/workflows/android-instrumentation.yml` to fetch full history and compare the PR base SHA to the PR head SHA (`base...head`) when handling PR synchronize events. Non-PR/manual dispatch behavior remains unchanged.
+- This keeps docs-only follow-up pushes cheap only when the entire PR contains no relevant unvalidated source/build changes; it prevents a later docs commit from masking earlier source changes in the same PR.
+- The new workflow definitions are under validation in Android CI #? and Instrumentation #? for head `807dc63f4789768837994a6b8ed2cb1601b59bd3`. Do not consider the fix closed until the changes jobs demonstrably select the downstream jobs and those jobs complete.
+- The test compile correction using `AlertDialog.title` was committed at `726d964cf3727912e74dffd163752b92cc094378`; its exact-SHA workflows also started. The later full-PR-diff workflow change ensures the documentation commits that follow cannot hide that test change.
+- PR #1 remains Draft, open and unmerged. No product permissions, runtime behavior, persisted data, execution authority or replay semantics changed.
