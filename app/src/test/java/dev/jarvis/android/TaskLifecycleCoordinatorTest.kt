@@ -6,6 +6,16 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class TaskLifecycleCoordinatorTest {
+    @Test
+    fun taskIdsRemainUniqueAcrossFreshCoordinatorsAtTheSameTimestamp() {
+        val first = TaskLifecycleCoordinator(nowMillis = { 42_000L })
+            .createForAuthorization("app.launch")
+        val restarted = TaskLifecycleCoordinator(nowMillis = { 42_000L })
+            .createForAuthorization("app.launch")
+
+        assertNotEquals(first.taskId, restarted.taskId)
+    }
+
     @Test fun authorizationTasksUseUniqueIdentityAndStartOnlyAfterAuthorization() {
         val coordinator = TaskLifecycleCoordinator(nowMillis = { 100L })
         val firstPending = coordinator.createForAuthorization("android.settings.open")
