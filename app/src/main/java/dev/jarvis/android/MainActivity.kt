@@ -1083,6 +1083,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             }
             is CapabilityRoutingResult.Rejected -> {
                 aiProposalApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+                sensitiveActionTicket?.let { runtime.sensitiveActionApprovalRegistry.revoke(it) }
                 AppLogger.warn("capability_execution_rejected", "Capability invocation failed execution-time validation", mapOf(
                     "reason" to resolution.reason.name
                 ))
