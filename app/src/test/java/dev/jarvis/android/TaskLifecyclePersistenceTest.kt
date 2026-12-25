@@ -89,6 +89,40 @@ class TaskLifecyclePersistenceTest {
         assertEquals(TaskExecutionOutcome.NEEDS_ATTENTION, recovered.snapshot.outcome)
     }
 
+    @Test fun processRestartAfterDispatchMarksVerifyingTaskNeedsAttentionWithoutReplay() {
+        val store = MemoryStore()
+        val repository = TaskSnapshotRepository(store, nowMillis = { 100L })
+        repository.initialize()
+        val lifecycle = TaskLifecycleCoordinator(nowMillis = { 100L }, repository = repository)
+        val pending = lifecycle.createForAuthorization("app.launch")
+        lifecycle.beginAuthorizedExecution(pending.taskId)
+        lifecycle.recordDispatched(pending.taskId)
+
+        val dispatched = repository.get(pending.taskId)!!
+        assertEquals(TaskState.VERIFYING, dispatched.state)
+        assertEquals(TaskExecutionOutcome.DISPATCHED, dispatched.outcome)
+        assertNotNull(dispatched.dispatchStartedAtMillis)
+
+        // A new repository instance models a fresh process reading the same durable store.
+        val restartedRepository = TaskSnapshotRepository(store, nowMillis = { 200L })
+        val recovered = restartedRepository.initialize().single()
+
+        assertEquals(TaskRecoveryDisposition.REQUIRES_ATTENTION, recovered.disposition)
+        assertEquals(TaskState.NEEDS_ATTENTION, recovered.snapshot.state)
+        assertEquals(TaskExecutionOutcome.NEEDS_ATTENTION, recovered.snapshot.outcome)
+        assertEquals(dispatched.dispatchStartedAtMillis, recovered.snapshot.dispatchStartedAtMillis)
+        assertEquals(dispatched.revision + 1L, recovered.snapshot.revision)
+        assertEquals(TaskState.NEEDS_ATTENTION, store.records.single().state)
+        assertTrue(restartedRepository.all().none {
+            it.state == TaskState.RUNNING || it.state == TaskState.VERIFYING
+        })
+
+        // Re-initializing the same repository cannot classify or execute this task again.
+        val recoveredRevision = restartedRepository.get(pending.taskId)!!.revision
+        restartedRepository.initialize()
+        assertEquals(recoveredRevision, restartedRepository.get(pending.taskId)!!.revision)
+    }
+
     @Test fun processFailureAfterDispatchIsPersistedAsFailed() {
         val store = MemoryStore()
         val repository = TaskSnapshotRepository(store, nowMillis = { 100L })
