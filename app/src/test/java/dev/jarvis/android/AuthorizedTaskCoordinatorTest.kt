@@ -74,7 +74,7 @@ class AuthorizedTaskCoordinatorTest {
     }
 
     @Test fun rootPreflightFailureCancelsTaskBeforeDispatch() {
-        val (lifecycle, coordinator) = setup()
+        val (lifecycle, coordinator, _) = setup()
         val pending = lifecycle.createForAuthorization("root.status")
         val result = coordinator.authorizeExisting(
             pending.taskId,
@@ -187,11 +187,11 @@ class AuthorizedTaskCoordinatorTest {
         val pending = lifecycle.createForAuthorization("system.logcat.capture")
         val result = coordinator.authorizeExisting(
             pending.taskId,
-            command("system.logcat.capture"),
+            cmd,
             requestEvidence = root(),
             confirmationEvidence = root(),
             consumeEvidence = root(),
-            sensitiveActionTicket = registry.issue("system.logcat.capture", command("system.logcat.capture").arguments)!!
+            sensitiveActionTicket = registry.issue(cmd.definition.id, cmd.arguments)!!
         ) as AuthorizedTaskStartResult.Authorized
 
         assertEquals(TaskState.RUNNING, result.task.state)
