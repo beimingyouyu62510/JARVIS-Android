@@ -53,6 +53,10 @@ internal class TaskRuntime(
         (context.applicationContext as? JarvisApplication)?.processSessionId ?: UUID.randomUUID().toString()
     )
 
+    val sensitiveActionApprovalRegistry = SensitiveActionApprovalRegistry(
+        (context.applicationContext as? JarvisApplication)?.processSessionId ?: UUID.randomUUID().toString()
+    )
+
     val aiCredentialStore = AiCredentialStore(context.applicationContext)
     val aiPlanningCoordinator = AiPlanningCoordinator(planner = { userText ->
         OpenAiCompatibleTaskPlanner(aiCredentialStore).plan(userText)
@@ -65,7 +69,7 @@ internal class TaskRuntime(
     val taskCoordinator = TaskLifecycleCoordinator(repository = snapshotRepository)
     val authorizationGate = AuthorizedCapabilityGate()
     val authorizedTaskCoordinator = AuthorizedTaskCoordinator(
-        taskCoordinator, authorizationGate, aiProposalApprovalRegistry
+        taskCoordinator, authorizationGate, aiProposalApprovalRegistry, sensitiveActionApprovalRegistry
     )
     val verificationCoordinator = TaskVerificationCoordinator()
     // Ephemeral Accessibility authorization; deliberately never persisted or restored.
