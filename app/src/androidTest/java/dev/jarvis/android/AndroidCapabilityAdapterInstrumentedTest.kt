@@ -6,8 +6,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -120,6 +122,75 @@ class AndroidCapabilityAdapterInstrumentedTest {
         } finally {
             scenario.close()
         }
+    }
+
+    @Test
+    fun chatComposerShowsFirstUsePrivacyPromptForAnExactInstalledAppWithoutAuthorizingOrLaunching() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        var previousSettings: List<Boolean>? = null
+        try {
+            scenario.onActivity { activity ->
+                previousSettings = listOf(
+                    SettingsStore.appForegroundVerificationEnabled,
+                    SettingsStore.appForegroundVerificationConsentChoiceRecorded,
+                    SettingsStore.appForegroundVerificationPromptPending,
+                    SettingsStore.appForegroundVerificationLaunchPending
+                )
+                SettingsStore.appForegroundVerificationEnabled = false
+                SettingsStore.appForegroundVerificationConsentChoiceRecorded = false
+                SettingsStore.appForegroundVerificationPromptPending = false
+                SettingsStore.appForegroundVerificationLaunchPending = false
+
+                val installedAppLabel = activity.applicationInfo
+                    .loadLabel(activity.packageManager)
+                    .toString()
+                val input = findViews(activity.window.decorView) {
+                    it is EditText && it.hint?.toString() ==
+                        SettingsStore.text("发送消息或描述任务…", "Message JARVIS or describe a task…")
+                }.single() as EditText
+                val send = findViews(activity.window.decorView) {
+                    it is TextView && it.isClickable && (it as TextView).text.toString() == "↑"
+                }.single()
+
+                input.setText("打开 $installedAppLabel")
+                assertTrue(send.performClick())
+            }
+
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            instrumentation.waitForIdleSync()
+            val root = instrumentation.uiAutomation.rootInActiveWindow
+            val expectedTitle = SettingsStore.text(
+                "开启应用前台验证？",
+                "Enable app foreground verification?"
+            )
+            val expectedPrivacyPhrase = SettingsStore.text("使用情况访问权限", "Usage Access")
+            assertTrue(accessibilityTreeContainsText(root, expectedTitle))
+            assertTrue(accessibilityTreeContainsText(root, expectedPrivacyPhrase))
+            assertTrue(SettingsStore.appForegroundVerificationPromptPending)
+            assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+        } finally {
+            scenario.close()
+            previousSettings?.let { previous ->
+                SettingsStore.appForegroundVerificationEnabled = previous[0]
+                SettingsStore.appForegroundVerificationConsentChoiceRecorded = previous[1]
+                SettingsStore.appForegroundVerificationPromptPending = previous[2]
+                SettingsStore.appForegroundVerificationLaunchPending = previous[3]
+            }
+        }
+    }
+
+    private fun accessibilityTreeContainsText(
+        node: AccessibilityNodeInfo?,
+        expected: String
+    ): Boolean {
+        if (node == null) return false
+        if (node.text?.toString()?.contains(expected) == true ||
+            node.contentDescription?.toString()?.contains(expected) == true
+        ) return true
+        for (index in 0 until node.childCount) {
+            if (accessibilityTreeContainsText(node.getChild(index), expected)) return true
+        }
+        return false
     }
 
     private fun findViews(root: View, predicate: (View) -> Boolean): List<View> {
