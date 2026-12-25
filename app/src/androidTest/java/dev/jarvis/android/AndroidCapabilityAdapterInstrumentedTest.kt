@@ -180,6 +180,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
         }
     }
 
+    // Keep this as a real-button interaction: it must exercise the production dialog listener.
     @Test
     fun cancellingFirstUseForegroundVerificationDoesNotLaunchOrRecordAConsentChoice() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
