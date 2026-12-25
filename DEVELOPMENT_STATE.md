@@ -491,3 +491,16 @@ Read-only trace at this candidate confirms the mismatch and its coupling to cons
 **Conclusion:** the classification is inaccurate, but changing only the two enum values would break the current dispatch path. The next safe engineering change is to model explicit approval provenance at the task boundary (e.g. direct user-issued command versus an acknowledged AI proposal), define which reversible navigation actions require a separate confirmation, pass that provenance through coordinator → broker/policy, and add end-to-end tests before changing registry risk levels. Do not use a bare boolean that conflates privacy consent, action approval, and user takeover. No production code or authorization behavior changed in this audit pass. Treat this as an unresolved security/policy design decision, not a closed defect.
 
 **Additional dependency found during call-site review:** `AiPlanValidator` rejects every capability whose registry risk is not `READ_ONLY` (`NON_READ_ONLY_CAPABILITY`). Therefore, reclassifying `android.settings.open` / `app.launch` without revising this validator would prevent AI proposals from reaching their explicit review UI. Any future change must replace this broad risk-based gate with an explicit allowlist of proposal-eligible low-impact navigation capabilities; it must not broaden AI proposals to sensitive or destructive capabilities. This is a design dependency only; no production behavior changed.
+
+### Authorization challenge lifecycle cleanup — implementation candidate (2026-12-26)
+
+Read-only review confirmed that a coordinator rejection could leave a Broker challenge pending for its 60-second TTL. This affected both the no-approval branch and the approved-but-failed-Root-preflight branch: Broker intentionally retains a challenge after failed Root evidence so a caller can retry, but this coordinator cancels its task and has no retry path.
+
+Implementation candidate `28953c1cf7dc66ebdc9f6ecd2e6971ef033ed9d3`:
+- Added synchronized `ExecutionAuthorizationBroker.cancelChallenge`, forwarded by `AuthorizedCapabilityGate`.
+- `AuthorizedTaskCoordinator` cancels the challenge whenever it abandons confirmation and rejects/cancels the task.
+- Preserved Broker's direct retry semantics: a Root preflight failure alone does not consume the challenge; only the coordinator's explicit abandonment revokes it.
+- Added Broker and coordinator regressions, including 130 repeated denied tasks (above the 128-challenge cap), explicit cancellation/confirmation rejection, and Root-preflight failure followed by enough requests to prove the abandoned challenge no longer occupies capacity.
+- No capability risk, approval provenance, UI confirmation, permission or dispatch policy changed.
+
+**Validation status: pending.** No exact-SHA Android CI or instrumentation result has yet been confirmed. Do not describe this candidate as passed or closed.
