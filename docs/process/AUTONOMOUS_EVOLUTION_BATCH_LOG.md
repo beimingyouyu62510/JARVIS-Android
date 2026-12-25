@@ -604,3 +604,11 @@ This is a corrective learning record, not an additional engineering-efficiency r
 - Prior failure on c034abfbd87575521dd7c7ba6261ffdb0b292df6 was a test fixture assumption (ATD did not resolve a Settings activity), before the observer positive assertion. The fixture was changed to HOME; no observer assertion was relaxed.
 - All 41 per-test Logcat files were checked; no WindowLeaked signature was present.
 - Disposition: PREVENTION_CLOSED for this positive observer path on API 35 AOSP ATD. Still pending: OnePlus 9 Pro / crDroid Android 17 integrated validation and any claim of completion inside a target app. PR #1 remains Draft, open and unmerged.
+
+
+## Capability risk taxonomy review — unresolved design finding (2026-12-26)
+
+- Read-only source review found that android.settings.open and app.launch are both registered with CapabilityRisk.READ_ONLY even though their routes dispatch Android intents that change the visible device/app state. The authorization broker issues grants for READ_ONLY definitions without its separate sensitive-action confirmation challenge.
+- This is not yet established as an authorization bypass: app launch has its own first-use Usage Access/privacy interaction and explicit user command context, while opening Settings is itself a user-requested navigation action. The concern is semantic consistency and future policy safety: downstream policy/consent code may incorrectly infer that these routes have no side effect.
+- No code or authorization behavior was changed. Before changing risk values, trace every consumer of CapabilityRisk and ExecutionPolicy, map the intended user-confirmation contract for app.launch and android.settings.open, then add focused tests. Do not simply change the enum values: that may introduce an unintended confirmation flow or block the current first real workflow.
+- Status: UNRESOLVED, security/policy review required. Keep the existing first-use prompt, post-settings confirmation, exact-target validation and no-replay behavior unchanged. PR #1 remains Draft, open and unmerged.
