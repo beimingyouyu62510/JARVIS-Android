@@ -82,7 +82,6 @@ class AuthorizedTaskCoordinatorTest {
             requestEvidence = root(status = RootProbeStatus.NOT_ROOT),
             confirmationEvidence = null,
             consumeEvidence = null,
-            approveSensitiveAction = false
         ) as AuthorizedTaskStartResult.Rejected
 
         assertEquals(TaskState.CANCELLED, lifecycle.get(pending.taskId)?.state)
@@ -108,8 +107,7 @@ class AuthorizedTaskCoordinatorTest {
             command("root.status"),
             requestEvidence = root(),
             confirmationEvidence = null,
-            consumeEvidence = root(at = now - 5_001L),
-            approveSensitiveAction = false
+            consumeEvidence = root(at = now - 5_001L)
         ) as AuthorizedTaskStartResult.Rejected
 
         assertEquals("ROOT_PERMISSION_REQUIRED", result.reason)
