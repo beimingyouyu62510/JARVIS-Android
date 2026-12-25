@@ -196,3 +196,14 @@ Security boundary still intentionally retained:
 - The proposal proof is consumed by the task coordinator; it is **not** treated as Usage Access consent or as a broker challenge approval.
 - If the broker requests a separate explicit challenge confirmation, the existing challenge path remains independently enforced. An AI proposal click cannot silently approve a future sensitive/destructive broker challenge.
 - AI eligibility and capability risk classifications remain unchanged. This is a coordinator/UI integration slice, not permission to expand the AI allowlist or reclassify current capabilities. Full integrated UI lifecycle/recovery/takeover regression coverage and explicit broker-challenge provenance remain follow-up work; no claim of complete end-to-end sensitive-action authorization is made.
+
+
+## Gap: Broker challenge approval is still Boolean at the call boundary (2026-12-26)
+
+`ExecutionAuthorizationBroker` stores a challenge bound to task ID, step ID, capability ID, canonical argument digest, risk, Root requirement and expiry. However, `confirm` still accepts `approved: Boolean`, and `AuthorizedTaskCoordinator.authorizeExisting` accepts `approveSensitiveAction: Boolean`. The coordinator uses that Boolean to confirm any challenge it just created and to set `ExecutionContext.userApproved`.
+
+The current production sensitive path is system log capture: the user explicitly taps **Capture** in a confirmation dialog, then task creation and Root preflight occur, and only afterward does the coordinator create and immediately confirm the Broker challenge. This is an explicit UI step, but there is no opaque one-shot proof linking that event to the exact resulting challenge and task. Treat this as a provenance precision gap; do not overstate it as a missing confirmation dialog or a demonstrated bypass.
+
+Required fix: a distinct process-local sensitive-action ticket/proof issued only from the positive UI callback and bound, after fresh task/challenge creation, to process session + challenge ID + task ID + step ID + capability ID + canonical argument digest + expiry. Consume once before Broker confirmation and policy execution. Reject expired/replayed/revoked/unknown/mismatched proofs. Keep AI proposal proof and Usage Access consent in separate types/flows. Preserve standalone Broker Root-preflight retry; coordinator task abandonment must revoke the challenge/proof. Add focused unit tests and end-to-end caller tests before changing capability risk classifications or AI allowlisting.
+
+Related lifecycle coverage gap: existing instrumentation covers Activity recreation and interruption/no replay for pending launch and first-use prompts, but not yet fresh-runtime reauthorization of a restored task ID or distinct task identity on user takeover.
