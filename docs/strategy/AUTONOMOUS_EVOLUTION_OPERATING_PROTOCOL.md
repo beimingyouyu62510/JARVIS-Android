@@ -269,4 +269,4 @@ The user-approved 10-round engineering-efficiency foundation phase is complete. 
 
 ## 14. Batch sizing and validation timing
 
-The authoritative batch-sizing, exact-SHA validation and risk-triggered validation rules are maintained in [Engineering Efficiency Evolution §15](ENGINEERING_EFFICIENCY_EVOLUTION.md#15-batch-sizing-and-validation-timing). This operating protocol applies those rules to each batch; it does not maintain a second, slightly different copy. No test depth may be removed to meet a cadence target.
+The authoritative batch-sizing, exact-SHA validation and risk-triggered validation rules are maintained in [Engineering Efficiency Evolution §15](ENGINEERING_EFFICIENCY_EVOLUTION.md#14-batch-sizing-and-validation-timing). This operating protocol applies those rules to each batch; it does not maintain a second, slightly different copy. No test depth may be removed to meet a cadence target.
