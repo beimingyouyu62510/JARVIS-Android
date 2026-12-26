@@ -1,5 +1,7 @@
 # JARVIS Agent Architecture Blueprint
 
+> **Document role:** long-term technical architecture blueprint. [PROJECT_VISION.md](../../PROJECT_VISION.md) owns the product north star; this file describes the target agent architecture and sequencing. It is not a shipped-feature checklist. Use [HANDOFF.md](../../HANDOFF.md) and [PRODUCT_GAPS.md](../../PRODUCT_GAPS.md) for current implementation and acceptance status.
+
 **Status:** Accepted as long-term product architecture; phased implementation only.  
 **Accepted:** 2026-12-25  
 **Current priority:** Complete a reliable, verifiable Android task-execution loop before broadening the feature surface.
