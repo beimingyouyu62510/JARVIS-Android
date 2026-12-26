@@ -289,7 +289,7 @@ app/build/outputs/apk/debug/app-debug.apk
 - [工程效率与协作手册](ENGINEERING_PLAYBOOK.md)
 - [任务恢复设计](TASK_RECOVERY.md)
 - [设备档案](DEVICE_PROFILE.md)
-- [架构决策记录](docs/decisions/)
+- [架构决策记录](docs/decisions/README.md)
 
 ---
 
@@ -572,7 +572,7 @@ When reporting a problem, include the JARVIS version, device model, Android vers
 - [Engineering playbook](ENGINEERING_PLAYBOOK.md)
 - [Task recovery](TASK_RECOVERY.md)
 - [Device profile](DEVICE_PROFILE.md)
-- [Architecture decision records](docs/decisions/)
+- [Architecture decision records](docs/decisions/README.md)
 
 
 
