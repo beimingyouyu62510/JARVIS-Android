@@ -337,30 +337,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private fun showRecoveryHistory(items: List<RecoveredTaskSummary>) {
         if (items.isEmpty()) return
         val labels = items.map {
-            val name = if (SettingsStore.isChinese()) it.capabilityLabelZh else it.capabilityLabelEn
-            "${name} · ${recoveryReviewLabel(it.taskId)}"
+            if (SettingsStore.isChinese()) it.capabilityLabelZh else it.capabilityLabelEn
         }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle(SettingsStore.text("待确认操作", "Unresolved actions"))
             .setItems(labels) { _, index -> showRecoveredTaskDetail(items[index]) }
             .setPositiveButton(SettingsStore.text("关闭", "Close"), null)
             .show()
-    }
-
-    private fun recoveryReviewLabel(taskId: String): String {
-        if (!runtime.recoveryReviewStorageReady) {
-            return SettingsStore.text("审核状态不可用", "Review unavailable")
-        }
-        return try {
-            when (runtime.recoveryReviewState(taskId) ?: return SettingsStore.text("审核状态不可用", "Review unavailable")) {
-                RecoveryReviewState.NOT_REVIEWED -> SettingsStore.text("未查看", "Not reviewed")
-                RecoveryReviewState.REVIEWED_UNRESOLVED -> SettingsStore.text("已查看 · 结果未知", "Reviewed · unresolved")
-                RecoveryReviewState.USER_REPORTED_COMPLETED -> SettingsStore.text("用户报告已完成", "User reported completed")
-                RecoveryReviewState.USER_REPORTED_NOT_COMPLETED -> SettingsStore.text("用户报告未完成", "User reported not completed")
-            }
-        } catch (_: Exception) {
-            SettingsStore.text("审核状态不可用", "Review unavailable")
-        }
     }
 
     /**
@@ -667,7 +650,6 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }
 
         addRecoveredTaskCard()
-        addRecentTaskHistoryCard()
 
         pendingAiPlan?.let { plan ->
             content.addView(space(8))
