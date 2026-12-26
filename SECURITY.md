@@ -63,3 +63,13 @@ Prompt injection through app content, webpages, notifications, files and OCR; ma
 ## Release rule
 
 A green CI build proves automated checks passed, not safe autonomous behavior or target-device compatibility. No autonomous state-changing feature should ship before permission checks, explicit consent, bounded execution, cancellation, idempotency, verification, recovery and privacy tests exist.
+
+
+## Reporting a vulnerability
+
+Please do not disclose suspected vulnerabilities in public issues, pull requests, or discussions.
+
+- Prefer GitHub's private vulnerability reporting flow for this repository: open the repository's **Security** tab and choose **Report a vulnerability** under Security Advisories, if that option is available.
+- If private reporting is unavailable, contact the repository maintainer privately through their GitHub profile. Do not include live credentials, personal data, or unredacted device logs in the initial report.
+- Include the affected commit or release, the affected component (Android app, KernelSU module, or GitHub Actions workflow), a concise impact description, and safe reproduction steps. Redact tokens, passwords, signing material, device identifiers, and user data.
+- Please allow time for acknowledgement and coordinated remediation before public disclosure. No response-time guarantee is currently offered.
