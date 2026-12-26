@@ -17,6 +17,7 @@ on:
       - 'scripts/**'
       - '.github/workflows/android-ci.yml'
       - '.github/workflows/android-instrumentation.yml'
+      - '.github/workflows/android-release.yml'
   workflow_dispatch:
 
 permissions:
