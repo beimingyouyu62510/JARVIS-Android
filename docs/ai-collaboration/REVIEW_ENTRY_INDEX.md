@@ -8,7 +8,7 @@ This file is the single reproducible entry point for the current reliability-rev
 |---|---|---|
 | Current code under review | `work/ai-transcript-process-recovery` — `7564244c6e3369510d211aa45e550d16e6e61434` | Exact source SHA for G0 and both independent design-review task briefs. |
 | Original discovery baseline | `7c4d09ace2aab20b3b7e71683b975952daee2124` | Historical baseline used by Claude review 001, GPT cross-checks 001/002 and the original fix-plan draft. Do not present it as current code. |
-| Collaboration policy and review workspace | `ai-review/gpt-crosscheck-001` — current PR #3 head `9ecd788dff4981eeab37f7db0e11d128a07f0ec0` | Current PR #3 review-workspace head. Canonical policy content blobs: role charter `f8e71ea33425901c02c95b3083d4ddc7428fabdf`; protocol `4736abceaf1215816d8f05880a5a719b5e64ef74`. The original policy branch baseline was `f8d08994...`; none of these refs is the code baseline. |
+| Collaboration policy and review workspace | `ai-review/gpt-crosscheck-001` (PR #3 live head is tracked by GitHub metadata) | Canonical policy content blobs: role charter `f8e71ea33425901c02c95b3083d4ddc7428fabdf`; protocol `4736abceaf1215816d8f05880a5a719b5e64ef74`. The original policy branch baseline was `f8d08994...`; none of these refs is the code baseline. |
 | GPT reliability fix-plan content | `docs/ai-collaboration/reviews/gpt/GPT_RELIABILITY_FIX_PLAN_001.md`, blob SHA `275b42a17ed2a8d8ad02bc5822f5cdddc9ccf90c` | Draft design artifact. Blob SHA identifies file content, not a branch commit. |
 | Current-head recheck | `docs/ai-collaboration/reviews/gpt/GPT_G0_CURRENT_HEAD_RECHECK_001.md` | Static source recheck against current code SHA 7564244. |
 
@@ -17,7 +17,7 @@ This file is the single reproducible entry point for the current reliability-rev
 ## Pull-request map
 
 - [PR #1 — Validate AI transcript process recovery](https://github.com/beimingyouyu62510/JARVIS-Android/pull/1): code-bearing branch, open/Draft/unmerged; current head 7564244. Exact-SHA Android CI run 51922255971 and API 35 AOSP ATD instrumentation run 51922255968 succeeded. Physical-device validation remains pending.
-- [PR #3 — Archive independent AI reviews and GPT cross-checks](https://github.com/beimingyouyu62510/JARVIS-Android/pull/3): collaboration/review documentation branch, open/Draft/unmerged; base 7c4d09, current head 9ecd788. No production code changes are included. Its Actions status must be checked against its own head; PR #1 runs do not validate PR #3.
+- [PR #3 — Archive independent AI reviews and GPT cross-checks](https://github.com/beimingyouyu62510/JARVIS-Android/pull/3): collaboration/review documentation branch, open/Draft/unmerged; base 7c4d09; live head is tracked by GitHub metadata. No production code changes are included. Its Actions status must be checked against its own head; PR #1 runs do not validate PR #3.
 
 ## Review artifact inventory
 
