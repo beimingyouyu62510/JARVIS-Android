@@ -1,6 +1,6 @@
 # Documentation Audit — 2026-12-26
 
-> Status: interim findings. This is not a claim that every Markdown file, ADR, link, or historical record has been exhaustively reviewed. The audit compares the PR #1 source baseline `7564244c6e3369510d211aa45e550d16e6e61434` with the original PR #3 policy-document content baseline `f8d08994b0027dc71fe432c211201f49ebd317f8`. PR #3's review-workspace branch has since advanced to `7bd2126aaed65653cc5d60f4c1d6b3100316e378`; do not confuse that current branch head with the original policy content baseline.
+> Status: interim findings. This is not a claim that every Markdown file, ADR, link, or historical record has been exhaustively reviewed. The audit compares the PR #1 source baseline `7564244c6e3369510d211aa45e550d16e6e61434` with the original PR #3 policy-document content baseline `f8d08994b0027dc71fe432c211201f49ebd317f8`. PR #3's review-workspace branch has since advanced beyond that initial checkpoint; its live head is tracked by GitHub metadata. Do not confuse a moving review-workspace head with the original policy content baseline.
 
 ## Scope and method
 
