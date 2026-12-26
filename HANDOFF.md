@@ -50,7 +50,7 @@ See [G0 current-head recheck](https://github.com/beimingyouyu62510/JARVIS-Androi
 - Mistral is the independent Android reliability reviewer.
 - The user remains product owner and final approver for consequential product, security, permission, privacy, persistence/retention, autonomy, and cost decisions.
 - Canonical role charter and updated collaboration protocol are currently on PR #3's documentation branch, not in this PR #1 source baseline.
-- When assigning a review, state both refs explicitly: source code baseline `7564244...`; collaboration-document baseline PR #3 head `f8d08994b0027dc71fe432c211201f49ebd317f8`. Never conflate these refs.
+- When assigning a review, state both refs explicitly: source code baseline `7564244...`; canonical policy-document content baseline `f8d08994b0027dc71fe432c211201f49ebd317f8`; current PR #3 review-workspace head `7bd2126aaed65653cc5d60f4c1d6b3100316e378`. Never conflate the code SHA, policy content baseline or review-workspace head.
 
 ## Next actions
 
