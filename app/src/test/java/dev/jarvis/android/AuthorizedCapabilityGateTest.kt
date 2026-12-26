@@ -61,7 +61,7 @@ class AuthorizedCapabilityGateTest {
     }
 
     @Test fun sensitiveLogCaptureRequiresOperationBoundApprovalProof() {
-        val registry = SensitiveActionApprovalRegistry("gate-test")
+        val registry = SensitiveActionApprovalRegistry("gate-test", nowMillis = { now })
         val broker = ExecutionAuthorizationBroker(
             nowMillis = { now },
             consumeSensitiveApproval = { proof, challengeId, request ->
