@@ -238,7 +238,7 @@ User-approved decision: complete **10 substantive dialogue/work rounds** focused
 - This phase is separate from the approximately five meaningful work-session code/CI batch cadence; the two counts do not replace one another.
 
 
-## 13. Lightweight priority decision gate
+## Lightweight priority decision gate
 
 Use this gate when selecting the next meaningful task. It complements the qualitative dimensions in §9.2; it is not a numeric scoring system.
 
@@ -262,7 +262,7 @@ Limit each batch to one primary outcome. A secondary task is allowed only if ind
 Re-evaluate priorities when evidence changes. A user-reported usability blocker, new security finding or failed validation can legitimately supersede the planned order; record why rather than preserving the plan mechanically.
 
 
-## 14. Task decomposition and dependency control
+## 13. Task decomposition and dependency control
 
 Keep the existing WIP limit (§9.6): one primary task, one genuinely independent secondary task, and at most one bounded research item. Do not increase WIP to create the appearance of parallelism.
 
@@ -284,7 +284,7 @@ Use these ordering rules:
 A dependency map can be a few bullets in the task brief or batch record; do not create a separate graph, board or tracker for routine work. At handoff, state what is complete, what is blocked, the exact dependency, and the next safe action. Do not label work "parallel" merely because it can be discussed at the same time.
 
 
-## 15. Batch sizing and validation timing
+## 14. Batch sizing and validation timing
 
 Size a batch around one coherent outcome and its dependency boundary, not a target number of commits. The default cadence remains approximately five meaningful work sessions, but it is a planning guide—not a quota or a reason to delay a ready integration.
 
@@ -305,7 +305,7 @@ Keep unrelated changes out of a batch merely to amortize a build. Combine change
 The aim is to reduce redundant full builds while catching local defects early. Preserve the existing tests and validation depth; do not claim savings until comparable batches provide evidence.
 
 
-## 16. Failure prevention as a permanent efficiency capability
+## 15. Failure prevention as a permanent efficiency capability
 
 The 10-round foundation phase is complete, but recurrence prevention is a permanent part of engineering efficiency—not a reason to reopen a broad process-improvement phase.
 
