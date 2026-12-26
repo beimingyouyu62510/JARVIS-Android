@@ -195,3 +195,21 @@ The goal is not to maximize the number of mechanisms. It is to close the few mis
 - PR #6 targets the existing code-integration branch `work/ai-transcript-process-recovery`, not `main`. Existing workflow pull-request branch filters target `main`, so no PR-triggered Actions run is currently recorded for PR #6. Do not describe this candidate as CI-validated. The PR body records this validation boundary; a trusted validation path must be confirmed before integration.
 - Release workflow execution remains untested because it is intentionally restricted to main and requires the repository's signing secrets.
 - No evidence indicates that signing credentials were compromised; the finding was excessive exposure surface, not a confirmed incident.
+
+### Follow-up: capability contract source audit
+
+Reviewed the capability registry, execution router, authorization gate, Android adapter, verification coordinator, task execution policy and recovery policy at code baseline `7564244c6e3369510d211aa45e550d16e6e61434`.
+
+**Confirmed current boundaries:**
+
+- `CapabilityRegistry` is the code-owned canonical source for capability ID, route, risk, argument names, Root requirement, timeout, output cap and idempotency.
+- `CapabilityExecutionRouter` revalidates the registry definition and rejects non-canonical invocation metadata before dispatch.
+- `AuthorizedCapabilityGate` composes routing with one-shot authorization; a grant must be consumed against the same task/step/capability/arguments immediately before dispatch.
+- `TaskVerificationCoordinator` requires one-shot invocation-bound evidence and checks the registered route before selecting a verifier.
+- `TaskRecoveryPolicy` intentionally preserves terminal history, cancels eligible pre-dispatch work and sends uncertain in-flight work to attention; it never replays a capability.
+
+**Gap:** Android result support remains keyed by hard-coded capability IDs inside `AndroidIntentCapabilityVerifier`, while the registry does not yet describe the verifier/result contract. The registry also does not yet express the complete data-scope, precondition/postcondition, cancellation/concurrency and compensation contract envisioned for future state-changing capabilities. This is a bounded maintainability/extension gap for the current narrow capability set, not evidence of an authorization bypass or current unsafe behavior.
+
+**Action:** Added a lightweight capability onboarding gate to the root `ENGINEERING_PLAYBOOK.md`. It requires explicit data scope, permission/consent, side-effect/idempotency, timeout/cancellation/concurrency, independent verification, uncertainty/recovery and platform support for each new state-changing capability. It deliberately extends the existing registry incrementally and does not introduce another framework. A shared verifier contract should be implemented only when a real new capability makes the current ID mapping a concrete source of drift.
+
+No production source changed in this follow-up. No new runtime behavior or capability was authorized. Source review is bounded to the listed files and exact code baseline; it is not a complete ADR-to-source compliance audit.
