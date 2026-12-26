@@ -41,6 +41,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private var speechOutput: TextToSpeech? = null
     private var speechOutputReady = false
     private var pendingAiPlan: ValidatedAiPlan? = null
+    private var expandedRecoveredTaskId: String? = null
     private var pendingAiRequestId: Long? = null
     // Kept only in this Activity instance while the user visits system settings.
     // Never persisted or replayed after process death.
@@ -302,10 +303,14 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 if (SettingsStore.isChinese()) summary.capabilityLabelZh else summary.capabilityLabelEn,
                 11f, white, true
             ), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(smallButton(SettingsStore.text("查看", "Inspect")) {
-                showRecoveredTaskDetail(summary)
-            })
+            row.addView(smallButton(SettingsStore.text("查看", "Review")) {
+                expandedRecoveredTaskId = if (expandedRecoveredTaskId == summary.taskId) null else summary.taskId
+                showHome()
+            }.apply { tag = "recovery-review:${summary.taskId}" })
             recoveryCard.addView(row)
+            if (expandedRecoveredTaskId == summary.taskId) {
+                addRecoveredTaskDetail(recoveryCard, summary)
+            }
         }
         if (pending.size > 3) {
             recoveryCard.addView(space(6))
@@ -332,84 +337,133 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private fun showRecoveryHistory(items: List<RecoveredTaskSummary>) {
         if (items.isEmpty()) return
         val labels = items.map {
-            val name = if (SettingsStore.isChinese()) it.capabilityLabelZh else it.capabilityLabelEn
-            "${name} · ${recoveryReviewLabel(it.taskId)}"
+            if (SettingsStore.isChinese()) it.capabilityLabelZh else it.capabilityLabelEn
         }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle(SettingsStore.text("待确认操作", "Unresolved actions"))
-            .setItems(labels) { _, index -> showRecoveredTaskDetail(items[index]) }
+            .setItems(labels) { _, index ->
+                expandedRecoveredTaskId = items[index].taskId
+                showHome()
+            }
             .setPositiveButton(SettingsStore.text("关闭", "Close"), null)
             .show()
     }
 
-    private fun recoveryReviewLabel(taskId: String): String {
-        if (!runtime.recoveryReviewStorageReady) {
-            return SettingsStore.text("审核状态不可用", "Review unavailable")
+    /**
+     * Inline, passive outcome review. Opening or dismissing this card never
+     * changes task evidence and never dispatches or retries the original command.
+     */
+    private fun addRecoveredTaskDetail(parent: LinearLayout, summary: RecoveredTaskSummary) {
+        val detail = card().apply {
+            background = glassBackground(16, accented = true)
+            setPadding(dp(13), dp(12), dp(13), dp(12))
         }
-        return try {
-            when (runtime.recoveryReviewState(taskId) ?: return SettingsStore.text("审核状态不可用", "Review unavailable")) {
-                RecoveryReviewState.NOT_REVIEWED -> SettingsStore.text("未查看", "Not reviewed")
-                RecoveryReviewState.REVIEWED_UNRESOLVED -> SettingsStore.text("已查看 · 结果未知", "Reviewed · unresolved")
-                RecoveryReviewState.USER_REPORTED_COMPLETED -> SettingsStore.text("用户报告已完成", "User reported completed")
-                RecoveryReviewState.USER_REPORTED_NOT_COMPLETED -> SettingsStore.text("用户报告未完成", "User reported not completed")
-            }
-        } catch (_: Exception) {
-            SettingsStore.text("审核状态不可用", "Review unavailable")
-        }
-    }
+        val isAppLaunch = summary.capabilityLabelEn == "Launch app"
+        detail.addView(label(
+            SettingsStore.text("这项操作的结果还不能确认", "This action's outcome is not confirmed"),
+            14f, white, true
+        ))
+        detail.addView(space(6))
+        detail.addView(label(
+            if (isAppLaunch) SettingsStore.text(
+                "已请求打开应用，但 JARVIS 没能确认它是否进入前台。请查看手机当前状态。",
+                "JARVIS requested the app launch, but could not confirm that the app entered the foreground. Please check your phone."
+            ) else SettingsStore.text(
+                "这项操作已中断，JARVIS 无法独立确认最终结果。请先检查设备当前状态。",
+                "This action was interrupted and JARVIS cannot independently confirm its final outcome. Please check the device's current state."
+            ),
+            12f, muted
+        ))
 
-    private fun showRecoveredTaskDetail(summary: RecoveredTaskSummary) {
-        val capability = if (SettingsStore.isChinese()) summary.capabilityLabelZh else summary.capabilityLabelEn
-        val message = capability + "\n\n" +
-            SettingsStore.text(
-                "JARVIS 无法独立确认这项操作是否完成。请先检查设备当前状态。这里的记录不会重试或执行任何命令。",
-                "JARVIS cannot independently confirm whether this action completed. Check the device's current state first. This record never retries or executes commands."
-            ) + "\n\n" +
-            SettingsStore.text("当前记录：", "Current review: ") + recoveryReviewLabel(summary.taskId) +
-            if (runtime.recoveryReviewStorageReady) {
-                "\n\n" + SettingsStore.text(
-                    "你的反馈只会作为独立备注保存，不会改变原任务结果，也不会授权重试。",
-                    "Your feedback is stored separately. It does not change the original task outcome or authorize a retry."
-                )
-            } else {
-                "\n\n" + SettingsStore.text(
-                    "审核存储不可用，因此暂时不能保存反馈。原始执行记录未受影响。",
-                    "Review storage is unavailable, so feedback cannot be saved. The original execution record is unchanged."
-                )
+        val reviewState = if (runtime.recoveryReviewStorageReady) {
+            runCatching { runtime.recoveryReviewState(summary.taskId) }
+                .getOrNull() ?: RecoveryReviewState.NOT_REVIEWED
+        } else RecoveryReviewState.NOT_REVIEWED
+
+        when (reviewState) {
+            RecoveryReviewState.USER_REPORTED_COMPLETED -> {
+                detail.addView(space(8))
+                detail.addView(label(
+                    if (isAppLaunch) SettingsStore.text(
+                        "你反馈：应用已打开；JARVIS 尚未独立验证。",
+                        "You reported that the app opened; JARVIS has not independently verified it."
+                    ) else SettingsStore.text(
+                        "你反馈：这项操作已完成；JARVIS 尚未独立验证。",
+                        "You reported that this action completed; JARVIS has not independently verified it."
+                    ),
+                    12f, cyan, true
+                ))
             }
-        val builder = AlertDialog.Builder(this)
-            .setTitle(SettingsStore.text("操作结果尚未确认", "Action outcome not confirmed"))
-            .setMessage(message)
-        if (runtime.recoveryReviewStorageReady) {
-            builder.setPositiveButton(SettingsStore.text("已查看，结果未知", "Reviewed, still unknown")) { _, _ ->
-                recordRecoveryReview(summary, RecoveryReviewState.REVIEWED_UNRESOLVED)
-            }.setNeutralButton(SettingsStore.text("我报告：已完成", "I report: completed")) { _, _ ->
-                recordRecoveryReview(summary, RecoveryReviewState.USER_REPORTED_COMPLETED)
-            }.setNegativeButton(SettingsStore.text("我报告：未完成", "I report: not completed")) { _, _ ->
-                recordRecoveryReview(summary, RecoveryReviewState.USER_REPORTED_NOT_COMPLETED)
+            RecoveryReviewState.USER_REPORTED_NOT_COMPLETED -> {
+                detail.addView(space(8))
+                detail.addView(label(
+                    SettingsStore.text(
+                        "你反馈：操作未完成。原请求不会自动重试；如仍需要，请重新发出指令。",
+                        "You reported that it did not complete. The original request will not be retried; issue a new request if you still want to try."
+                    ),
+                    12f, cyan, true
+                ))
             }
-        } else {
-            builder.setPositiveButton(SettingsStore.text("知道了", "OK"), null)
+            else -> Unit
         }
-        builder.show()
+
+        if (runtime.recoveryReviewStorageReady) {
+            detail.addView(space(10))
+            detail.addView(label(
+                SettingsStore.text("可选：告诉 JARVIS 你看到的结果", "Optional: tell JARVIS what you see"),
+                11f, white, true
+            ))
+            val feedbackActions = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            feedbackActions.addView(smallButton(
+                SettingsStore.text("我反馈：已完成", "I report: completed")
+            ) {
+                recordRecoveryReview(summary, RecoveryReviewState.USER_REPORTED_COMPLETED)
+            }.apply { tag = "recovery-feedback-completed:${summary.taskId}" })
+            feedbackActions.addView(space(5))
+            feedbackActions.addView(smallButton(
+                SettingsStore.text("我反馈：未完成", "I report: not completed")
+            ) {
+                recordRecoveryReview(summary, RecoveryReviewState.USER_REPORTED_NOT_COMPLETED)
+            }.apply { tag = "recovery-feedback-not-completed:${summary.taskId}" })
+            detail.addView(feedbackActions)
+        } else {
+            detail.addView(space(8))
+            detail.addView(label(
+                SettingsStore.text("反馈暂不可保存；原始执行记录未受影响。", "Feedback cannot be saved right now; the original execution record is unchanged."),
+                11f, muted
+            ))
+        }
+
+        detail.addView(space(8))
+        detail.addView(smallButton(SettingsStore.text("收起", "Dismiss")) {
+            expandedRecoveredTaskId = null
+            showHome()
+        })
+        parent.addView(space(8))
+        parent.addView(detail)
     }
 
     private fun recordRecoveryReview(summary: RecoveredTaskSummary, state: RecoveryReviewState) {
         try {
             runtime.recordRecoveryReview(summary.taskId, state)
-            AlertDialog.Builder(this)
-                .setMessage(SettingsStore.text("反馈已保存。原始任务仍保持“结果未知”，不会自动重试。", "Feedback saved. The original task remains unresolved; nothing was retried."))
-                .setPositiveButton(SettingsStore.text("确定", "OK"), null)
-                .show()
-            if (currentTab == "home") showHome()
+            AppLogger.info(
+                "recovery_user_feedback_recorded",
+                "User-reported outcome saved separately from immutable task evidence",
+                mapOf("feedback" to state.name)
+            )
+            // This is feedback only: do not update TaskLifecycleCoordinator or dispatch work.
+            showHome()
         } catch (failure: Exception) {
             AppLogger.warn("recovery_review_write_failed", "Recovery review feedback could not be saved", mapOf(
                 "exception" to failure.javaClass.simpleName
             ))
-            AlertDialog.Builder(this)
-                .setMessage(SettingsStore.text("反馈保存失败，原始恢复记录未改变。", "Feedback could not be saved. The original recovery record is unchanged."))
-                .setPositiveButton(SettingsStore.text("确定", "OK"), null)
-                .show()
+            Toast.makeText(
+                this,
+                SettingsStore.text("反馈保存失败，原始执行记录未改变。", "Feedback could not be saved. The original execution record is unchanged."),
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
@@ -599,7 +653,6 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }
 
         addRecoveredTaskCard()
-        addRecentTaskHistoryCard()
 
         pendingAiPlan?.let { plan ->
             content.addView(space(8))

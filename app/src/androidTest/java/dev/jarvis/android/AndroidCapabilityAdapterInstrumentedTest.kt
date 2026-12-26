@@ -595,4 +595,113 @@ class AndroidCapabilityAdapterInstrumentedTest {
             scenario.close()
         }
     }
+
+    @Test
+    fun inlineRecoveryCardKeepsFeedbackSeparateAndDismissalPassive() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        var dispatchCount = 0
+        try {
+            scenario.onActivity { activity ->
+                val runtime = (activity.application as JarvisApplication).taskRuntime
+                activity.appLaunchDispatchOverride = { dispatchCount += 1 }
+
+                val task = runtime.taskCoordinator.createForAuthorization("app.launch")
+                runtime.taskCoordinator.beginAuthorizedExecution(task.taskId)
+                val identity = runtime.taskCoordinator.executionIdentity(task.taskId)!!
+                runtime.taskCoordinator.recordDispatched(task.taskId)
+                runtime.taskCoordinator.recordVerification(
+                    task.taskId, identity, TaskVerificationResult.NEEDS_ATTENTION
+                )
+                assertEquals(TaskState.NEEDS_ATTENTION, runtime.snapshotRepository.get(task.taskId)?.state)
+                assertEquals(RecoveryReviewState.NOT_REVIEWED, runtime.recoveryReviewState(task.taskId))
+
+                val home = findViews(activity.window.decorView) {
+                    it is TextView && it.isClickable &&
+                        it.text.toString() == SettingsStore.text("⌂  首页", "⌂  HOME")
+                }.single()
+                assertTrue(home.performClick())
+
+                fun clickAppLaunchReview() {
+                    val review = findViews(activity.window.decorView) {
+                        it is TextView && it.tag == "recovery-review:${task.taskId}"
+                    }.single()
+                    assertTrue("The exact task's Review button must be enabled.", review.isEnabled)
+                    assertTrue("The exact task's Review button must have a click listener.", review.hasOnClickListeners())
+                    assertTrue(review.performClick())
+                }
+
+                clickAppLaunchReview()
+                val explanation = SettingsStore.text(
+                    "已请求打开应用，但 JARVIS 没能确认它是否进入前台。请查看手机当前状态。",
+                    "JARVIS requested the app launch, but could not confirm that the app entered the foreground. Please check your phone."
+                )
+                assertTrue(findViews(activity.window.decorView) {
+                    it is TextView && it.text.toString().contains(explanation)
+                }.isNotEmpty())
+                assertTrue(findViews(activity.window.decorView) {
+                    it is TextView && it.text.toString() ==
+                        SettingsStore.text("我反馈：已完成", "I report: completed")
+                }.isNotEmpty())
+                assertTrue(findViews(activity.window.decorView) {
+                    it is TextView && it.text.toString() ==
+                        SettingsStore.text("我反馈：未完成", "I report: not completed")
+                }.isNotEmpty())
+                assertTrue(findViews(activity.window.decorView) {
+                    it is TextView && it.text.toString().contains("Reviewed, still unknown") ||
+                        it is TextView && it.text.toString().contains("已查看，结果未知")
+                }.isEmpty())
+
+                val dismiss = findViews(activity.window.decorView) {
+                    it is TextView && it.isClickable &&
+                        it.text.toString() == SettingsStore.text("收起", "Dismiss")
+                }.single()
+                assertTrue(dismiss.performClick())
+                assertEquals(TaskState.NEEDS_ATTENTION, runtime.snapshotRepository.get(task.taskId)?.state)
+                assertEquals(RecoveryReviewState.NOT_REVIEWED, runtime.recoveryReviewState(task.taskId))
+                assertEquals(0, dispatchCount)
+
+                clickAppLaunchReview()
+                val completed = findViews(activity.window.decorView) {
+                    it is TextView && it.tag == "recovery-feedback-completed:${task.taskId}"
+                }.single()
+                assertTrue("The exact task's completed-feedback button must be enabled.", completed.isEnabled)
+                assertTrue("The exact task's completed-feedback button must have a click listener.", completed.hasOnClickListeners())
+                assertTrue(completed.performClick())
+                assertEquals(TaskState.NEEDS_ATTENTION, runtime.snapshotRepository.get(task.taskId)?.state)
+                assertEquals(
+                    "Feedback click did not persist. Recent JARVIS events: ${AppLogger.readRecent(40)}",
+                    RecoveryReviewState.USER_REPORTED_COMPLETED,
+                    runtime.recoveryReviewState(task.taskId)
+                )
+                assertTrue(findViews(activity.window.decorView) {
+                    it is TextView && it.text.toString().contains(SettingsStore.text(
+                        "你反馈：应用已打开；JARVIS 尚未独立验证。",
+                        "You reported that the app opened; JARVIS has not independently verified it."
+                    ))
+                }.isNotEmpty())
+
+                val notCompleted = findViews(activity.window.decorView) {
+                    it is TextView && it.tag == "recovery-feedback-not-completed:${task.taskId}"
+                }.single()
+                assertTrue("The exact task's not-completed-feedback button must be enabled.", notCompleted.isEnabled)
+                assertTrue("The exact task's not-completed-feedback button must have a click listener.", notCompleted.hasOnClickListeners())
+                assertTrue(notCompleted.performClick())
+                assertEquals(TaskState.NEEDS_ATTENTION, runtime.snapshotRepository.get(task.taskId)?.state)
+                assertEquals(
+                    RecoveryReviewState.USER_REPORTED_NOT_COMPLETED,
+                    runtime.recoveryReviewState(task.taskId)
+                )
+                assertTrue(findViews(activity.window.decorView) {
+                    it is TextView && it.text.toString().contains(SettingsStore.text(
+                        "你反馈：操作未完成。原请求不会自动重试；如仍需要，请重新发出指令。",
+                        "You reported that it did not complete. The original request will not be retried; issue a new request if you still want to try."
+                    ))
+                }.isNotEmpty())
+                assertEquals(0, dispatchCount)
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
 }
