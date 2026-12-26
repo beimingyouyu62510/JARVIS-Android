@@ -1,10 +1,17 @@
 # JARVIS Android — Project Audit
 
-> **Current status correction (2026-12-25):** Latest code-bearing SHA is `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`; exact-SHA Android CI #336 (run `51631074949`) passed. Full API 35 AOSP ATD run #33 passed 26 tests on older SHA `ec74b7df90438c347d8b88098beae03d6995f76d`; current-SHA emulator and OnePlus physical-device validation remain pending. Current implementation is an early assistant prototype with single-action OpenAI planning, bounded Root diagnostics, durable task/recovery foundations and optional API 35+ foreground observation. Accessibility remains preparatory only. See [the comprehensive audit](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md).
+> **Document role (clarified 2026-12-26):** This is the long-form chronological audit ledger. Its dated checkpoints preserve historical findings and evidence; they are not a live status dashboard. For the current operational baseline, exact active source SHA, current blockers and next actions, use [HANDOFF.md](HANDOFF.md). For the current documentation/complexity review, use [DOCUMENTATION_AUDIT_2026-12-26.md](docs/audits/DOCUMENTATION_AUDIT_2026-12-26.md). The [2026-12-25 comprehensive audit](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md) is a dated snapshot, not a newer status source.
+>
+> **Current source evidence at this audit handoff (2026-12-26):** PR #1 source baseline `7564244c6e3369510d211aa45e550d16e6e61434`; Android CI run `51922255971` and API 35 AOSP ATD instrumentation run `51922255968` both succeeded for that exact SHA. This does not establish OnePlus 9 Pro / crDroid Android 17 physical-device validation. PR #1 remains Draft and unmerged.
+>
+> The following dated blocks are retained as historical audit checkpoints. Their status statements apply to the source SHA and date named in each block; do not interpret them as the current repository state.
+
+
+> **Historical checkpoint (2026-12-25):** Latest code-bearing SHA is `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`; exact-SHA Android CI #336 (run `51631074949`) passed. Full API 35 AOSP ATD run #33 passed 26 tests on older SHA `ec74b7df90438c347d8b88098beae03d6995f76d`; current-SHA emulator and OnePlus physical-device validation remain pending. Current implementation is an early assistant prototype with single-action OpenAI planning, bounded Root diagnostics, durable task/recovery foundations and optional API 35+ foreground observation. Accessibility remains preparatory only. See [the comprehensive audit](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md).
 
 > **Previous audit checkpoint:** Current `main` HEAD and latest code-bearing checkpoint are `05e09d05b3b68a2958ced6f2b706c623f55ffa5f`. Exact-SHA Android CI #51495461805 and API 35 instrumentation #51495461845 succeeded. Instrumentation used hardware acceleration, completed `connectedDebugAndroidTest` with `BUILD SUCCESSFUL`, and uploaded report artifact `17731816372`. Three Android adapter framework tests now cover exact app-label dispatch, unknown-app no-dispatch, and Settings Intent construction. Destination postcondition verification, physical-device testing and actual OS process-death testing remain pending.
 
-> **Still open:** OnePlus 9 Pro / Android 17 / KernelSU Next validation; actual Root authorization and module behavior; process-death recovery under device lifecycle pressure; end-to-end verification of Android destinations; remaining P2 release hardening. Do not treat emulator success as device certification.
+> **Open at that historical checkpoint:** OnePlus 9 Pro / Android 17 / KernelSU Next validation; actual Root authorization and module behavior; process-death recovery under device lifecycle pressure; end-to-end verification of Android destinations; remaining P2 release hardening. Do not treat emulator success as device certification.
 
 **Status: IN PROGRESS — first-pass architecture/product audit recorded; full audit not complete.**
 
