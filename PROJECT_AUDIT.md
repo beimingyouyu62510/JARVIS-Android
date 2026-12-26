@@ -552,14 +552,7 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 
 ## Current checkpoint — review-store write failure injection (2026-12-24)
 
-- Main HEAD before this batch: `04824e9635478d1d5d0c872a5433d07dc3c26a9c`; exact-SHA Android CI #51582016474 completed successfully.
-- `TaskRuntime` now accepts an internal `RecoveryReviewStore` dependency, defaulting to the same app-private AtomicFile store. Production construction remains unchanged; tests can inject deterministic storage failures.
-- Replaced filesystem-directory manipulation in `failedReviewWriteLeavesAuthoritativeRecoverySnapshotUnchanged` with a store that loads from the real AtomicFile store and throws `IOException` on save. The test asserts review storage initializes, the write fails, the authoritative snapshot remains identical, and in-memory review state remains `NOT_REVIEWED`.
-- The primary-history parent directory is created before the secondary review bytes are written in `unavailablePrimaryHistoryDoesNotRewriteSecondaryReviewFile`; no directory-creation defect was found there.
-- The three runtime-level Android instrumentation cases are source changes only until a manual API 35 instrumentation workflow completes. No emulator or physical-device result is claimed.
-- Next: exact-SHA fast CI, then run the manual API 35 instrumentation suite. Do not expand recovery behavior until these failure boundaries pass.
-
-
+The recovery-store write-failure implementation and validation checkpoint is maintained in [TASK_RECOVERY.md](TASK_RECOVERY.md) under this heading. This broad audit ledger avoids copying the same recovery-specific evidence.
 ## Validation addendum — recovery review runtime fault isolation (2026-12-24)
 
 - Audited code checkpoint: `08b01a574e80db3771032f0938fa5a598ff7373e` (live `main` HEAD at verification).
