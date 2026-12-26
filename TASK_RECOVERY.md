@@ -1,5 +1,7 @@
 # Safe task recovery
 
+> **Document boundary:** The first four sections define the current recovery contract. The dated sections below are historical implementation and validation checkpoints; statements such as “not yet integrated” apply only to the checkpoint date and must not override the current contract above or the active [HANDOFF](HANDOFF.md). Current exact-SHA validation belongs in [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md).
+
 ## Scope
 
 The pure-Kotlin recovery policy, bounded snapshot codec, Android-private AtomicFile adapter and transactional metadata repository are integrated into the process-owned TaskRuntime and TaskLifecycleCoordinator. Application startup initializes recovery once per process; Activity recreation reuses the same runtime. The app therefore has durable task lifecycle metadata and conservative startup recovery, subject to the validation limits below.
