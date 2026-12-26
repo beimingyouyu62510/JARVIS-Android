@@ -9,7 +9,7 @@
 - Exact current PR #1 head: `7564244c6e3369510d211aa45e550d16e6e61434`.
 - Android CI run [51922255971](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51922255971): **success** on the exact current head. Shell/KernelSU checks, Lint, JVM unit tests, Debug build and APK/module uploads succeeded.
 - API 35 AOSP ATD Instrumentation run [51922255968](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51922255968): **success** on the same exact current head.
-- PR #3 remains **open, Draft, unmerged**. Its head is `ai-review/gpt-crosscheck-001` at `1542af2b8b6cd02e3de6e155e10f6a9de0648f92` after the latest G0 report/register documentation commits. PR #3's base is still the older source commit `7c4d09ace2aab20b3b7e71683b975952daee2124`; it is a documentation/review branch, not the production source branch.
+- PR #3 remains **open, Draft, unmerged**. Its head is `ai-review/gpt-crosscheck-001` at `ee7070f3c52b668aeebe149dc81806e73c50fddb` after the latest G0 report/register documentation commits. PR #3's base is still the older source commit `7c4d09ace2aab20b3b7e71683b975952daee2124`; it is a documentation/review branch, not the production source branch.
 
 ## G0 exact-head recheck
 
