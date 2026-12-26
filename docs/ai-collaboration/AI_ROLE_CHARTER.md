@@ -187,7 +187,7 @@ A test fixture correction is not a production fix. A documentation-only closure 
 
 ## 8. Project entry points
 
-- [AI collaboration workspace](README.md)
+- [AI collaboration workspace](https://github.com/beimingyouyu62510/JARVIS-Android/blob/ai-review/gpt-crosscheck-001/docs/ai-collaboration/README.md)
 - [Shared collaboration protocol](../process/AI_COLLABORATION_PROTOCOL.md)
 - [Review register](https://github.com/beimingyouyu62510/JARVIS-Android/blob/ai-review/gpt-crosscheck-001/docs/ai-collaboration/REVIEW_REGISTER.md)
 - [Current pinned review state](https://github.com/beimingyouyu62510/JARVIS-Android/blob/ai-review/gpt-crosscheck-001/docs/ai-collaboration/CURRENT_STATE.md)
