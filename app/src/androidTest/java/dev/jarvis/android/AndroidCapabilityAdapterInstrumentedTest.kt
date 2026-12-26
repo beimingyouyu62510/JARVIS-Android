@@ -622,15 +622,11 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 assertTrue(home.performClick())
 
                 fun clickAppLaunchReview() {
-                    val capability = findViews(activity.window.decorView) {
-                        it is TextView && it.text.toString() ==
-                            SettingsStore.text("打开应用", "Launch app")
-                    }.first()
-                    val row = capability.parent as ViewGroup
-                    val review = findViews(row) {
-                        it is TextView && it.isClickable &&
-                            it.text.toString() == SettingsStore.text("查看", "Review")
+                    val review = findViews(activity.window.decorView) {
+                        it is Button && it.tag == "recovery-review:${task.taskId}"
                     }.single()
+                    assertTrue("The exact task's Review button must be enabled.", review.isEnabled)
+                    assertTrue("The exact task's Review button must have a click listener.", review.hasOnClickListeners())
                     assertTrue(review.performClick())
                 }
 
@@ -666,9 +662,10 @@ class AndroidCapabilityAdapterInstrumentedTest {
 
                 clickAppLaunchReview()
                 val completed = findViews(activity.window.decorView) {
-                    it is TextView && it.isClickable &&
-                        it.text.toString() == SettingsStore.text("我反馈：已完成", "I report: completed")
+                    it is Button && it.tag == "recovery-feedback-completed:${task.taskId}"
                 }.single()
+                assertTrue("The exact task's completed-feedback button must be enabled.", completed.isEnabled)
+                assertTrue("The exact task's completed-feedback button must have a click listener.", completed.hasOnClickListeners())
                 assertTrue(completed.performClick())
                 assertEquals(TaskState.NEEDS_ATTENTION, runtime.snapshotRepository.get(task.taskId)?.state)
                 assertEquals(
@@ -684,9 +681,10 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 }.isNotEmpty())
 
                 val notCompleted = findViews(activity.window.decorView) {
-                    it is TextView && it.isClickable &&
-                        it.text.toString() == SettingsStore.text("我反馈：未完成", "I report: not completed")
+                    it is Button && it.tag == "recovery-feedback-not-completed:${task.taskId}"
                 }.single()
+                assertTrue("The exact task's not-completed-feedback button must be enabled.", notCompleted.isEnabled)
+                assertTrue("The exact task's not-completed-feedback button must have a click listener.", notCompleted.hasOnClickListeners())
                 assertTrue(notCompleted.performClick())
                 assertEquals(TaskState.NEEDS_ATTENTION, runtime.snapshotRepository.get(task.taskId)?.state)
                 assertEquals(
