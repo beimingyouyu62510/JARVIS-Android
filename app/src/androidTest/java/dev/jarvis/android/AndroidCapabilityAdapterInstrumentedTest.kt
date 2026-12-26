@@ -410,8 +410,8 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 assertTrue(dialog!!.isShowing)
                 assertTrue(dialog.findViewById<android.widget.TextView>(android.R.id.message)
                     ?.text?.contains(SettingsStore.text(
-                        "没有授予 Usage Access",
-                        "Usage Access was not granted"
+                        "目前仍未检测到 Usage Access",
+                        "Usage Access is still unavailable"
                     )) == true)
                 assertEquals("The target app must not launch before the second confirmation.", 0, dispatchCount)
                 val cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)

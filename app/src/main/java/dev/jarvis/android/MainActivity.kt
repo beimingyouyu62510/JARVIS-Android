@@ -1942,8 +1942,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     AlertDialog.Builder(this)
                         .setTitle(SettingsStore.text("尚未启用前台验证", "Foreground verification not enabled"))
                         .setMessage(SettingsStore.text(
-                            "没有授予 Usage Access。你仍可继续打开应用，但这次无法自动确认它是否进入前台。",
-                            "Usage Access was not granted. You can still open the app, but JARVIS cannot automatically confirm that it entered the foreground."
+                            "目前仍未检测到 Usage Access。如果 Android 显示“受限设置”提示，请手动打开系统设置 → 应用 → JARVIS 应用信息 → 右上角菜单（⋮）→“允许受限设置”（如果系统提供此选项），然后返回“特殊应用权限/使用情况访问权限”手动开启 JARVIS。不同厂商菜单可能不同。返回后 JARVIS 会重新检查实际权限。\n\n也可以不启用验证，继续打开应用（本次结果将无法自动确认）。JARVIS 不会用 Root 或命令行绕过授权。",
+                            "Usage Access is still unavailable. If Android shows a restricted-settings warning, manually open Settings → Apps → JARVIS App info → top-right menu (⋮) → “Allow restricted settings” if offered by your system. Then return to Special app access / Usage Access and enable JARVIS. Menus vary by manufacturer; JARVIS re-checks the actual permission when you return.\n\nYou can also continue opening the app without verification (the outcome cannot be automatically confirmed). JARVIS will not bypass consent using Root or shell commands."
                         ))
                         .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
                             pendingForegroundSetupCommand = null
