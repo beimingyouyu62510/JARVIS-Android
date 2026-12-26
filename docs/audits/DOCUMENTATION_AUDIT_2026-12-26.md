@@ -45,6 +45,47 @@ Classifications:
 - Do not label static source findings as dynamically reproduced defects.
 - Do not infer physical-device validation from emulator CI.
 
+## Long-term complexity governance
+
+> **Engineering principle:** JARVIS must continuously control the complexity it accumulates. New capabilities are not considered healthy progress if they create disproportionate maintenance, security, operational, or collaboration burden.
+
+This is a governance direction recorded for phased implementation; it does **not** mean that all checks or automation below already exist.
+
+### Scope
+
+Apply the same lifecycle discipline across the project, not only to Markdown:
+
+1. **Documentation and project knowledge:** canonical ownership, duplicate/conflict detection, stale-state review, link integrity, and preservation of decision/incident evidence.
+2. **Code and architecture:** identify dead or duplicated code, oversized classes/functions, unnecessary abstractions, dependency tangles, and drift between documented architecture and implementation.
+3. **Tests and validation evidence:** identify redundant, flaky, obsolete, or low-value tests; map critical behavior to tests; distinguish JVM, emulator/instrumentation, and physical-device evidence.
+4. **Dependencies and technical debt:** track deprecated or vulnerable dependencies, unnecessary libraries, abandoned workarounds, and temporary compatibility code that has become permanent.
+5. **Permissions and execution safety:** continuously check least privilege, capability registration, approval-to-execution binding, lifecycle/revocation consistency, and fail-closed behavior. This is safety-critical and must not be weakened for convenience.
+6. **Logs and runtime data:** define retention and rotation, separate ordinary diagnostics from security/audit evidence, redact sensitive data, and control resource overhead.
+7. **AI collaboration and review knowledge:** pin source/policy refs, preserve reviewer independence, prevent conflicting edits, record evidence and decisions once, and turn confirmed recurring mistakes into preventive rules.
+8. **Product and operational complexity:** assess whether each proposed feature improves the assistant's core user outcome enough to justify its ongoing UI, permission, battery, reliability, support, and maintenance costs.
+
+### Phased rollout
+
+| Phase | Focus | Intended outcome |
+|---|---|---|
+| A — current documentation audit | Canonical document ownership, duplicate/history cleanup, AI collaboration records, and recurrence-prevention rules | Reduce knowledge drift without losing evidence; establish a reliable project handoff |
+| B — engineering foundations | Code complexity, test quality, dependency inventory, architecture drift, and static checks | Detect maintainability regressions early using existing CI where practical |
+| C — capability/execution development | Permission, approval, execution, cancellation, recovery, and evidence lifecycle invariants | Make security and reliability constraints executable as tests and review gates before expanding autonomy |
+| D — runtime maturity | Log/data retention, operational diagnostics, resource overhead, and dependency maintenance automation | Keep long-running behavior supportable without turning the product into a monitoring dashboard |
+
+### Automation and safety boundaries
+
+- Prefer existing GitHub Actions and lightweight scripts; do not introduce a new service or management platform when an existing check is sufficient.
+- Automatically block objective, deterministic failures where the rule is well-defined (for example, malformed Markdown or broken local links).
+- Use reports or review suggestions for subjective signals (possible duplication, stale content, excessive complexity, architectural drift); do not auto-delete or rewrite based only on age, file count, or heuristic similarity.
+- Require human review for ADR changes, security/permission policy, authorization behavior, persistence, privacy, autonomous execution, and deletion of historical evidence.
+- Every new gate must have a clear failure reason, bounded runtime, and documented way to resolve or waive a false positive. Governance cost must remain lower than the maintenance cost it prevents.
+- Convert confirmed recurring defects into a regression test, static invariant, checklist, or documented rule where feasible; link the prevention mechanism to the original incident rather than copying its full narrative.
+
+### Health signals to track
+
+Use a small trend-oriented set rather than a large scorecard: broken internal links; unresolved duplicate/conflicting canonical facts; stale current-state claims; unowned or unexplained architecture drift; flaky/obsolete tests; dependency/security alerts; repeated incidents without preventive coverage; and governance checks that add disproportionate CI time or maintenance burden. Thresholds should be set only after collecting a baseline.
+
 ## Remaining work
 
 1. Review every ADR and mark its status (current, superseded, or historical) with evidence.
@@ -53,4 +94,5 @@ Classifications:
 4. Audit ARCHITECTURE, SECURITY, TASK_RECOVERY, strategy documents, and all historical status references.
 5. Synchronize the role charter/protocol from PR #3 into the canonical source branch through a reviewed change.
 6. Correct PR #1's stale contradictory description and add a concise review-entry index to PR #3.
-7. Only then consider deleting genuinely redundant files. No ADR or audit evidence should be deleted solely to reduce file count.
+7. Establish baseline complexity/health signals before adding broad automated gates; implement deterministic, low-noise checks incrementally.
+8. Only then consider deleting genuinely redundant files. No ADR or audit evidence should be deleted solely to reduce file count.
