@@ -1,5 +1,7 @@
 # JARVIS delivery acceleration plan
 
+> **Document role:** dated planning strategy recorded on 2026-12-24/25, not the live status dashboard or a guaranteed schedule. Current product priorities and blockers are maintained in [HANDOFF.md](../../HANDOFF.md) and [PRODUCT_GAPS.md](../../PRODUCT_GAPS.md). The 30–45 day target is an aggressive planning estimate, not a commitment.
+
 - Date: 2026-12-24
 - Status: Active delivery strategy
 - First usable-assistant target: 30–45 days (an aggressive planning target, not a guaranteed release date)
