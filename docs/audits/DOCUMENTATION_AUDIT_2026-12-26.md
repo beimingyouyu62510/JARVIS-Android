@@ -4,7 +4,7 @@
 
 ## Scope and method
 
-Reviewed the project entry and core product/architecture/process documents, collaboration charter/protocol and review materials, audit/state documents, plus PR metadata. A full semantic review of all ADRs, all strategy documents, and repository-wide internal-link resolution remains outstanding.
+Reviewed the project entry and core product/architecture/process documents, collaboration charter/protocol and review materials, audit/state documents, plus PR metadata. A first-pass inventory and semantic review of all 20 ADRs is now recorded below. Full source-compliance review for every ADR, strategy-document review, and repository-wide internal-link/inbound-reference resolution remain outstanding.
 
 Classifications:
 - **Confirmed:** directly supported by inspected repository content or current PR metadata.
@@ -19,7 +19,7 @@ Classifications:
 | D-02 | P1 | Confirmed | README validation table was stale (CI #336 / SHA `c1ff14...`) while PR #1 had later exact-SHA CI and instrumentation successes. README has now been updated on this docs branch to cite runs `51922255971` and `51922255968` for SHA `7564244...`. |
 | D-03 | P1 | Needs verification | Earlier concern that TASK_RECOVERY.md described recovery UI integration as incomplete was not substantiated by the inspected current file. Do not treat as a confirmed defect; inspect all cross-references before closing. |
 | D-04 | P1 | Confirmed | Review materials use multiple legitimate baselines: original findings at `7c4d09...`, current-head recheck/task briefs at `7564244...`, and design artifact blob `275b42...`. Label these as discovery, current review, and design-artifact refs; do not conflate them. |
-| D-05 | P1 | Needs verification | Root `PROJECT_AUDIT.md` and `docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md` both appear to function as audit entry points. Choose one current index and label the other as a dated/historical report after checking inbound links. |
+| D-05 | P1 | Authority clarified on this branch; link audit pending | HANDOFF is the live operational source; PROJECT_AUDIT is the long-form chronological ledger; COMPREHENSIVE_AUDIT_2026-12-25 is a dated snapshot; DOCUMENTATION_AUDIT is the current documentation/complexity audit. The headers and HANDOFF source map now state this hierarchy. Repository-wide inbound-link verification remains open. |
 | D-06 | P2 | Needs verification | Architecture descriptions need a consistent distinction between implemented behavior, in-progress work, and target architecture. Recheck claims against current source before editing. |
 | D-07 | P2 | Confirmed | PRODUCT_GAPS.md mixes product capability gaps with engineering/security review work and uses `[~]` without a sufficiently obvious shared legend. Keep product outcomes in this file; move detailed engineering findings to the engineering audit/state record and define status notation. |
 | D-08 | P2 | Confirmed | HANDOFF.md (72,564 characters) duplicates large amounts of dated implementation, CI, and decision history already recorded in DEVELOPMENT_STATE.md and other logs. It has been replaced on this branch with a concise operational handoff; the historical record remains in DEVELOPMENT_STATE.md. |
@@ -28,6 +28,7 @@ Classifications:
 | D-11 | P1 | Confirmed | PR #3 review materials do not provide a sufficiently compact single review-entry summary joining the policy-document ref, source SHA, design artifact, task briefs, and reviewer deliverables. Add a small review index rather than a new management system. |
 | D-12 | P2 | Confirmed | README and HANDOFF repeated detailed validation history and boundaries. README's validation section is now reduced to the latest exact-SHA evidence; HANDOFF now points to DEVELOPMENT_STATE for historical detail. |
 | D-13 | P2 | Needs verification | Historical development records contain repeated failure narratives and status updates across DEVELOPMENT_STATE, HANDOFF, PRODUCT_GAPS, and the autonomous-evolution log. Keep one detailed incident record and replace copies with short links; verify cross-links before deleting any separate record. |
+| D-14 | P2 | Corrected on this branch; broader audit pending | The 20-file ADR directory had no index, and several decision files carried stale implementation/validation statements or growing chronological implementation diaries. Added an ADR index; appended dated corrections to ADR-0001/0005/0019/0020; extended ADR-0002 with the approved complexity-governance principle. No decision history was deleted. |
 
 ## Changes made on this docs-only branch
 
@@ -138,11 +139,10 @@ The exact source baseline `7564244c6e3369510d211aa45e550d16e6e61434` contains **
 
 ## Remaining work
 
-1. Review every ADR and mark its status (current, superseded, or historical) with evidence.
-2. Resolve audit-document authority and link graph.
-3. Reconcile PRODUCT_GAPS with current source and validation evidence.
-4. Audit ARCHITECTURE, SECURITY, TASK_RECOVERY, strategy documents, and all historical status references.
-5. Synchronize the role charter/protocol from PR #3 into the canonical source branch through a reviewed change.
-6. Correct PR #1's stale contradictory description and add a concise review-entry index to PR #3.
-7. Establish baseline complexity/health signals before adding broad automated gates; implement deterministic, low-noise checks incrementally.
-8. Only then consider deleting genuinely redundant files. No ADR or audit evidence should be deleted solely to reduce file count.
+1. Complete ADR-to-source compliance checks and repository-wide inbound-reference checks; the first-pass inventory/status map is now in the ADR index.
+2. Reconcile PRODUCT_GAPS with current source and validation evidence.
+3. Audit ARCHITECTURE, SECURITY, TASK_RECOVERY, strategy documents, and all historical status references.
+4. Synchronize the role charter/protocol from PR #3 into the canonical source branch through a reviewed change.
+5. Correct PR #1's stale contradictory description and add a concise review-entry index to PR #3.
+6. Establish baseline complexity/health signals before adding broad automated gates; implement deterministic, low-noise checks incrementally.
+7. Finish the repository-wide link graph and verify all proposed consolidation candidates before removing anything. No ADR or audit evidence should be deleted solely to reduce file count.
