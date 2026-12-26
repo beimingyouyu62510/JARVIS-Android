@@ -6,7 +6,7 @@ The user expresses an outcome in natural language. JARVIS interprets the goal, s
 
 The user should not have to configure automation graphs, understand Root commands, or manage skill internals. Complexity belongs inside the system.
 
-## Core layers
+## Target architecture layers (not all shipped)
 
 - **Conversation and orchestrator:** local/cloud model abstraction; converts user intent into a proposed typed task. Model output is untrusted data.
 - **Task planner:** creates a resumable sequence of typed steps with preconditions, expected outcomes, deadlines and retry limits.
@@ -19,6 +19,19 @@ The user should not have to configure automation graphs, understand Root command
 - **Experience service:** stores compact, privacy-safe and version-aware reusable skill metadata. It never grants permissions.
 - **Resource manager:** loads models and skills on demand, releases idle resources and adapts to battery, thermal and memory pressure.
 - **Audit and diagnostics:** bounded operational events, separate from conversation and reusable memory.
+
+
+> **Implementation boundary:** This document describes the intended architecture and the foundations already present in the repository. The presence of a layer below does not mean its complete product capability is shipped. Use [HANDOFF.md](HANDOFF.md) for the active source baseline and [PRODUCT_GAPS.md](PRODUCT_GAPS.md) for user-visible completion status.
+
+## Current implementation snapshot
+
+At the source baseline recorded in the current handoff:
+
+- **Implemented foundation:** process-owned TaskRuntime, durable AtomicFile task snapshots, conservative recovery, typed capability registry, authorization broker, task/step/attempt-bound evidence, bounded Root diagnostics, and read-only recovery/history presentation.
+- **Current user-facing execution scope:** limited deterministic local commands and optional single-step AI proposals for Android Settings opening or exact-name app launch. AI proposals require explicit review and remain separate from execution authority.
+- **Optional observation:** API 35+ app-foreground observation is opt-in and proves only that the exact target app entered foreground, not that an in-app task completed.
+- **Preparatory only:** Accessibility session/ticket/receipt scaffolding. The production workflow catalog is empty; no AccessibilityService, manifest service permission, screen inspection or production workflow exists.
+- **Not yet a general agent:** broad multi-step planning, semantic in-app completion, persistent experience/memory, voice/wake word, proactive operation and multi-device orchestration remain roadmap capabilities, not current implementation claims.
 
 ## Task lifecycle and recovery
 
