@@ -1,129 +1,119 @@
 # AI Collaboration Protocol
 
 **Status:** Active working agreement  
-**Coordinator:** ChatGPT  
-**Collaborating engineer:** Grok  
+**Canonical role definition:** [`docs/ai-collaboration/AI_ROLE_CHARTER.md`](../ai-collaboration/AI_ROLE_CHARTER.md)  
 **Project:** JARVIS-Android
 
-## 1. Purpose
+## 1. Purpose and authority
 
-Use multiple AI systems to improve review depth and delivery speed without creating competing architectures, duplicated work, inconsistent project state, or unnecessary process overhead.
+Use complementary AI capabilities to improve engineering quality and delivery speed without competing project managers, duplicated work, inconsistent project state or unnecessary process overhead.
 
-ChatGPT coordinates the overall project: product direction, architecture coherence, task selection, work allocation, integration, validation, documentation synchronization, and handoff.
+The canonical role charter is authoritative for role-specific prompts and boundaries. Every participating AI must read it before working. If this protocol and the role charter appear inconsistent, follow the role charter and ask GPT to reconcile the documents.
 
-Grok acts as an independent engineering collaborator. It may challenge assumptions, find defects, research bounded topics, design tests, and implement explicitly assigned isolated tasks.
+The user owns product goals and retains approval authority for consequential decisions involving product direction, security, permissions, privacy, persistence/retention, cost or user-visible autonomy. No AI may infer approval from silence or from a general instruction to continue.
 
-The user remains the final authority for product direction and decisions that materially affect security, permissions, privacy, persistent data, costs, or user-visible autonomy.
+## 2. One coordinator, two independent reviewers
 
-## 2. Responsibility boundaries
+### GPT — sole coordinator and integration owner
 
-### ChatGPT — project coordinator and integration owner
+GPT owns global coordination, architecture coherence, prioritization, task allocation, integration, cross-review, validation, regression prevention and synchronization of project records. GPT reconciles reviewer evidence against the exact source SHA, actual tests and CI results. GPT maintains one roadmap and one coherent engineering state.
 
-- Maintain the single coherent project direction and prioritized roadmap.
-- Assign bounded tasks and define acceptance criteria.
-- Resolve conflicts between proposals and existing architecture.
-- Own cross-component changes and final integration decisions.
-- Review evidence, inspect diffs, monitor CI, investigate failures, and prevent regressions.
-- Keep DEVELOPMENT_STATE.md, HANDOFF.md, PROJECT_AUDIT.md (when present), and process records consistent.
-- Escalate material security, privacy, permission, persistence, product-direction, and cost decisions to the user.
+### Claude — independent technical reviewer
 
-### Grok — independent engineering collaborator
+Claude independently reviews technical correctness, architecture, authorization/security boundaries, privacy, API contracts, state consistency, maintainability and regression risks. Claude reports evidence and limitations to GPT; it does not act as a second project manager.
 
-- Perform independent code and architecture reviews.
-- Identify concrete defects, edge cases, test gaps, and maintainability risks.
-- Research bounded implementation alternatives and compare trade-offs.
-- Design focused unit, instrumentation, and integration tests.
-- Implement explicitly assigned, isolated changes on a separate branch or through a focused PR when requested.
-- Report disagreements with evidence and a reproducible explanation.
-- Avoid duplicating active work; check current branch/PR state and ask the coordinator when ownership is unclear.
+### Mistral — independent Android reliability reviewer
 
-### User
+Mistral independently reviews Android runtime and platform reliability, especially Activity/process lifecycle, process death/recreation, permission/settings handoffs, Root/KernelSU interactions, cancellation and cleanup, concurrency, storage durability, clock/timeout behavior, device/ROM/API differences and instrumentation realism. Mistral reports evidence and limitations to GPT; it does not act as a second project manager.
 
-The user owns the product goals and retains approval authority for consequential changes. Neither AI may infer approval from silence or from a general instruction to continue.
+Claude and Mistral should review independently before seeing each other's conclusions when the task requests independent review. Neither reviewer has veto power. GPT preserves and reconciles disagreements; it does not force consensus.
 
 ## 3. Non-negotiable engineering constraints
 
-- JARVIS is a local-first Android assistant, not a chat-only product, battery monitor, or root-management utility.
+- JARVIS is a local-first Android assistant, not a chat-only product, battery monitor or Root-management utility.
 - Keep daily UX simple; put execution complexity behind reliable internal boundaries.
-- Do not expand Root, Accessibility, Usage Access, or other permissions without explicit approval.
-- Do not expand data collection, persistence, retention, or network transmission without explicit approval.
-- AI models must not set risk levels, grant permissions, bypass authorization, invent executable task identifiers, or provide arbitrary shell execution authority.
+- Do not expand Root, Accessibility, Usage Access or other permissions without required user approval.
+- Do not expand data collection, persistence, retention or network transmission without required user approval.
+- AI models must not set risk levels, grant permissions, bypass authorization, invent executable task identifiers or provide arbitrary shell execution authority.
 - Ambiguous or uncertain actions fail closed and return control to the user.
-- Never automatically replay an old command after process death.
+- Never automatically replay an old command after process death or Activity recreation.
 - Foreground evidence proves only that the target app entered the foreground; it does not prove an in-app action completed.
 - Do not weaken or remove meaningful tests to make CI green.
 - Prefer small, reversible, testable changes. Avoid broad refactors and new frameworks without a demonstrated need.
-- Preserve existing PR review state. In particular, PR #1 must remain Draft and must not be merged without explicit user authorization.
+- Do not merge unverified PRs or bypass required checks. Preserve existing PR review state and branch protections.
 
-## 4. Evidence and status language
+## 4. Task assignment and handoff
+
+Every task assigned to Claude or Mistral must include:
+
+- Repository and branch/ref.
+- Exact source commit SHA to inspect.
+- Objective and bounded scope.
+- Explicit non-goals and prohibited changes.
+- Relevant project documents and source/test paths.
+- Acceptance criteria and required evidence/tests.
+- Toolchain/device access limitations, if known.
+- Deliverable path, branch and whether writes are permitted.
+
+If the source SHA is missing, ambiguous or unavailable, the reviewer must stop and ask GPT rather than guessing. Do not silently switch to a newer branch head.
+
+Use one primary implementation task at a time, with at most one independent secondary task. Do not have two AIs edit the same files. Reviewers must not modify production code during a review-only assignment. No reviewer may overwrite another AI's report.
+
+## 5. Evidence and status language
 
 Always distinguish:
-1. JVM unit tests
-2. Android instrumentation tests
-3. Emulator/device-lab validation
-4. Physical-device validation
-5. Full user-journey end-to-end validation
 
-A component test is not proof of a complete user journey. Emulator success is not physical-device validation.
+1. Static source inspection.
+2. JVM unit tests.
+3. Android instrumentation tests.
+4. Emulator/device-lab validation.
+5. Physical-device validation.
+6. Full user-journey end-to-end validation.
 
-For each finding or fix, state its evidence and disposition:
-- `PREVENTION_CLOSED`: root cause and preventive regression coverage are verified for the stated scope.
-- `CORRECTED_PENDING`: a correction exists but required validation is incomplete.
-- `UNRESOLVED`: cause, design, or validation remains open.
+A component test is not proof of a complete user journey. Emulator success is not physical-device validation. Static inspection is not dynamic reproduction. A test result applies only to the exact commit SHA that was tested.
 
-Never claim more coverage than the actual test source set and report support.
+For each finding or fix, record its lifecycle honestly:
 
-## 5. Work allocation and handoff
+- **Discovered:** concern raised; not yet confirmed.
+- **Source-confirmed:** behavior supported by the cited source SHA; dynamic impact may remain unverified.
+- **Corrected:** a code or documentation change exists on a named commit.
+- **Automated validation passed:** required checks passed on that exact commit SHA.
+- **Physical-device validation passed:** the stated scenario passed on a named device/ROM/Android/Root configuration.
+- **Closed with limitation:** remaining unverified scope is documented and appropriately accepted.
 
-Every assigned task should include:
-- Objective and user-visible benefit.
-- Exact files/components or bounded research scope.
-- Explicit non-goals and forbidden changes.
-- Acceptance criteria.
-- Required test source sets and validation evidence.
-- Expected deliverable and handoff format.
+A test-fixture correction is not a production fix. A documentation-only closure is not a code fix. Never claim more coverage than the actual test source set and report support.
 
-Use one primary task at a time, with at most one independent secondary task. Do not have both AIs edit the same files or solve the same task concurrently unless the coordinator explicitly requests an independent review.
+## 6. Branch, PR and change controls
 
-For code work:
-- Use a dedicated branch and focused PR.
-- Do not push directly to the default branch.
+- Use dedicated branches and focused PRs for code changes.
+- Do not push directly to the default branch unless GPT has explicitly authorized a narrowly scoped documentation action under the established workflow.
 - Do not merge PRs.
-- Report exact base and head SHAs, changed files, design decisions, tests run, CI run IDs, failures, and known limitations.
-- Do not change permission, security, persistence, retention, or autonomy policy without approval.
-- If a task reveals a larger architectural or product decision, stop at the boundary and submit the evidence rather than silently expanding scope.
+- Report exact base/head SHAs, changed files, design decisions, tests run, CI run IDs, failures and known limitations.
+- Do not change permission, security, privacy, persistence, retention or autonomy policy without user approval.
+- If a task reveals a larger architectural or product decision, stop at that boundary and submit evidence rather than silently expanding scope.
+- GPT independently reviews diffs and validation before accepting integration status.
 
-For review work:
-- Separate confirmed defects from hypotheses and optional improvements.
-- Include file/class/method/test references and a concrete reproduction or reasoning chain.
-- Prioritize findings by severity, likelihood, user impact, and repair cost.
-- Avoid style-only feedback unless it materially affects correctness or maintainability.
+## 7. Review finding quality
 
-## 6. Initial onboarding assignment for Grok
+For each finding, separate confirmed defects from hypotheses, missing evidence, design trade-offs and optional improvements. Include:
 
-The first Grok task is **read-only**. It must:
-1. Read the current project documentation, including README, DEVELOPMENT_STATE, HANDOFF, PROJECT_AUDIT (if present), and relevant process/architecture/security/testing records.
-2. Inspect the current repository state and relevant implementation rather than trusting old notes alone.
-3. Reconcile documented status with actual code and tests.
-4. Review the first app-launch workflow, local-first planning, app identity resolution, consent/authorization, foreground verification, lifecycle recovery, no-replay guarantees, and CI coverage.
-5. Produce an evidence-based report with:
-   - Its understanding of product goals and current phase.
-   - Implemented vs tested vs emulator-validated vs physical-device-validated behavior.
-   - Confirmed defects and separately labeled hypotheses.
-   - The 3–5 highest-value bounded improvements, with benefits, cost, risk, and complexity.
-   - Work packages suitable for Grok to own independently.
-   - Any consequential decisions that require user approval.
-6. Make no code, branch, PR, permission, data, or documentation changes during this initial assessment.
+- Severity and confidence.
+- Exact audited source SHA.
+- File and class/function/test references (line numbers where stable).
+- Trigger conditions and a clear reasoning or reproduction chain.
+- User-visible or system impact.
+- A bounded remediation and regression-test proposal.
+- What could not be verified.
 
-The report goes to ChatGPT for reconciliation and task assignment. Disagreement is welcome; unsupported certainty is not.
+Prioritize by severity, likelihood, user impact and repair cost. Avoid style-only feedback unless it materially affects correctness or maintainability.
 
-## 7. Ongoing collaboration loop
+## 8. Ongoing collaboration loop
 
-1. ChatGPT selects and scopes the next task.
-2. Grok accepts the bounded task or explains why the scope is unsafe or unclear.
-3. Grok returns evidence, a focused implementation/PR, or a review report.
-4. ChatGPT independently checks the diff and claims, runs or monitors required validation, and resolves integration issues.
-5. The coordinator updates project state and handoff documents only after the evidence supports the recorded status.
-6. Consequential policy decisions are presented to the user before implementation.
+1. GPT reads the current repository and project records, then selects and scopes the next valuable task.
+2. GPT assigns independent review to Claude and/or Mistral with an exact SHA and explicit boundaries.
+3. Reviewers return evidence-based reports or a focused assigned deliverable.
+4. GPT independently checks claims and diffs, reconciles disagreements, and runs or monitors required validation.
+5. GPT updates project state, audit, roadmap and handoff documents only when evidence supports the recorded status.
+6. Consequential decisions are presented to the user before implementation.
 
-The objective is complementary review and delivery—not two independent project managers, duplicate roadmaps, or additional dashboards.
+The objective is complementary expertise and reliable delivery—not three project managers, duplicated roadmaps, extra dashboards or process for its own sake.
