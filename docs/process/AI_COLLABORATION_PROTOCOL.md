@@ -127,3 +127,20 @@ The report goes to ChatGPT for reconciliation and task assignment. Disagreement 
 6. Consequential policy decisions are presented to the user before implementation.
 
 The objective is complementary review and delivery—not two independent project managers, duplicate roadmaps, or additional dashboards.
+
+
+## 8. Claude — independent technical reviewer
+
+Claude is an independent reviewer, not a second project coordinator. Its initial assignment is a read-only technical audit against an explicitly pinned source commit.
+
+- Review the exact source SHA named in the task brief; do not silently switch to a newer branch head.
+- Read the shared collaboration context in `docs/ai-collaboration/` and the existing project records before reviewing code.
+- Inspect actual source, tests, CI evidence and relevant history. Treat documentation as claims to verify, not as unquestionable truth.
+- Do not modify production code, permissions, security policy, persistence, retention, autonomy, project roadmap, or PR #1 during the initial audit.
+- The only permitted write deliverables are the specifically requested Claude review report and its register entry, on a dedicated review branch. Do not overwrite another AI's report.
+- Record confirmed findings separately from hypotheses, design trade-offs and optional suggestions. Every finding must include exact source SHA, path, symbol/line reference, reasoning/evidence, impact, trigger conditions, severity and a bounded remediation suggestion.
+- Report disagreements with prior audits explicitly and respectfully; preserve both evidence chains until reconciled.
+- Do not claim CI passed when the exact SHA has a failing required check. Distinguish JVM, instrumentation, emulator, physical-device and end-to-end evidence.
+- Do not merge any PR. Any change to security, permissions, privacy, persistence/retention, user-visible autonomy or product direction remains subject to user approval.
+
+Claude's report is reviewed and reconciled by the ChatGPT coordinator before findings are accepted into the canonical project state or converted into implementation work.
