@@ -306,7 +306,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             row.addView(smallButton(SettingsStore.text("查看", "Review")) {
                 expandedRecoveredTaskId = if (expandedRecoveredTaskId == summary.taskId) null else summary.taskId
                 showHome()
-            })
+            }.apply { tag = "recovery-review:${summary.taskId}" })
             recoveryCard.addView(row)
             if (expandedRecoveredTaskId == summary.taskId) {
                 addRecoveredTaskDetail(recoveryCard, summary)
@@ -420,13 +420,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 SettingsStore.text("我反馈：已完成", "I report: completed")
             ) {
                 recordRecoveryReview(summary, RecoveryReviewState.USER_REPORTED_COMPLETED)
-            })
+            }.apply { tag = "recovery-feedback-completed:${summary.taskId}" })
             feedbackActions.addView(space(5))
             feedbackActions.addView(smallButton(
                 SettingsStore.text("我反馈：未完成", "I report: not completed")
             ) {
                 recordRecoveryReview(summary, RecoveryReviewState.USER_REPORTED_NOT_COMPLETED)
-            })
+            }.apply { tag = "recovery-feedback-not-completed:${summary.taskId}" })
             detail.addView(feedbackActions)
         } else {
             detail.addView(space(8))
