@@ -40,7 +40,9 @@
 
 ---
 
-# JARVIS-Android — AI Review Handoff Snapshot
+# Historical initial AI review handoff snapshot — source SHA 7c4d09 (2026-12-26)
+
+> This second snapshot below is preserved for the original Claude review baseline. It is historical and must not override the current continuation state at the top of this file (source SHA 7564244).
 
 **Snapshot prepared:** 2026-12-26  
 **Purpose:** Claude independent review #001  
