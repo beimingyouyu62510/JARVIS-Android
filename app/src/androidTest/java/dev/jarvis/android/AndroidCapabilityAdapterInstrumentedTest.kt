@@ -623,7 +623,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
 
                 fun clickAppLaunchReview() {
                     val review = findViews(activity.window.decorView) {
-                        it is Button && it.tag == "recovery-review:${task.taskId}"
+                        it is TextView && it.tag == "recovery-review:${task.taskId}"
                     }.single()
                     assertTrue("The exact task's Review button must be enabled.", review.isEnabled)
                     assertTrue("The exact task's Review button must have a click listener.", review.hasOnClickListeners())
@@ -662,7 +662,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
 
                 clickAppLaunchReview()
                 val completed = findViews(activity.window.decorView) {
-                    it is Button && it.tag == "recovery-feedback-completed:${task.taskId}"
+                    it is TextView && it.tag == "recovery-feedback-completed:${task.taskId}"
                 }.single()
                 assertTrue("The exact task's completed-feedback button must be enabled.", completed.isEnabled)
                 assertTrue("The exact task's completed-feedback button must have a click listener.", completed.hasOnClickListeners())
@@ -681,7 +681,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 }.isNotEmpty())
 
                 val notCompleted = findViews(activity.window.decorView) {
-                    it is Button && it.tag == "recovery-feedback-not-completed:${task.taskId}"
+                    it is TextView && it.tag == "recovery-feedback-not-completed:${task.taskId}"
                 }.single()
                 assertTrue("The exact task's not-completed-feedback button must be enabled.", notCompleted.isEnabled)
                 assertTrue("The exact task's not-completed-feedback button must have a click listener.", notCompleted.hasOnClickListeners())
