@@ -28,6 +28,8 @@ Claude and Mistral are independent reviewers, not additional project managers. T
 - [CURRENT_STATE.md](CURRENT_STATE.md) — pinned handoff snapshot for the current review.
 - [CLAUDE_REVIEW_TASK_001.md](CLAUDE_REVIEW_TASK_001.md) — exact initial Claude assignment and acceptance criteria.
 - [REVIEW_REGISTER.md](REVIEW_REGISTER.md) — index of reports, findings and disposition.
+- [Claude design review task 001](reviews/claude/CLAUDE_DESIGN_REVIEW_TASK_001.md) — independent technical review of GPT's reliability fix plan.
+- [Mistral design review task 001](reviews/mistral/MISTRAL_DESIGN_REVIEW_TASK_001.md) — independent Android reliability review of the same plan.
 - [reviews/claude/README.md](reviews/claude/README.md) — Claude report naming and evidence conventions.
 - [../process/AI_COLLABORATION_PROTOCOL.md](../process/AI_COLLABORATION_PROTOCOL.md) — shared operating rules.
 
