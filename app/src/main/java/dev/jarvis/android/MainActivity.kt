@@ -341,7 +341,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle(SettingsStore.text("待确认操作", "Unresolved actions"))
-            .setItems(labels) { _, index -> showRecoveredTaskDetail(items[index]) }
+            .setItems(labels) { _, index ->
+                expandedRecoveredTaskId = items[index].taskId
+                showHome()
+            }
             .setPositiveButton(SettingsStore.text("关闭", "Close"), null)
             .show()
     }
