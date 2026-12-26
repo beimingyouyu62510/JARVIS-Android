@@ -154,6 +154,8 @@ Do not optimize CI time blindly. First measure where time is spent; parallelize 
 - Add an Architecture Decision Record (ADR) when a decision changes a durable interface, security model, persistence format, execution model, dependency direction or roadmap sequencing.
 - An ADR records context, decision, alternatives, consequences, migration and status. Supersede old decisions explicitly; do not silently rewrite history.
 - Avoid creating a new abstraction for a single call site unless it protects a meaningful invariant or enables independent testing.
+- Apply the long-term complexity-governance principle in [ADR-0002](docs/decisions/ADR-0002-lightweight-engineering-operating-system.md): continuously control accumulated complexity across docs/knowledge, code/architecture, tests, dependencies, permissions/execution safety, runtime data, AI collaboration and product scope. Keep one canonical home for current facts; preserve historical evidence; turn confirmed recurring failures into preventive tests or invariants.
+- Prefer deterministic checks in existing CI. Heuristic duplication/drift signals should report for review, not auto-delete or rewrite. Do not introduce a new management layer or automation service without evidence that its maintenance cost is lower than the complexity it prevents.
 
 ## 10. Continuous improvement loop / 持续改进闭环
 
