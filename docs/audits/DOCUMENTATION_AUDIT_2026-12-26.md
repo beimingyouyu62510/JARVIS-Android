@@ -86,6 +86,56 @@ Apply the same lifecycle discipline across the project, not only to Markdown:
 
 Use a small trend-oriented set rather than a large scorecard: broken internal links; unresolved duplicate/conflicting canonical facts; stale current-state claims; unowned or unexplained architecture drift; flaky/obsolete tests; dependency/security alerts; repeated incidents without preventive coverage; and governance checks that add disproportionate CI time or maintenance burden. Thresholds should be set only after collecting a baseline.
 
+
+
+## ADR inventory and first-pass semantic audit
+
+The exact source baseline `7564244c6e3369510d211aa45e550d16e6e61434` contains **20 numbered ADRs** in `docs/decisions/`. The directory had no index file; this batch adds [docs/decisions/README.md](../decisions/README.md) as the navigation and status entry point. The index lists the declared status and scope without equating acceptance with implementation completion.
+
+| ADR | Declared status | First-pass disposition |
+|---|---|---|
+| 0001 — Durable task snapshot invariants | Accepted | Decision remains foundational. **Stale implementation statement found:** its Consequences section says the repository is not wired into the live coordinator/process owner, but source at the audited SHA shows `JarvisApplication` creates process-owned `TaskRuntime`, `TaskRuntime` initializes `AtomicFileTaskSnapshotStore` and supplies the repository to `TaskLifecycleCoordinator`, and `MainActivity` reads retained snapshots. Correct the dated implementation note without rewriting the original decision. |
+| 0002 — Lightweight engineering operating system | Accepted | Existing home for the engineering operating model: one authoritative source, small batches, exact-SHA evidence, measured automation and reduced toil. Extend this decision with the approved complexity-governance principle rather than creating a separate management framework. |
+| 0003 — Bind verification evidence to execution identity | Accepted | Foundational identity/provenance rule. Its one-step/process-local limitations remain explicit; no supersession identified. |
+| 0004 — Live trusted execution policy | Accepted | Core authorization-policy rule; the root audit records its live enforcement and corresponding regression evidence. Keep code-owned confidence/risk and pre-side-effect policy enforcement. |
+| 0005 — Process completion delivery | Accepted | Process-local mailbox and Activity replacement behavior. Clarify that mailbox payload is volatile while terminal snapshot history is separately projected read-only under ADR-0013. |
+| 0006 — Authorized execution evidence | Accepted | Complements ADR-0003: the handle/token enforces provenance at adapter completion, while execution identity binds the task attempt. Not a duplicate. |
+| 0007 — Volatile runtime fault | Accepted | Durable-closure uncertainty and Root output-reader lifecycle. |
+| 0008 — Safe eviction of unstarted proposals | Accepted | Narrow capacity rule; only safe unstarted proposals/eligible terminal history may be evicted. |
+| 0009 — Android Intent verification boundary | Accepted | Dispatch is not destination completion. ADR-0019 is a narrow opt-in refinement for foreground observation, not a replacement. |
+| 0010 — Batched CI validation | Accepted | Fast CI and manually batched API 35 instrumentation; evidence classes remain distinct. |
+| 0011 — AI-native multi-device agent direction | Accepted | Long-term direction only. It explicitly prioritizes a trustworthy single-device loop; no multi-device implementation is claimed. |
+| 0012 — Root output-reader failure reporting | Accepted | Narrow user-facing treatment of partial output. Related to ADR-0007 but distinct: ADR-0007 covers runtime/cleanup semantics; ADR-0012 covers failure presentation and avoids misleading authorization messaging. |
+| 0013 — Read-only recovered task history | Accepted | Read-only projection of durable history; no restoration/replay. Complements ADR-0014/0015. |
+| 0014 — Separate recovery review state | Accepted | User review metadata remains separate from authoritative execution outcome. |
+| 0015 — Explicit user handoff, fresh task | Accepted | Clarification/takeover creates a new task identity and fresh validation/authorization. |
+| 0016 — AI planning excludes Root capabilities | Accepted | Defense-in-depth restriction for model-originated proposals; read-only does not mean unprivileged. |
+| 0017 — Secure AI provider transport | Accepted | Transport, credential and request-scope boundary. Recheck current provider implementation separately before changing provider policy. |
+| 0018 — User-visible AI planning | Accepted | User-facing configuration/review flow; complements transport security in ADR-0017. |
+| 0019 — Optional app foreground observation | Accepted | Decision remains narrow and opt-in. **Documentation drift found:** its long appended implementation chronology ends with two API 35 test failures and a correction marked not rerun, while the later exact current source SHA `7564244...` has successful full API 35 instrumentation run `51922255968`. The old checkpoint must be retained as historical, then superseded by a concise current validation note. The ADR also contains a long sequence of implementation diary entries better owned by the development/audit ledger. |
+| 0020 — Session-scoped Accessibility adapter | Proposed | Proposal only. Existing preparatory code-owned catalog/session/ticket scaffolding does not change the status: production catalog is empty; no AccessibilityService, manifest service permission, user enablement flow, UI inspection or concrete workflow is authorized. Its appended implementation chronology is lengthy and should be summarized/linked rather than allowed to grow indefinitely. |
+
+### Cross-ADR structure findings
+
+- No explicit supersession chain was identified in this first pass. The records are mostly complementary contracts; do not merge them merely because they touch the same lifecycle.
+- ADR-0003 and ADR-0006 cover related but different evidence boundaries (identity binding versus authorized adapter completion).
+- ADR-0007 and ADR-0012 cover related but different failure layers (runtime/cleanup truth versus user-facing output-reader failure).
+- ADR-0009 and ADR-0019 cover dispatch-verification policy and one permitted narrow observer, respectively.
+- ADR-0013, ADR-0014 and ADR-0015 cover recovered history, separate review metadata and fresh user intent, respectively.
+- ADR-0017 and ADR-0018 cover transport security and user-facing planning; neither authorizes a broader proposal allowlist.
+- ADR-0011 is aspirational product direction, not a reason to expand the current milestone into multi-device work.
+- ADR-0020 remains Proposed despite preparatory code. Proposal status must not be interpreted as production authorization.
+
+### ADR audit actions
+
+1. Add and maintain the ADR index (completed in this branch).
+2. Append dated implementation corrections to ADR-0001 and ADR-0019; preserve their earlier text as historical context.
+3. Clarify the volatile-mailbox versus durable terminal-history boundary in ADR-0005.
+4. Add the approved long-term complexity-governance rule to ADR-0002, reusing its existing lightweight engineering governance decision.
+5. Keep ADR-0020 Proposed; move or summarize its changing implementation chronology only after verifying all referenced evidence.
+6. Run a repository-wide reference check before any ADR deletion, renumbering or relocation. No ADR has been deleted or renumbered in this audit.
+7. Complete source-compliance review for the remaining ADRs before declaring the ADR audit closed.
+
 ## Remaining work
 
 1. Review every ADR and mark its status (current, superseded, or historical) with evidence.
