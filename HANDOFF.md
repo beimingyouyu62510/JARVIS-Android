@@ -70,7 +70,10 @@ See [G0 current-head recheck](docs/ai-collaboration/reviews/gpt/GPT_G0_CURRENT_H
 | Security and privacy boundaries | [SECURITY.md](SECURITY.md) |
 | Task recovery semantics | [TASK_RECOVERY.md](TASK_RECOVERY.md) |
 | Current implementation and validation history | [DEVELOPMENT_STATE.md](DEVELOPMENT_STATE.md) |
-| Durable engineering/process rules | [ENGINEERING_PLAYBOOK.md](ENGINEERING_PLAYBOOK.md) |
+| Durable engineering/process rules | [ENGINEERING_PLAYBOOK.md](ENGINEERING_PLAYBOOK.md) and [ADR index](docs/decisions/README.md) |
+| Current documentation/complexity audit | [DOCUMENTATION_AUDIT_2026-12-26.md](docs/audits/DOCUMENTATION_AUDIT_2026-12-26.md) |
+| Long-form chronological audit ledger | [PROJECT_AUDIT.md](PROJECT_AUDIT.md) (dated checkpoints; not the live operational handoff) |
+| Dated comprehensive audit snapshot | [COMPREHENSIVE_AUDIT_2026-12-25.md](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md) (historical 2026-12-25 snapshot) |
 | Failure learning and recurrence prevention | [docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md](docs/process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md) |
 | AI roles and review register | PR #3 documentation workspace until synchronized into the canonical source branch |
 
