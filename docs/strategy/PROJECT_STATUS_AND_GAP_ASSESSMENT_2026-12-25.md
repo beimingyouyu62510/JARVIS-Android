@@ -1,5 +1,7 @@
 # JARVIS-Android — Project Status, Capability Gaps and Strategic Assessment
 
+> **Historical snapshot (2026-12-25):** this assessment preserves the project state and decision at that date. It is not the current status source. Use [HANDOFF.md](../../HANDOFF.md), [PRODUCT_GAPS.md](../../PRODUCT_GAPS.md) and the current [documentation audit](../audits/DOCUMENTATION_AUDIT_2026-12-26.md) for later state.
+
 - Assessment date: 2026-12-25
 - Basis: repository architecture/security/product-gap documents and comprehensive audit available at this checkpoint.
 - Evidence boundary: repository-based assessment; physical OnePlus 9 Pro validation was not performed.
