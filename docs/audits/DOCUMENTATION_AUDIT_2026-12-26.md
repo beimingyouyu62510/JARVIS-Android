@@ -184,3 +184,14 @@ The repository already defines and partially implements task-state invariants, d
 **Explicitly do not adopt now:** microservices, a generic plugin marketplace, a second agent orchestrator, a multi-agent management hierarchy, a large metrics/quality dashboard, numerical process scorecards, always-on screen monitoring, broad Accessibility automation, automatic self-modification, or a separate incident/knowledge platform. These add more complexity than value at JARVIS's current scale.
 
 The goal is not to maximize the number of mechanisms. It is to close the few missing safety and delivery loops at the point where JARVIS actually needs them.
+
+
+### Follow-up: CI trust boundary remediation opened
+
+- The concrete CI trust-boundary finding above was implemented as a separate draft code PR: [PR #6 — isolate PR CI from trusted release signing](https://github.com/beimingyouyu62510/JARVIS-Android/pull/6).
+- Exact reviewed candidate head at this audit update: `84985cbe2fd7995ff2511d2dd86c71e8b8996ba0`.
+- PR validation now has workflow-level `contents: read`, no persistent signing secrets, and checkout credential persistence disabled.
+- Trusted release signing is isolated to a manually dispatched main-only workflow build job; repository write permission is confined to a separate artifact-publishing job.
+- PR #6 targets the existing code-integration branch `work/ai-transcript-process-recovery`, not `main`. Existing workflow pull-request branch filters target `main`, so no PR-triggered Actions run is currently recorded for PR #6. Do not describe this candidate as CI-validated. The PR body records this validation boundary; a trusted validation path must be confirmed before integration.
+- Release workflow execution remains untested because it is intentionally restricted to main and requires the repository's signing secrets.
+- No evidence indicates that signing credentials were compromised; the finding was excessive exposure surface, not a confirmed incident.
