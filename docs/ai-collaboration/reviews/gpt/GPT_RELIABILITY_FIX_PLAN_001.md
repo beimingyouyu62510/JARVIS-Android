@@ -69,10 +69,12 @@ The work is split into three independently reviewable batches. Batch 1 must land
 - Align the Coordinator with the Broker's documented retry contract.
 - A stale/failed freshness preflight must return a typed retryable outcome, not be collapsed into terminal rejection.
 - Keep the pending task/challenge/proof in process memory only while the same authorization attempt remains active.
+- The retry must resume the *same* Broker challenge with its already-bound opaque proof. Do not call the initial request/bind path again, because the UI ticket has already been consumed to create that proof.
 - Collect fresh Root evidence immediately before retry; never reuse the stale evidence object.
 - Bound automatic retry attempts (initial proposal: one fresh re-probe/retry). If the fresh attempt still fails, stop and return a clear user-action-required result.
+- The existing challenge and proof TTLs continue to run during retry; do not extend either deadline. If the proof expires before a fresh confirmation can complete, revoke the pending challenge/proof and require a new explicit user confirmation before creating a new authorization attempt.
 - Explicit cancellation, user denial, expiry, task abandonment and unexpected authorization errors remain terminal and revoke challenge/proof state.
-- Do not consume the one-shot challenge proof until the Broker confirms that the Root evidence is fresh and the challenge can be granted.
+- The Broker must continue checking challenge expiry and fresh Root evidence before invoking the one-shot proof consumer. The proof is consumed only when the Broker can proceed to grant; a successful grant remains single-use.
 - Do not add Root permission, weaken the evidence TTL, or change the capability allowlist.
 
 **Required tests:**
@@ -209,3 +211,9 @@ Review independently against the pinned source and this design. Do not edit code
 7. Identify any design omission, unnecessary abstraction, or test that could pass while the security invariant is still broken.
 
 Required response: findings tagged as blocking / important / optional, with exact source symbols, trigger conditions, consequences, proposed correction and tests. Explicitly state what was not verified.
+
+## 9. Baseline CI correction discovered during plan preparation
+
+The actual PR #1 head at the start of this plan was the audited SHA `7c4d09ace2aab20b3b7e71683b975952daee2124`. Its Android CI run `51857333312` failed one JVM test: `AuthorizedCapabilityGateTest.sensitiveLogCaptureRequiresOperationBoundApprovalProof`. The fixture created `SensitiveActionApprovalRegistry` with its default Android `SystemClock`, while the Broker used the test's fake clock; the JVM test therefore invoked an unmocked Android API. The test-only correction injects the same fake clock into the registry. It does not change production code or weaken assertions.
+
+The correction is commit `7564244c6e3369510d211aa45e550d16e6e61434`. CI run `51922255971` and API 35 instrumentation run `51922255968` target this exact head and must be checked before declaring the fixture issue closed.
