@@ -213,3 +213,28 @@ Reviewed the capability registry, execution router, authorization gate, Android 
 **Action:** Added a lightweight capability onboarding gate to the root `ENGINEERING_PLAYBOOK.md`. It requires explicit data scope, permission/consent, side-effect/idempotency, timeout/cancellation/concurrency, independent verification, uncertainty/recovery and platform support for each new state-changing capability. It deliberately extends the existing registry incrementally and does not introduce another framework. A shared verifier contract should be implemented only when a real new capability makes the current ID mapping a concrete source of drift.
 
 No production source changed in this follow-up. No new runtime behavior or capability was authorized. Source review is bounded to the listed files and exact code baseline; it is not a complete ADR-to-source compliance audit.
+
+### Follow-up: task lifecycle, foreground observation and process-recovery trace
+
+Reviewed the app-launch closure path, task lifecycle coordinator, snapshot repository/recovery policy, process-owned completion mailbox, foreground observer, and the accepted ADR-0003/ADR-0006 contracts against code baseline `7564244c6e3369510d211aa45e550d16e6e61434`.
+
+**Trace confirmed:**
+
+1. Authorization issues an `AuthorizedExecutionHandle` only after one-shot grant consumption, policy approval and durable `RUNNING` transition.
+2. Android Intent dispatch is performed by the platform adapter. Its result explicitly describes dispatch, not destination-task completion.
+3. The closure worker persists `VERIFYING` before querying UsageEvents when foreground verification is enabled. Usage Access is rechecked during polling; unavailable, revoked or timed-out observation does not become positive evidence.
+4. The verifier checks the invocation's private one-shot completion token and canonical route. An app launch is marked `VERIFIED` only when a matching foreground event is observed no earlier than the actual dispatch timestamp. Otherwise it becomes `NEEDS_ATTENTION`; opening Android Settings is also not represented as verified completion.
+5. Lifecycle transitions persist before the in-memory orchestrator publishes them. If final closure persistence fails, the durable snapshot remains at its last committed state and the UI is warned not to retry blindly.
+6. Completion UI delivery is process-owned and Activity listeners are weakly held; pending results remain in the mailbox until an active Activity acknowledges them. This protects Activity recreation, not process death.
+7. On process restart, snapshots are validated and recovered before use. In-flight/ambiguous states become `NEEDS_ATTENTION`; no capability is replayed. Recovery review feedback is separate metadata and cannot change the execution result or authorize retry.
+
+**No confirmed lifecycle safety defect found in this bounded trace.** The implementation is conservative where outcome is uncertain. This does not establish device-level reliability: the UsageEvents API, permission revocation, Activity transitions, process kill and Root-manager behavior still require physical-device acceptance on the target OnePlus/crDroid environment. The existing API 35 emulator instrumentation is not equivalent to that device test.
+
+**Remaining bounded limitations:**
+
+- Completion mailbox and authorization handles are process-local; after process death, only the privacy-minimized snapshot survives. This is intentional and documented, but means the UI cannot reconstruct rich completion evidence.
+- The foreground signal proves only that the requested package entered foreground, not that an in-app workflow completed or that the user remained on the intended screen.
+- The foreground closure uses a dedicated daemon thread rather than the process worker executor. Current polling is bounded (maximum 10 seconds by observer contract) and no side effect is replayed; revisit concurrency/resource coordination before adding long-running or parallel capabilities.
+- The snapshot write-ahead timestamp is the durable RUNNING boundary, while the observer uses the adapter's actual Intent-dispatch timestamp. Keep those meanings distinct in future schema/documentation changes.
+
+No production source changed. No runtime behavior was changed or authorized by this audit. This is a bounded source trace, not a full device acceptance or complete ADR compliance audit.
