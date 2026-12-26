@@ -6,7 +6,7 @@ This index is the navigation point for the numbered ADRs in this directory. It r
 - **Accepted** — the decision is approved as an architectural constraint. Implementation and validation status must still be checked against current source and exact-SHA evidence.
 - **Proposed** — a design proposal only. It does not authorize production permissions, services, user-facing workflows, or autonomous behavior.
 
-**Current operational state:** use [HANDOFF.md](../../HANDOFF.md) for the active work baseline and validation boundaries. Use [PROJECT_AUDIT.md](../../PROJECT_AUDIT.md) as the long-form audit ledger, and dated files under [../audits/](../audits/) as point-in-time audit reports. Historical validation notes embedded in an ADR must not be treated as the latest build status.
+**Current operational state:** use [HANDOFF.md](../../HANDOFF.md) for the active work baseline and validation boundaries. Use [PROJECT_AUDIT.md](../../PROJECT_AUDIT.md) as the long-form audit ledger, and dated files under [current documentation audit](../audits/DOCUMENTATION_AUDIT_2026-12-26.md) as point-in-time audit reports. Historical validation notes embedded in an ADR must not be treated as the latest build status.
 
 ## Decision inventory
 
