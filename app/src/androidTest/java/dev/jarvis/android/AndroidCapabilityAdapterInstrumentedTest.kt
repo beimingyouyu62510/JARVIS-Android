@@ -672,6 +672,7 @@ class AndroidCapabilityAdapterInstrumentedTest {
                 assertTrue(completed.performClick())
                 assertEquals(TaskState.NEEDS_ATTENTION, runtime.snapshotRepository.get(task.taskId)?.state)
                 assertEquals(
+                    "Feedback click did not persist. Recent JARVIS events: ${AppLogger.readRecent(40)}",
                     RecoveryReviewState.USER_REPORTED_COMPLETED,
                     runtime.recoveryReviewState(task.taskId)
                 )
