@@ -114,3 +114,200 @@ internal object AiPlanValidator {
         )
     }
 }
+
+
+/** A short-lived context passed only from the explicit proposal review callback. */
+internal data class AiProposalApprovalContext(
+    val requestId: String,
+    val ticket: AiProposalApprovalTicket
+)
+
+/**
+ * Opaque, process-local approval handle. Its random token is never exposed to the
+ * planner, serialized, or written to task snapshots.
+ */
+internal class AiProposalApprovalTicket private constructor(
+    internal val token: String,
+    internal val processSessionId: String
+) {
+    companion object {
+        internal fun create(token: String, processSessionId: String) =
+            AiProposalApprovalTicket(token, processSessionId)
+    }
+}
+
+/** Opaque proof bound to one fresh task step; only the issuing registry can validate it. */
+internal class TaskBoundApprovalProof private constructor(
+    internal val token: String,
+    internal val processSessionId: String
+) {
+    companion object {
+        internal fun create(token: String, processSessionId: String) =
+            TaskBoundApprovalProof(token, processSessionId)
+    }
+}
+
+/**
+ * Ephemeral approval registry. Call issue() only from the explicit proposal-approval
+ * UI callback. Binding consumes the proposal ticket and creates a one-shot proof for
+ * the exact task step. Neither handle is durable or transferable to another process.
+ */
+internal class AiProposalApprovalRegistry(
+    private val processSessionId: String,
+    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val tokenFactory: () -> String = { java.util.UUID.randomUUID().toString() },
+    private val ticketTtlMillis: Long = 60_000L,
+    private val proofTtlMillis: Long = 30_000L,
+    private val maxPendingTickets: Int = 128
+) {
+    private data class TicketRecord(
+        val requestId: String,
+        val capabilityId: String,
+        val argumentDigest: String,
+        val expiresAtMillis: Long
+    )
+
+    private data class ProofRecord(
+        val taskId: String,
+        val stepId: String,
+        val capabilityId: String,
+        val argumentDigest: String,
+        val expiresAtMillis: Long
+    )
+
+    private val tickets = linkedMapOf<String, TicketRecord>()
+    private val proofs = linkedMapOf<String, ProofRecord>()
+
+    init {
+        require(processSessionId.isNotBlank())
+        require(ticketTtlMillis > 0 && proofTtlMillis > 0 && maxPendingTickets > 0)
+    }
+
+    @Synchronized
+    fun issue(requestId: String, plan: ValidatedAiPlan): AiProposalApprovalTicket? {
+        cleanupExpired()
+        if (requestId.isBlank() || tickets.size >= maxPendingTickets) return null
+        val token = uniqueToken(tickets.keys + proofs.keys) ?: return null
+        tickets[token] = TicketRecord(
+            requestId = requestId,
+            capabilityId = plan.definition.id,
+            argumentDigest = digestArguments(plan.arguments),
+            expiresAtMillis = nowMillis() + ticketTtlMillis
+        )
+        return AiProposalApprovalTicket.create(token, processSessionId)
+    }
+
+    /** Consumes the proposal ticket even if a binding field mismatches. */
+    @Synchronized
+    fun bind(
+        ticket: AiProposalApprovalTicket,
+        requestId: String,
+        taskId: String,
+        stepId: String,
+        capabilityId: String,
+        arguments: Map<String, String>
+    ): TaskBoundApprovalProof? {
+        cleanupExpired()
+        if (ticket.processSessionId != processSessionId) return null
+        val record = tickets.remove(ticket.token) ?: return null
+        if (requestId.isBlank() || taskId.isBlank() || stepId.isBlank() ||
+            record.requestId != requestId ||
+            record.capabilityId != capabilityId ||
+            record.argumentDigest != digestArguments(arguments)
+        ) return null
+
+        val token = uniqueToken(tickets.keys + proofs.keys) ?: return null
+        proofs[token] = ProofRecord(
+            taskId = taskId,
+            stepId = stepId,
+            capabilityId = capabilityId,
+            argumentDigest = record.argumentDigest,
+            expiresAtMillis = nowMillis() + proofTtlMillis
+        )
+        return TaskBoundApprovalProof.create(token, processSessionId)
+    }
+
+    /** Validates and consumes a proof exactly once at the authorization boundary. */
+    @Synchronized
+    fun consume(
+        proof: TaskBoundApprovalProof,
+        taskId: String,
+        stepId: String,
+        capabilityId: String,
+        arguments: Map<String, String>
+    ): Boolean {
+        cleanupExpired()
+        if (proof.processSessionId != processSessionId) return false
+        val record = proofs.remove(proof.token) ?: return false
+        return record.taskId == taskId &&
+            record.stepId == stepId &&
+            record.capabilityId == capabilityId &&
+            record.argumentDigest == digestArguments(arguments)
+    }
+
+    @Synchronized
+    fun revoke(ticket: AiProposalApprovalTicket) {
+        tickets.remove(ticket.token)
+    }
+
+    @Synchronized
+    fun revokeRequest(requestId: String) {
+        val matching = tickets.filterValues { it.requestId == requestId }.keys.toList()
+        matching.forEach(tickets::remove)
+    }
+
+    @Synchronized
+    fun revoke(proof: TaskBoundApprovalProof) {
+        proofs.remove(proof.token)
+    }
+
+    @Synchronized
+    fun revokeTask(taskId: String) {
+        val matching = proofs.filterValues { it.taskId == taskId }.keys.toList()
+        matching.forEach(proofs::remove)
+    }
+
+    @Synchronized
+    internal fun pendingTicketCountForTest(): Int {
+        cleanupExpired()
+        return tickets.size
+    }
+
+    @Synchronized
+    internal fun pendingProofCountForTest(): Int {
+        cleanupExpired()
+        return proofs.size
+    }
+
+    private fun cleanupExpired() {
+        val now = nowMillis()
+        tickets.entries.removeAll { it.value.expiresAtMillis <= now }
+        proofs.entries.removeAll { it.value.expiresAtMillis <= now }
+    }
+
+    private fun uniqueToken(existing: Set<String>): String? {
+        repeat(8) {
+            val candidate = tokenFactory()
+            if (candidate.isNotBlank() && candidate !in existing) return candidate
+        }
+        return null
+    }
+
+    private fun digestArguments(arguments: Map<String, String>): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        fun updateLengthPrefixed(value: String) {
+            val bytes = value.toByteArray(Charsets.UTF_8)
+            val length = bytes.size
+            digest.update(byteArrayOf(
+                (length ushr 24).toByte(), (length ushr 16).toByte(),
+                (length ushr 8).toByte(), length.toByte()
+            ))
+            digest.update(bytes)
+        }
+        arguments.toSortedMap().forEach { (key, value) ->
+            updateLengthPrefixed(key)
+            updateLengthPrefixed(value)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+}

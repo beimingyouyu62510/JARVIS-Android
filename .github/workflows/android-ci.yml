@@ -19,15 +19,54 @@ on:
       - '.github/workflows/android-instrumentation.yml'
   workflow_dispatch:
 
-concurrency:
-  group: android-ci-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: write
 
 jobs:
+  # Inspect the complete PR diff so docs-only follow-up commits cannot hide
+  # unvalidated product changes.
+  changes:
+    runs-on: ubuntu-latest
+    env:
+      PR_ACTION: ${{ github.event.action || '' }}
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Check complete PR diff for build-relevant changes
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" || "$PR_ACTION" != "synchronize" ]]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base_sha="${{ github.event.pull_request.base.sha || '' }}"
+          head_sha="${{ github.event.pull_request.head.sha || github.sha }}"
+          if [[ -n "$base_sha" ]]; then
+            changed_files="$(git diff --no-renames --name-only "$base_sha...$head_sha")"
+          else
+            changed_files="$(git diff --no-renames --name-only HEAD^ HEAD)"
+          fi
+          printf '%s\n' "$changed_files"
+          if printf '%s\n' "$changed_files" | grep -Eq '^(app/|ksu-module/|gradle/|gradle[.]properties$|gradlew$|gradlew[.]bat$|build[.]gradle([.]kts)?$|settings[.]gradle([.]kts)?$|scripts/)'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+            echo "Latest commit is documentation-only or otherwise outside build inputs; skipping expensive CI job."
+          fi
+
   validate:
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    concurrency:
+      group: android-ci-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

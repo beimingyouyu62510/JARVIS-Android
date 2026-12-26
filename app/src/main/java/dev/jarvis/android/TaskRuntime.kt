@@ -3,6 +3,7 @@ package dev.jarvis.android
 import android.app.Application
 import android.content.Context
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -47,6 +48,12 @@ internal class TaskRuntime(
     val recoveryReviewStorageReady: Boolean = reviewInitialization.ready
     val recoveryReviewStorageFailure: String? = reviewInitialization.failureType
 
+    // Process-scoped only: approval tickets/proofs never survive process death.
+    private val processSessionId =
+        (context.applicationContext as? JarvisApplication)?.processSessionId ?: UUID.randomUUID().toString()
+    val aiProposalApprovalRegistry = AiProposalApprovalRegistry(processSessionId)
+    val sensitiveActionApprovalRegistry = SensitiveActionApprovalRegistry(processSessionId)
+
     val aiCredentialStore = AiCredentialStore(context.applicationContext)
     val aiPlanningCoordinator = AiPlanningCoordinator(planner = { userText ->
         OpenAiCompatibleTaskPlanner(aiCredentialStore).plan(userText)
@@ -57,8 +64,23 @@ internal class TaskRuntime(
     fun dispatchPendingAiPlanning() = aiPlanningCoordinator.dispatchPending()
 
     val taskCoordinator = TaskLifecycleCoordinator(repository = snapshotRepository)
-    val authorizationGate = AuthorizedCapabilityGate()
-    val authorizedTaskCoordinator = AuthorizedTaskCoordinator(taskCoordinator, authorizationGate)
+    val authorizationGate = AuthorizedCapabilityGate(
+        ExecutionAuthorizationBroker(
+            consumeSensitiveApproval = { proof, challengeId, request ->
+                sensitiveActionApprovalRegistry.consume(
+                    proof = proof,
+                    challengeId = challengeId,
+                    taskId = request.taskId,
+                    stepId = request.stepId,
+                    capabilityId = request.capabilityId,
+                    arguments = request.arguments
+                )
+            }
+        )
+    )
+    val authorizedTaskCoordinator = AuthorizedTaskCoordinator(
+        taskCoordinator, authorizationGate, aiProposalApprovalRegistry, sensitiveActionApprovalRegistry
+    )
     val verificationCoordinator = TaskVerificationCoordinator()
     // Ephemeral Accessibility authorization; deliberately never persisted or restored.
     val accessibilitySessions = AccessibilitySessionRegistry()
@@ -78,6 +100,19 @@ internal class TaskRuntime(
     fun dispatchPendingCompletions() = completionMailbox.dispatchPending()
     fun acknowledgeCompletion(taskId: String) = completionMailbox.acknowledge(taskId)
     fun publishCompletion(event: DiagnosticCompletion) = completionMailbox.publish(event)
+
+    private val androidCapabilityCompletionMailbox = AndroidCapabilityCompletionMailbox()
+    fun addAndroidCapabilityCompletionListener(listener: AndroidCapabilityCompletionListener) =
+        androidCapabilityCompletionMailbox.addListener(listener)
+    fun removeAndroidCapabilityCompletionListener(listener: AndroidCapabilityCompletionListener) =
+        androidCapabilityCompletionMailbox.removeListener(listener)
+    fun dispatchPendingAndroidCapabilityCompletions() = androidCapabilityCompletionMailbox.dispatchPending()
+    fun acknowledgeAndroidCapabilityCompletion(taskId: String) =
+        androidCapabilityCompletionMailbox.acknowledge(taskId)
+    fun pendingAndroidCapabilityCompletion(taskId: String): AndroidCapabilityCompletion? =
+        androidCapabilityCompletionMailbox.get(taskId)
+    fun publishAndroidCapabilityCompletion(event: AndroidCapabilityCompletion) =
+        androidCapabilityCompletionMailbox.publish(event)
 
     /** Register and read review metadata only for a persisted unresolved task. */
     fun recoveryReviewState(taskId: String): RecoveryReviewState? {
@@ -102,6 +137,9 @@ internal class TaskRuntime(
 }
 
 class JarvisApplication : Application() {
+    /** Unique to this Android process; intentionally not persisted across process death. */
+    internal val processSessionId: String = UUID.randomUUID().toString()
+
     internal lateinit var taskRuntime: TaskRuntime
         private set
 

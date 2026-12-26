@@ -6,7 +6,7 @@ interface DiagnosticCompletionListener { fun onDiagnosticCompletion(event: Diagn
 /** Runs Root diagnostics without retaining an Activity; completion is delivered via TaskRuntime. */
 internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
     fun run(taskId: String, kind: String, capability: CapabilityDefinition,
-        command: LocalTaskCommand.InvokeCapability, explicitUserConfirmation: Boolean, replyToChat: Boolean) {
+        command: LocalTaskCommand.InvokeCapability, sensitiveActionTicket: SensitiveActionApprovalTicket?, replyToChat: Boolean) {
         val started = System.currentTimeMillis()
         val probe = SuRootAccessProbe()
         var processStarted = false
@@ -17,12 +17,13 @@ internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
         try {
             val requestEvidence = probe.probe(timeoutMillis = 30_000L, isCancellationRequested = { runtime.diagnosticCancellationRequested.get() })
             check(!runtime.diagnosticCancellationRequested.get()) { "Task cancelled during Root authorization preflight" }
-            val confirmationEvidence = if (explicitUserConfirmation) probe.probe(isCancellationRequested = { runtime.diagnosticCancellationRequested.get() }) else null
+            val confirmationEvidence = if (sensitiveActionTicket != null) probe.probe(isCancellationRequested = { runtime.diagnosticCancellationRequested.get() }) else null
             check(!runtime.diagnosticCancellationRequested.get()) { "Task cancelled during Root confirmation preflight" }
             val consumeEvidence = probe.probe(isCancellationRequested = { runtime.diagnosticCancellationRequested.get() })
             check(!runtime.diagnosticCancellationRequested.get()) { "Task cancelled before authorization consumption" }
             when (val authorization = runtime.authorizedTaskCoordinator.authorizeExisting(
-                taskId, command, requestEvidence, confirmationEvidence, consumeEvidence, explicitUserConfirmation
+                taskId, command, requestEvidence, confirmationEvidence, consumeEvidence,
+                sensitiveActionTicket = sensitiveActionTicket
             )) {
                 is AuthorizedTaskStartResult.Authorized -> {
                     invocation = authorization.invocation
@@ -40,6 +41,7 @@ internal class DiagnosticTaskRunner(private val runtime: TaskRuntime) {
                 isCancellationRequested = { runtime.diagnosticCancellationRequested.get() }
             )
         } catch (e: Exception) {
+            sensitiveActionTicket?.let { runtime.sensitiveActionApprovalRegistry.revoke(it) }
             failureMessage = e.message ?: e.javaClass.simpleName
             AppLogger.error("diagnostic_authorization_or_execution_failed", "Root diagnostic did not complete", mapOf("type" to kind, "exception" to e.javaClass.simpleName))
         }

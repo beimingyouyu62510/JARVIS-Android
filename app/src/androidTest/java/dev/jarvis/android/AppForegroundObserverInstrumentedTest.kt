@@ -1,9 +1,13 @@
 package dev.jarvis.android
 
+import android.content.Intent
+import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,5 +105,68 @@ class AppForegroundObserverInstrumentedTest {
         } finally {
             scenario.close()
         }
+    }
+
+    @Test
+    fun grantedUsageAccessObservesTheRealForegroundHomePackage() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        var previousAppOpMode = "default"
+        var appOpChanged = false
+        try {
+            scenario.onActivity { activity ->
+                val packageName = activity.packageName
+                val currentMode = executeShellCommand("appops get $packageName GET_USAGE_STATS")
+                previousAppOpMode = Regex("GET_USAGE_STATS:\\s*(\\w+)")
+                    .find(currentMode)?.groupValues?.get(1) ?: "default"
+
+                executeShellCommand("appops set $packageName GET_USAGE_STATS allow")
+                appOpChanged = true
+                assertTrue(
+                    "Usage Access must be granted to the test app before observing.",
+                    AppForegroundObserver.hasUsageAccess(activity)
+                )
+
+                val homeIntent = Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val homePackage = activity.packageManager
+                    .resolveActivity(homeIntent, 0)?.activityInfo?.packageName
+                assertNotNull("The emulator must provide a HOME activity.", homePackage)
+                assertFalse("HOME must be a different package.", packageName == homePackage)
+
+                val dispatchStartedAt = System.currentTimeMillis()
+                activity.startActivity(homeIntent)
+                val observation = AppForegroundObserver(activity).awaitForeground(
+                    expectedPackage = homePackage!!,
+                    dispatchStartedAtMillis = dispatchStartedAt,
+                    timeoutMillis = 6_000L,
+                    pollIntervalMillis = 200L
+                )
+
+                assertTrue(
+                    "Expected a real ACTIVITY_RESUMED event for $homePackage, got $observation.",
+                    observation is AppForegroundObservation.Observed
+                )
+                assertTrue(
+                    "Foreground evidence must not predate the launch attempt.",
+                    (observation as AppForegroundObservation.Observed).timestampMillis >= dispatchStartedAt
+                )
+            }
+        } finally {
+            if (appOpChanged) {
+                val packageName = InstrumentationRegistry.getInstrumentation()
+                    .targetContext.packageName
+                executeShellCommand("appops set $packageName GET_USAGE_STATS $previousAppOpMode")
+            }
+            scenario.close()
+        }
+    }
+
+    private fun executeShellCommand(command: String): String {
+        val descriptor = InstrumentationRegistry.getInstrumentation()
+            .uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(descriptor)
+            .bufferedReader()
+            .use { it.readText() }
     }
 }

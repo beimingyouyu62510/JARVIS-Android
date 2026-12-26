@@ -30,7 +30,7 @@ import android.widget.Toast
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
-class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningCompletionListener {
+class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningCompletionListener, AndroidCapabilityCompletionListener {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var conversationScroll: ScrollView
@@ -42,6 +42,18 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private var speechOutputReady = false
     private var pendingAiPlan: ValidatedAiPlan? = null
     private var pendingAiRequestId: Long? = null
+    // Kept only in this Activity instance while the user visits system settings.
+    // Never persisted or replayed after process death.
+    private var pendingForegroundSetupCommand: LocalTaskCommand.InvokeCapability? = null
+    // Retained only with the in-memory command; never persisted across process death.
+    private var pendingForegroundSetupTarget: InstalledAppTarget? = null
+    // Process-local approval is retained only while this Activity owns the pending setup flow.
+    private var pendingForegroundSetupApproval: AiProposalApprovalContext? = null
+    private var pendingForegroundSetupConfirmationShown = false
+    internal var firstUseForegroundVerificationDialog: AlertDialog? = null
+        private set
+    internal var postSettingsLaunchConfirmationDialog: AlertDialog? = null
+        private set
     private val voiceInputRequestCode = 8101
     private val runtime: TaskRuntime get() = (application as JarvisApplication).taskRuntime
     private val busy: AtomicBoolean get() = runtime.busy
@@ -50,7 +62,17 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private val authorizedTaskCoordinator: AuthorizedTaskCoordinator get() = runtime.authorizedTaskCoordinator
     private val verificationCoordinator: TaskVerificationCoordinator get() = runtime.verificationCoordinator
     private val worker get() = runtime.worker
-    private val platformAdapter by lazy { AndroidCapabilityAdapter(this) }
+    // Narrow instrumentation seam: tests can count app-launch dispatch without opening another app.
+    internal var appLaunchDispatchOverride: ((Intent) -> Unit)? = null
+    private val platformAdapter by lazy {
+        AndroidCapabilityAdapter(this) { intent ->
+            val isLauncherIntent = intent.action == Intent.ACTION_MAIN &&
+                intent.categories?.contains(Intent.CATEGORY_LAUNCHER) == true
+            val testDispatch = appLaunchDispatchOverride
+            if (isLauncherIntent && testDispatch != null) testDispatch(intent)
+            else startActivity(intent)
+        }
+    }
     private val diagnosticButtons = mutableListOf<Button>()
     private var currentTab = "home"
     private var currentLogFilter = "ALL"
@@ -61,7 +83,9 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private var chatDiagnosticPending = false
     private var activityResumed = false
     private val handledCompletionIds = mutableSetOf<String>()
+    private val handledAndroidCapabilityCompletionIds = mutableSetOf<String>()
     private val handledAiPlanningIds = mutableSetOf<Long>()
+    private val presentedAiProposalIds = mutableSetOf<Long>()
 
     private val bg: Int get() = if (SettingsStore.theme == "light") Color.rgb(235,243,249) else Color.rgb(5,12,25)
     private val panel: Int get() = if (SettingsStore.theme == "light") Color.WHITE else Color.rgb(15,29,49)
@@ -76,6 +100,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         SettingsStore.initialize(applicationContext)
         currentLogFilter = SettingsStore.logLevel
         restoreConversation(savedInstanceState)
+        reportInterruptedForegroundVerificationPrompt()
         AppLogger.initialize(applicationContext)
         if (!runtime.snapshotStorageReady) {
             AppLogger.error("task_snapshot_storage_unavailable", "Task history could not be safely loaded; capability execution is disabled", mapOf(
@@ -199,6 +224,51 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         brand.addView(label("JARVIS", 19f, white, true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         return header
+    }
+
+    /** Shows a small read-only history of retained terminal outcomes. */
+    private fun addRecentTaskHistoryCard() {
+        if (!runtime.snapshotStorageReady) return
+        val recent = TaskRecoveryPresentation.recentTerminalSnapshots(runtime.snapshotRepository.all())
+        if (recent.isEmpty()) return
+
+        val historyCard = card().apply {
+            background = glassBackground(18)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        historyCard.addView(label(
+            SettingsStore.text("近期操作记录", "RECENT TASK HISTORY"),
+            10f, cyan, true
+        ))
+        historyCard.addView(space(4))
+        historyCard.addView(label(
+            SettingsStore.text(
+                "这里只展示已记录的最终状态；查看记录不会重试或执行操作。",
+                "Recorded final outcomes only. Viewing history never retries or executes actions."
+            ), 10f, muted
+        ))
+        recent.forEach { summary ->
+            val status = when (summary.state) {
+                TaskState.SUCCEEDED -> SettingsStore.text("已验证完成", "Verified")
+                TaskState.FAILED -> SettingsStore.text("执行失败", "Failed")
+                TaskState.CANCELLED -> SettingsStore.text("已取消", "Cancelled")
+                TaskState.BLOCKED -> SettingsStore.text("已阻止", "Blocked")
+                else -> return@forEach
+            }
+            historyCard.addView(space(8))
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            row.addView(label(
+                if (SettingsStore.isChinese()) summary.capabilityLabelZh else summary.capabilityLabelEn,
+                11f, white, true
+            ), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(label(status, 10f, muted, true))
+            historyCard.addView(row)
+        }
+        content.addView(space(9))
+        content.addView(historyCard)
     }
 
     /** Shows every retained unresolved task; inspection never invokes an action or verifier. */
@@ -529,6 +599,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }
 
         addRecoveredTaskCard()
+        addRecentTaskHistoryCard()
 
         pendingAiPlan?.let { plan ->
             content.addView(space(8))
@@ -605,9 +676,31 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         val message = raw.trim()
         if (message.isEmpty()) return
         addChatMessage(true, message)
+
+        // Preserve the process-scoped AI single-flight / pending-review gate before local fast-path routing.
+        if (runtime.aiPlanningCoordinator.hasUnresolvedRequest()) {
+            val awaitingReview = pendingAiPlan != null && pendingAiRequestId != null
+            addChatMessage(false, SettingsStore.text(
+                if (awaitingReview) "上一条 AI 建议仍待你确认或取消，请先处理它。" else "AI 正在处理上一条请求，请稍候。",
+                if (awaitingReview) "The previous AI proposal is still awaiting your review. Please approve or cancel it first."
+                else "AI is still processing the previous request. Please wait."
+            ))
+            showHome()
+            return
+        }
+
+        // Prefer deterministic on-device handling for commands already understood locally.
+        // Only requests outside the local capability grammar are sent to the configured AI provider.
+        val localPlan = LocalTaskPlanner.plan(message)
+        val localCommand = LocalTaskDispatcher.dispatch(localPlan)
+        if (localCommand is LocalTaskCommand.InvokeCapability) {
+            handleLocalChatMessage(message, null, localPlan, localCommand)
+            return
+        }
+
         val configured = runCatching { runtime.aiCredentialStore.hasApiKey() }.getOrDefault(false)
         if (!configured) {
-            handleLocalChatMessage(message, null)
+            handleLocalChatMessage(message, null, localPlan, localCommand)
             return
         }
 
@@ -681,14 +774,18 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         ChatTranscriptMessages.removePendingAssistantMessage(chatMessages, pending)
     }
 
-    private fun handleLocalChatMessage(message: String, preface: String?) {
+    private fun handleLocalChatMessage(
+        message: String,
+        preface: String?,
+        plan: LocalTaskPlan = LocalTaskPlanner.plan(message),
+        command: LocalTaskCommand = LocalTaskDispatcher.dispatch(plan)
+    ) {
         preface?.let { addChatMessage(false, it) }
-        val plan = LocalTaskPlanner.plan(message)
         AppLogger.info("task_planned", "Local task planner classified request", mapOf(
             "action" to plan.action.name,
             "input_chars" to message.length.toString()
         ))
-        when (val command = LocalTaskDispatcher.dispatch(plan)) {
+        when (command) {
             is LocalTaskCommand.InvokeCapability -> {
                 if (command.definition.route == CapabilityRoute.DEVICE_DIAGNOSTIC ||
                     command.definition.route == CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC
@@ -707,13 +804,18 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     }
 
     private fun showAiPlanReview(plan: ValidatedAiPlan, requestId: Long) {
+        pendingAiRequestId?.takeIf { it != requestId }?.let {
+            runtime.aiProposalApprovalRegistry.revokeRequest(it.toString())
+        }
         pendingAiPlan = plan
         pendingAiRequestId = requestId
-        val summary = aiPlanSummary(plan)
-        addChatMessage(false, SettingsStore.text(
-            "我已经生成一个建议方案，尚未执行。请在对话下方检查目标并确认，或取消。",
-            "I've prepared a proposal. Nothing has been executed. Review the target below and approve or cancel it."
-        ) + "\n" + summary)
+        if (ChatTranscriptMessages.markProposalSummaryPresented(presentedAiProposalIds, requestId)) {
+            val summary = aiPlanSummary(plan)
+            addChatMessage(false, SettingsStore.text(
+                "我已经生成一个建议方案，尚未执行。请在对话下方检查目标并确认，或取消。",
+                "I've prepared a proposal. Nothing has been executed. Review the target below and approve or cancel it."
+            ) + "\n" + summary)
+        }
         showHome()
     }
 
@@ -739,6 +841,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         review.addView(space(10))
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(smallButton(SettingsStore.text("取消", "Cancel")) {
+            runtime.aiProposalApprovalRegistry.revokeRequest(requestId.toString())
             runtime.aiPlanningCoordinator.acknowledge(requestId)
             pendingAiPlan = null
             pendingAiRequestId = null
@@ -747,6 +850,19 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }, LinearLayout.LayoutParams(0, dp(44), 1f))
         actions.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
         actions.addView(smallButton(SettingsStore.text("确认并继续", "Approve and continue")) {
+            val ticket = runtime.aiProposalApprovalRegistry.issue(requestId.toString(), plan)
+            if (ticket == null) {
+                runtime.aiPlanningCoordinator.acknowledge(requestId)
+                pendingAiPlan = null
+                pendingAiRequestId = null
+                addChatMessage(false, SettingsStore.text(
+                    "无法建立本次操作的安全审批凭证，操作已停止。请重新发出指令。",
+                    "A secure approval token could not be created, so the action was stopped. Please issue the request again."
+                ))
+                showHome()
+                return@smallButton
+            }
+            val approval = AiProposalApprovalContext(requestId.toString(), ticket)
             runtime.aiPlanningCoordinator.acknowledge(requestId)
             pendingAiPlan = null
             pendingAiRequestId = null
@@ -755,7 +871,10 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             ))
             addChatMessage(false, SettingsStore.text("已收到确认，正在进行执行前校验。", "Approval received. Running pre-execution checks."))
             showHome()
-            executeCapability(plan.toCommandAfterUserReview(userConfirmed = true))
+            executeCapability(
+                plan.toCommandAfterUserReview(userConfirmed = true),
+                aiProposalApproval = approval
+            )
         }, LinearLayout.LayoutParams(0, dp(44), 1f))
         review.addView(actions)
         parent.addView(review)
@@ -778,16 +897,150 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         }
     }
 
+    /**
+     * Explain the privacy-sensitive Usage Access before the first app-launch workflow.
+     * Declining verification does not block the separately approved app launch.
+     */
+    private fun showFirstUseForegroundVerificationPrompt(
+        command: LocalTaskCommand.InvokeCapability,
+        resolvedTarget: InstalledAppTarget,
+        aiProposalApproval: AiProposalApprovalContext? = null
+    ) {
+        pendingForegroundSetupApproval = aiProposalApproval
+        SettingsStore.appForegroundVerificationPromptPending = true
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(SettingsStore.text("开启应用前台验证？", "Enable app foreground verification?"))
+            .setMessage(SettingsStore.text(
+                "为了确认 JARVIS 是否成功打开了你指定的应用，需要 Android 的“使用情况访问权限”。开启后，JARVIS 只会在本次打开应用的任务中，检查指定应用是否进入前台；不会建立使用统计、保存事件历史或上传这些记录。它不能证明应用内部操作已经完成。你可以随时在系统设置中撤销权限。\n\n不启用也可以继续打开应用，只是 JARVIS 无法自动确认是否进入前台。",
+                "To confirm whether JARVIS opened the app you requested, Android's Usage Access is needed. When enabled, JARVIS checks only whether the specifically requested app entered the foreground for this launch attempt. It does not build usage analytics, store event history or upload those records. It cannot prove that an in-app action completed. You can revoke access in system settings at any time.\n\nYou can still open the app without enabling this; JARVIS simply cannot automatically confirm that it entered the foreground."
+            ))
+            .setNeutralButton(SettingsStore.text("取消本次操作", "Cancel this action")) { _, _ ->
+                cancelFirstUseForegroundVerificationPrompt()
+            }
+            .setNegativeButton(SettingsStore.text("继续，但不验证", "Continue without verification")) { _, _ ->
+                SettingsStore.appForegroundVerificationPromptPending = false
+                SettingsStore.appForegroundVerificationConsentChoiceRecorded = true
+                executeCapability(
+                    command, showStatusMessage = false, expectedAppTarget = resolvedTarget,
+                    aiProposalApproval = aiProposalApproval
+                )
+                pendingForegroundSetupApproval = null
+            }
+            .setPositiveButton(SettingsStore.text("启用并前往设置", "Enable and open settings")) { _, _ ->
+                SettingsStore.appForegroundVerificationPromptPending = false
+                SettingsStore.appForegroundVerificationConsentChoiceRecorded = true
+                if (AppForegroundObserver.hasUsageAccess(applicationContext)) {
+                    SettingsStore.appForegroundVerificationEnabled = true
+                    executeCapability(
+                        command,
+                        showStatusMessage = false,
+                        expectedAppTarget = resolvedTarget,
+                        aiProposalApproval = aiProposalApproval
+                    )
+                    pendingForegroundSetupApproval = null
+                } else {
+                    pendingForegroundSetupCommand = command
+                    pendingForegroundSetupTarget = resolvedTarget
+                    pendingForegroundSetupApproval = aiProposalApproval
+                    SettingsStore.appForegroundVerificationSetupPending = true
+                    SettingsStore.appForegroundVerificationLaunchPending = true
+                    try {
+                        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    } catch (_: Exception) {
+                        pendingForegroundSetupCommand = null
+                        pendingForegroundSetupTarget = null
+                        pendingForegroundSetupApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+                        pendingForegroundSetupApproval = null
+                        SettingsStore.appForegroundVerificationSetupPending = false
+                        SettingsStore.appForegroundVerificationLaunchPending = false
+                        SettingsStore.appForegroundVerificationConsentChoiceRecorded = false
+                        addChatMessage(false, SettingsStore.text(
+                            "无法打开 Android 的 Usage Access 设置。本次没有启动应用；你可以稍后在 JARVIS 设置中启用验证，或重新发出打开应用的指令。",
+                            "Android's Usage Access settings could not be opened. The app was not launched. You can enable verification later in JARVIS settings or repeat your app-launch request."
+                        ))
+                        showHome()
+                    }
+                }
+            }
+            .setOnCancelListener {
+                cancelFirstUseForegroundVerificationPrompt()
+            }
+            .create()
+        firstUseForegroundVerificationDialog = dialog
+        dialog.setOnDismissListener {
+            if (firstUseForegroundVerificationDialog === dialog) {
+                firstUseForegroundVerificationDialog = null
+            }
+        }
+        dialog.show()
+    }
+
+    private fun cancelFirstUseForegroundVerificationPrompt() {
+        pendingForegroundSetupApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+        pendingForegroundSetupApproval = null
+        SettingsStore.appForegroundVerificationPromptPending = false
+        addChatMessage(false, SettingsStore.text(
+            "本次操作已取消，应用未启动，也没有更改 Usage Access 权限。",
+            "This action was cancelled. The app was not launched, and Usage Access permissions were not changed."
+        ))
+        showHome()
+    }
+
+    private fun reportInterruptedForegroundVerificationPrompt() {
+        if (!SettingsStore.appForegroundVerificationPromptPending) return
+        SettingsStore.appForegroundVerificationPromptPending = false
+        addChatMessage(false, SettingsStore.text(
+            "刚才的打开应用请求因应用界面重建或进程结束而中断。应用没有启动，旧请求也不会自动重放；请重新发出指令。",
+            "The previous app-launch request was interrupted when the Activity or process was recreated. The app was not launched and the old request will not be replayed; please issue the request again."
+        ))
+    }
+
+    private fun reportAppResolutionFailure(result: AndroidCapabilityResult) {
+        val message = when (result) {
+            is AndroidCapabilityResult.AppNotFound -> SettingsStore.text(
+                "没有找到名称完全匹配的已安装应用：${result.requestedLabel}。未请求额外权限，也没有执行操作。",
+                "No installed app exactly matched “${result.requestedLabel}”. No additional permission was requested and nothing was launched."
+            )
+            AndroidCapabilityResult.AmbiguousAppName -> SettingsStore.text(
+                "这个应用名称对应多个已安装应用，无法安全确定目标。请提供更明确的名称；没有请求额外权限，也没有执行操作。",
+                "That app name matches multiple installed apps. Please clarify the target; no additional permission was requested and nothing was launched."
+            )
+            AndroidCapabilityResult.MissingLaunchIntent -> SettingsStore.text(
+                "找到了这个应用，但 Android 没有提供可用的启动入口。没有执行操作。",
+                "The app was found, but Android did not provide a launch entry point. Nothing was launched."
+            )
+            AndroidCapabilityResult.ResolvedTargetChanged -> SettingsStore.text(
+                "确认期间应用列表发生变化，原目标已无法确认。为避免打开另一个同名应用，本次已停止；请重新发出指令。",
+                "The app list changed while confirming the request. JARVIS stopped rather than opening a different app with the same name. Please issue the request again."
+            )
+            is AndroidCapabilityResult.Failed -> SettingsStore.text(
+                "检查应用时发生错误，操作已停止：${result.message}",
+                "App resolution failed and the action was stopped: ${result.message}"
+            )
+            else -> SettingsStore.text("应用未能安全解析，操作已停止。", "The app could not be safely resolved; the action was stopped.")
+        }
+        AppLogger.warn("app_launch_resolution_rejected", "App launch target was not uniquely resolved", mapOf(
+            "result" to result.javaClass.simpleName
+        ))
+        addChatMessage(false, message)
+        showHome()
+    }
+
     private fun executeCapability(
         command: LocalTaskCommand.InvokeCapability,
-        explicitUserConfirmation: Boolean = false
+        sensitiveActionTicket: SensitiveActionApprovalTicket? = null,
+        showStatusMessage: Boolean = true,
+        expectedAppTarget: InstalledAppTarget? = null,
+        aiProposalApproval: AiProposalApprovalContext? = null
     ) {
-        addChatMessage(false, SettingsStore.text(
+        if (showStatusMessage) addChatMessage(false, SettingsStore.text(
             "已识别任务：${command.definition.id}。正在进行本机能力、权限和任务状态检查；尚未确认执行成功。",
             "Task identified: ${command.definition.id}. Checking local capability, authorization and task state; success has not yet been confirmed."
         ))
         if (currentTab == "home") showHome()
         if (!runtime.snapshotStorageReady) {
+            aiProposalApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+            sensitiveActionTicket?.let { runtime.sensitiveActionApprovalRegistry.revoke(it) }
             AppLogger.warn("capability_blocked_storage_unavailable", "Capability execution blocked because durable task history is unavailable")
             addChatMessage(false, SettingsStore.text(
                 "任务历史存储不可用，所有操作已安全暂停。请先导出日志并反馈问题；JARVIS 不会自动清空历史记录。",
@@ -799,17 +1052,39 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         when (val resolution = CapabilityExecutionRouter.resolve(command)) {
             is CapabilityRoutingResult.Ready -> when (val target = resolution.target) {
                 CapabilityExecutionTarget.OpenSystemSettings ->
-                    executeAuthorizedAndroidCapability(command, "android.settings.open") {
+                    executeAuthorizedAndroidCapability(command, "android.settings.open", aiProposalApproval) {
                         platformAdapter.openSettings()
                     }
-                is CapabilityExecutionTarget.LaunchInstalledApp ->
-                    executeAuthorizedAndroidCapability(command, "app.launch") {
-                        platformAdapter.launchInstalledApp(target.label)
-                    }
+                is CapabilityExecutionTarget.LaunchInstalledApp -> {
+                    AppLaunchPreflightCoordinator(
+                        resolve = platformAdapter::resolveInstalledApp,
+                        shouldPromptFirstUse = {
+                            AppForegroundVerificationPolicy.shouldPromptFirstUse(
+                                AppForegroundObserver.isSupported(),
+                                SettingsStore.appForegroundVerificationEnabled,
+                                SettingsStore.appForegroundVerificationConsentChoiceRecorded
+                            )
+                        },
+                        showPrompt = { resolvedTarget ->
+                            showFirstUseForegroundVerificationPrompt(command, resolvedTarget, aiProposalApproval)
+                        },
+                        authorizeAndExecute = { launchTarget ->
+                            executeAuthorizedAndroidCapability(command, "app.launch", aiProposalApproval) {
+                                platformAdapter.launchResolvedApp(launchTarget)
+                            }
+                        },
+                        reject = { failure ->
+                            aiProposalApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+                            reportAppResolutionFailure(failure)
+                        }
+                    ).run(target.label, expectedAppTarget)
+                }
                 is CapabilityExecutionTarget.RunRootDiagnostic ->
-                    runDiagnostic(command, explicitUserConfirmation)
+                    runDiagnostic(command, sensitiveActionTicket)
             }
             is CapabilityRoutingResult.Rejected -> {
+                aiProposalApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+                sensitiveActionTicket?.let { runtime.sensitiveActionApprovalRegistry.revoke(it) }
                 AppLogger.warn("capability_execution_rejected", "Capability invocation failed execution-time validation", mapOf(
                     "reason" to resolution.reason.name
                 ))
@@ -829,11 +1104,13 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     private fun executeAuthorizedAndroidCapability(
         command: LocalTaskCommand.InvokeCapability,
         capabilityId: String,
+        aiProposalApproval: AiProposalApprovalContext? = null,
         dispatch: () -> AndroidCapabilityResult
     ) {
         when (val authorization = authorizedTaskCoordinator.createAndAuthorize(
             command = command,
-            capabilityId = capabilityId
+            capabilityId = capabilityId,
+            aiProposalApproval = aiProposalApproval
         )) {
             is AuthorizedTaskStartResult.Authorized ->
                 executeAndroidCapabilityWithTask(
@@ -963,11 +1240,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             "outcome" to (completion.task ?: taskCoordinator.get(taskId))?.outcome?.name.orEmpty(),
             "closure_warning" to (closureFailureNotice != null).toString()
         ))
-        runOnUiThread {
-            if (!isFinishing && !isDestroyed) {
-                handleAndroidCapabilityResult(result, closureFailureNotice)
-            }
-        }
+        // The process-owned mailbox retains this result until an active Activity
+        // presents it. Activity recreation must not silently drop terminal feedback.
+        runtime.publishAndroidCapabilityCompletion(
+            AndroidCapabilityCompletion(taskId, result, closureFailureNotice)
+        )
     }
 
     private fun handleAndroidCapabilityResult(
@@ -990,7 +1267,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     AppLogger.info("app_foreground_observed", "Target app foreground event observed for this launch attempt")
                 } else {
                     addChatMessage(false, SettingsStore.text("已请求打开：", "Launch requested: ") + result.label +
-                        if (SettingsStore.appForegroundVerificationEnabled) SettingsStore.text("；未能验证应用是否进入前台。", "; foreground could not be verified.") else "")
+                        SettingsStore.text("；尚未独立确认应用是否进入前台。", "; the app's foreground entry has not been independently confirmed."))
                     AppLogger.info("app_launch_dispatched", "Installed app launch requested; destination foreground not verified")
                 }
             }
@@ -1000,6 +1277,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 addChatMessage(false, SettingsStore.text("存在多个同名应用，为避免误打开，请提供更完整名称。", "Multiple apps share that name. Please provide a more specific name."))
             AndroidCapabilityResult.MissingLaunchIntent ->
                 addChatMessage(false, SettingsStore.text("找到应用，但没有可用启动入口。", "App found, but no launch intent is available."))
+            AndroidCapabilityResult.ResolvedTargetChanged ->
+                addChatMessage(false, SettingsStore.text(
+                    "确认期间应用目标发生变化，为避免误启动其他应用，本次已停止。请重新发出指令。",
+                    "The app target changed during confirmation. JARVIS stopped to avoid launching a different app. Please issue the request again."
+                ))
             is AndroidCapabilityResult.Failed -> {
                 addChatMessage(false, SettingsStore.text("操作失败：", "Operation failed: ") + result.message)
                 AppLogger.error("platform_capability_failed", "Android capability dispatch failed", mapOf(
@@ -1118,6 +1400,8 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             SettingsStore.language="system"; SettingsStore.theme="dark"; SettingsStore.accent="cyan"; SettingsStore.fontScale=115
             SettingsStore.confirmRootActions=true; SettingsStore.memoryMode="local_first"; SettingsStore.logLevel="ALL"; currentLogFilter="ALL"
             SettingsStore.appForegroundVerificationEnabled=false; SettingsStore.appForegroundVerificationSetupPending=false
+            SettingsStore.appForegroundVerificationLaunchPending=false
+            SettingsStore.appForegroundVerificationConsentChoiceRecorded=false
             applyTheme(); showSettings(); AppLogger.info("settings_reset","Settings restored to defaults")
         })
     }
@@ -1255,7 +1539,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun runDiagnostic(
         command: LocalTaskCommand.InvokeCapability,
-        explicitUserConfirmation: Boolean
+        sensitiveActionTicket: SensitiveActionApprovalTicket?
     ) {
         val capabilityId = command.definition.id
         val capability = when (val validation = CapabilityRegistry.validate(
@@ -1277,6 +1561,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 CapabilityRoute.ROOT_READ_ONLY_DIAGNOSTIC
             ) || !capability.requiresRoot
         ) {
+            sensitiveActionTicket?.let { runtime.sensitiveActionApprovalRegistry.revoke(it) }
             AppLogger.warn("diagnostic_blocked", "Unregistered or non-Root diagnostic rejected", mapOf(
                 "type" to (kind ?: "unknown")
             ))
@@ -1288,6 +1573,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             return
         }
         if (!busy.compareAndSet(false, true)) {
+            sensitiveActionTicket?.let { runtime.sensitiveActionApprovalRegistry.revoke(it) }
             if (chatDiagnosticPending) {
                 chatDiagnosticPending = false
                 addChatMessage(false, SettingsStore.text("另一个检测正在运行，请稍后重试。", "Another diagnostic is running. Please try again shortly."))
@@ -1298,6 +1584,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         val managedTask = try {
             taskCoordinator.createForAuthorization(capabilityId)
         } catch (e: Exception) {
+            sensitiveActionTicket?.let { runtime.sensitiveActionApprovalRegistry.revoke(it) }
             busy.set(false)
             AppLogger.error("task_lifecycle_rejected", "Diagnostic task could not be created", mapOf(
                 "capability" to capabilityId, "exception" to e.javaClass.simpleName
@@ -1323,7 +1610,7 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                 kind = kind,
                 capability = capability,
                 command = command,
-                explicitUserConfirmation = explicitUserConfirmation,
+                sensitiveActionTicket = sensitiveActionTicket,
                 replyToChat = replyToChat
             )
         }
@@ -1340,7 +1627,21 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     plan,
                     DispatchApproval.EXPLICIT_USER_CONFIRMATION
                 )) {
-                    is LocalTaskCommand.InvokeCapability -> executeCapability(command, explicitUserConfirmation = true)
+                    is LocalTaskCommand.InvokeCapability -> {
+                        val ticket = runtime.sensitiveActionApprovalRegistry.issue(
+                            capabilityId = command.definition.id,
+                            arguments = command.arguments
+                        )
+                        if (ticket == null) {
+                            addChatMessage(false, SettingsStore.text(
+                                "安全确认凭证暂不可用，操作未执行。请稍后重试。",
+                                "A secure approval token is unavailable; the action was not run. Please try again."
+                            ))
+                            showHome()
+                        } else {
+                            executeCapability(command, sensitiveActionTicket = ticket)
+                        }
+                    }
                     else -> {
                         AppLogger.warn("system_log_capture_blocked", "Confirmed log capture was not registered")
                         AlertDialog.Builder(this)
@@ -1472,11 +1773,39 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
 
     private fun restoreConversation(state: Bundle?) {
         if (state == null) return
+        val app = application as JarvisApplication
+        val sameProcess = state.getString("jarvis_process_session_id") == app.processSessionId
+        if (sameProcess) {
+            state.getLongArray("jarvis_presented_ai_proposal_ids")
+                ?.forEach { presentedAiProposalIds.add(it) }
+        }
         latestDiagnostic = state.getString("jarvis_latest_diagnostic") ?: latestDiagnostic
-        val texts = state.getStringArrayList("jarvis_chat_texts") ?: return
-        val flags = state.getBooleanArray("jarvis_chat_senders") ?: return
+        val texts = state.getStringArrayList("jarvis_chat_texts") ?: arrayListOf()
+        val flags = state.getBooleanArray("jarvis_chat_senders") ?: booleanArrayOf()
         for (index in 0 until minOf(texts.size, flags.size, 40)) {
             addChatMessage(flags[index], texts[index] ?: continue)
+        }
+        if (!sameProcess) {
+            ChatTranscriptMessages.reconcileAfterProcessRestart(
+                messages = chatMessages,
+                pendingTexts = setOf(
+                    "正在安全地分析你的任务…",
+                    "Planning your task securely…"
+                ),
+                reviewPrefixes = listOf(
+                    "我已经生成一个建议方案，尚未执行。",
+                    "I've prepared a proposal. Nothing has been executed."
+                ),
+                interruptionText = SettingsStore.text(
+                    "上次 AI 请求因应用进程重启而中断，未执行操作。请重新提交任务。",
+                    "The previous AI request was interrupted when the app process restarted. No action was executed; please submit the task again."
+                ),
+                hadUnresolvedRequest = state.getBoolean("jarvis_ai_unresolved_at_save", false),
+                hadPendingReview = state.getBoolean(
+                    "jarvis_ai_review_pending",
+                    state.getBoolean("jarvis_ai_unresolved_at_save", false)
+                )
+            )
         }
     }
 
@@ -1485,6 +1814,11 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         outState.putStringArrayList("jarvis_chat_texts", ArrayList(recent.map { it.second }))
         outState.putBooleanArray("jarvis_chat_senders", recent.map { it.first }.toBooleanArray())
         outState.putString("jarvis_latest_diagnostic", latestDiagnostic.take(4_000))
+        val app = application as JarvisApplication
+        outState.putString("jarvis_process_session_id", app.processSessionId)
+        outState.putBoolean("jarvis_ai_unresolved_at_save", runtime.aiPlanningCoordinator.hasUnresolvedRequest())
+        outState.putBoolean("jarvis_ai_review_pending", pendingAiPlan != null && pendingAiRequestId != null)
+        outState.putLongArray("jarvis_presented_ai_proposal_ids", presentedAiProposalIds.toLongArray())
         super.onSaveInstanceState(outState)
     }
 
@@ -1498,23 +1832,159 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
         activityResumed = true
         runtime.addAiPlanningListener(this)
         runtime.dispatchPendingAiPlanning()
+        runtime.addAndroidCapabilityCompletionListener(this)
+        runtime.dispatchPendingAndroidCapabilityCompletions()
         runtime.dispatchPendingCompletions()
-        if (SettingsStore.appForegroundVerificationSetupPending) {
+
+        // Keep a launch-pending marker until the user accepts or cancels the
+        // post-settings confirmation. If this Activity is recreated while the
+        // dialog is visible, the in-memory command is intentionally lost, but
+        // the marker lets the new Activity explain that the request was not run.
+        if (SettingsStore.appForegroundVerificationSetupPending ||
+            SettingsStore.appForegroundVerificationLaunchPending
+        ) {
             SettingsStore.appForegroundVerificationSetupPending = false
-            if (AppForegroundObserver.isSupported() &&
+            val launchWasPending = SettingsStore.appForegroundVerificationLaunchPending
+            val pendingCommand = pendingForegroundSetupCommand
+            val pendingTarget = pendingForegroundSetupTarget
+            val pendingApproval = pendingForegroundSetupApproval
+            val supported = AppForegroundObserver.isSupported()
+            val usageAccessGranted = supported &&
                 AppForegroundObserver.hasUsageAccess(applicationContext)
-            ) {
+            val granted = AppForegroundVerificationPolicy.canEnable(supported, usageAccessGranted)
+            if (granted) {
                 SettingsStore.appForegroundVerificationEnabled = true
+                SettingsStore.appForegroundVerificationConsentChoiceRecorded = true
                 AppLogger.info("app_foreground_verification_enabled", "User enabled app foreground verification")
             } else {
+                SettingsStore.appForegroundVerificationEnabled = false
                 addChatMessage(false, SettingsStore.text(
-                    if (AppForegroundObserver.isSupported())
+                    if (supported)
                         "未授予 Usage Access，应用前台验证保持关闭。"
                     else "应用前台验证需要 Android 15（API 35）及以上，当前功能保持关闭。",
-                    if (AppForegroundObserver.isSupported())
+                    if (supported)
                         "Usage Access was not granted; app foreground verification remains disabled."
                     else "App foreground verification requires Android 15 (API 35) or later; the feature remains disabled."
                 ))
+            }
+
+            if (AppForegroundVerificationPolicy.shouldReportInterruptedLaunch(
+                    launchWasPending, pendingCommand != null
+                )
+            ) {
+                // The old command is not persisted or replayed. Clear the marker
+                // only after recognizing the interrupted request.
+                SettingsStore.appForegroundVerificationLaunchPending = false
+                addChatMessage(false, SettingsStore.text(
+                    "刚才的打开应用请求没有继续执行（应用界面在系统设置期间被重建或进程结束）。权限状态已更新；请重新发出打开应用指令。JARVIS 不会自动重放旧请求。",
+                    "The previous app-launch request was not resumed because the app Activity or process was recreated while system settings were open. Permission status has been updated; issue the app-launch request again. JARVIS will not replay the old request automatically."
+                ))
+                // addChatMessage updates the model only; refresh the visible
+                // conversation after lifecycle recovery so the notice is not hidden.
+                if (currentTab == "home") showHome()
+            }
+
+            if (AppForegroundVerificationPolicy.shouldShowLaunchConfirmation(
+                    launchWasPending, pendingCommand != null, pendingForegroundSetupConfirmationShown
+                )
+            ) {
+                // The policy guarantees this logically, but Kotlin cannot infer a smart cast
+                // from a boolean helper call. Capture a non-null command for dialog callbacks.
+                val commandToResume = pendingCommand ?: return
+                pendingForegroundSetupConfirmationShown = true
+                if (granted) {
+                    AlertDialog.Builder(this)
+                        .setTitle(SettingsStore.text("验证权限已启用", "Verification access enabled"))
+                        .setMessage(SettingsStore.text(
+                            "已获得 Usage Access。是否继续执行刚才已确认的打开应用请求？",
+                            "Usage Access is now granted. Continue with the app-launch request you already approved?"
+                        ))
+                        .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
+                            pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
+                            pendingForegroundSetupApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+                            pendingForegroundSetupApproval = null
+                            pendingForegroundSetupConfirmationShown = false
+                            SettingsStore.appForegroundVerificationLaunchPending = false
+                            addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
+                            showHome()
+                        }
+                        .setPositiveButton(SettingsStore.text("继续打开", "Continue opening")) { _, _ ->
+                            pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
+                            pendingForegroundSetupApproval = null
+                            pendingForegroundSetupConfirmationShown = false
+                            executeCapability(
+                                commandToResume, showStatusMessage = false,
+                                expectedAppTarget = pendingTarget, aiProposalApproval = pendingApproval
+                            )
+                            SettingsStore.appForegroundVerificationLaunchPending = false
+                        }
+                        .setOnCancelListener {
+                            pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
+                            pendingForegroundSetupApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+                            pendingForegroundSetupApproval = null
+                            pendingForegroundSetupConfirmationShown = false
+                            SettingsStore.appForegroundVerificationLaunchPending = false
+                            addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
+                            showHome()
+                        }
+                        .show().also { dialog ->
+                            postSettingsLaunchConfirmationDialog = dialog
+                            dialog.setOnDismissListener {
+                                if (postSettingsLaunchConfirmationDialog === dialog) {
+                                    postSettingsLaunchConfirmationDialog = null
+                                }
+                            }
+                        }
+                } else {
+                    AlertDialog.Builder(this)
+                        .setTitle(SettingsStore.text("尚未启用前台验证", "Foreground verification not enabled"))
+                        .setMessage(SettingsStore.text(
+                            "没有授予 Usage Access。你仍可继续打开应用，但这次无法自动确认它是否进入前台。",
+                            "Usage Access was not granted. You can still open the app, but JARVIS cannot automatically confirm that it entered the foreground."
+                        ))
+                        .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
+                            pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
+                            pendingForegroundSetupApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+                            pendingForegroundSetupApproval = null
+                            pendingForegroundSetupConfirmationShown = false
+                            SettingsStore.appForegroundVerificationLaunchPending = false
+                            addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
+                            showHome()
+                        }
+                        .setPositiveButton(SettingsStore.text("继续打开（不验证）", "Open without verification")) { _, _ ->
+                            pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
+                            pendingForegroundSetupApproval = null
+                            pendingForegroundSetupConfirmationShown = false
+                            executeCapability(
+                                commandToResume, showStatusMessage = false,
+                                expectedAppTarget = pendingTarget, aiProposalApproval = pendingApproval
+                            )
+                            SettingsStore.appForegroundVerificationLaunchPending = false
+                        }
+                        .setOnCancelListener {
+                            pendingForegroundSetupCommand = null
+                            pendingForegroundSetupTarget = null
+                            pendingForegroundSetupApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+                            pendingForegroundSetupApproval = null
+                            pendingForegroundSetupConfirmationShown = false
+                            SettingsStore.appForegroundVerificationLaunchPending = false
+                            addChatMessage(false, SettingsStore.text("已取消打开应用请求，没有执行操作。", "App-launch request cancelled. Nothing was executed."))
+                            showHome()
+                        }
+                        .show().also { dialog ->
+                            postSettingsLaunchConfirmationDialog = dialog
+                            dialog.setOnDismissListener {
+                                if (postSettingsLaunchConfirmationDialog === dialog) {
+                                    postSettingsLaunchConfirmationDialog = null
+                                }
+                            }
+                        }
+                }
             }
             if (currentTab == "settings") showSettings()
         }
@@ -1542,12 +2012,23 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     override fun onPause() {
         activityResumed = false
         runtime.removeAiPlanningListener(this)
+        runtime.removeAndroidCapabilityCompletionListener(this)
         super.onPause()
     }
 
     override fun onStop() {
         runtime.removeCompletionListener(this)
         super.onStop()
+    }
+
+    override fun onAndroidCapabilityCompletion(taskId: String) {
+        runOnUiThread {
+            if (!activityResumed || isFinishing || isDestroyed) return@runOnUiThread
+            if (!handledAndroidCapabilityCompletionIds.add(taskId)) return@runOnUiThread
+            val event = runtime.pendingAndroidCapabilityCompletion(taskId) ?: return@runOnUiThread
+            handleAndroidCapabilityResult(event.result, event.closureFailureNotice)
+            runtime.acknowledgeAndroidCapabilityCompletion(taskId)
+        }
     }
 
     override fun onDiagnosticCompletion(event: DiagnosticCompletion) {
@@ -1566,8 +2047,17 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
     }
 
     override fun onDestroy() {
+        pendingForegroundSetupApproval?.let { runtime.aiProposalApprovalRegistry.revoke(it.ticket) }
+        pendingForegroundSetupApproval = null
+        // A dialog belongs to this Activity window and must not outlive it
+        // during configuration changes or Activity recreation.
+        firstUseForegroundVerificationDialog?.dismiss()
+        firstUseForegroundVerificationDialog = null
+        postSettingsLaunchConfirmationDialog?.dismiss()
+        postSettingsLaunchConfirmationDialog = null
         runtime.removeCompletionListener(this)
         runtime.removeAiPlanningListener(this)
+        runtime.removeAndroidCapabilityCompletionListener(this)
         speechOutput?.stop()
         speechOutput?.shutdown()
         speechOutput = null

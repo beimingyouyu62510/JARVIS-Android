@@ -16,15 +16,56 @@ on:
       - '.github/workflows/android-instrumentation.yml'
   workflow_dispatch:
 
-concurrency:
-  group: android-instrumentation-${{ github.ref }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
 jobs:
+  # Inspect the complete PR diff so docs-only follow-up commits cannot hide
+  # unvalidated Android changes in the same PR.
+  changes:
+    runs-on: ubuntu-latest
+    env:
+      PR_ACTION: ${{ github.event.action || '' }}
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Check complete PR diff for Android changes
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" || "$PR_ACTION" != "synchronize" ]]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base_sha="${{ github.event.pull_request.base.sha || '' }}"
+          head_sha="${{ github.event.pull_request.head.sha || github.sha }}"
+          if [[ -n "$base_sha" ]]; then
+            changed_files="$(git diff --no-renames --name-only "$base_sha...$head_sha")"
+          else
+            changed_files="$(git diff --no-renames --name-only HEAD^ HEAD)"
+          fi
+          printf '%s\n' "$changed_files"
+          if printf '%s\n' "$changed_files" | grep -Eq '^(app/|build[.]gradle([.]kts)?$|settings[.]gradle([.]kts)?$|gradle/|gradle[.]properties$|gradlew([.]bat)?$)'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+            echo "Latest commit does not change Android app/build inputs; skipping emulator tests."
+          fi
+
   instrumentation:
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    concurrency:
+      # Scope the lock to a commit so a stalled older PR run cannot block
+      # validation of the latest candidate indefinitely.
+      group: android-instrumentation-${{ github.ref }}-${{ github.sha }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 35
     # The test suite needs Android framework APIs, not Google Play services.

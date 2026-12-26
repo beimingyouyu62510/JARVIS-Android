@@ -9,12 +9,38 @@ import java.util.concurrent.TimeUnit
 
 class ExecutionAuthorizationBrokerTest {
     private var now = 1_000L
+    private lateinit var approvalRegistry: SensitiveActionApprovalRegistry
     private fun root(status: RootProbeStatus = RootProbeStatus.AVAILABLE, at: Long = now) =
         RootAccessProbeResult(status, at, if (status == RootProbeStatus.AVAILABLE) "uid=0" else "unavailable")
     private fun broker(
         ttl: Long = 100L,
         validator: (CapabilityRequest) -> CapabilityValidation = CapabilityRegistry::validate
-    ) = ExecutionAuthorizationBroker({ now }, ttl, 200L, validator)
+    ): ExecutionAuthorizationBroker {
+        approvalRegistry = SensitiveActionApprovalRegistry("broker-test", nowMillis = { now })
+        return ExecutionAuthorizationBroker(
+            { now }, ttl, 200L, validator,
+            consumeSensitiveApproval = { proof, challengeId, req ->
+                approvalRegistry.consume(
+                    proof, challengeId, req.taskId, req.stepId, req.capabilityId, req.arguments
+                )
+            }
+        )
+    }
+
+    private fun confirmWithApproval(
+        broker: ExecutionAuthorizationBroker,
+        challengeId: String,
+        req: AuthorizationRequest,
+        evidence: RootAccessProbeResult?
+    ): AuthorizationResult {
+        val ticket = approvalRegistry.issue(req.capabilityId, req.arguments)!!
+        val proof = approvalRegistry.bind(
+            ticket, challengeId, req.taskId, req.stepId, req.capabilityId, req.arguments
+        )!!
+        return broker.confirm(challengeId, proof, evidence)
+    }
+
+    private fun invalidProof() = BrokerChallengeApprovalProof.create("not-issued", "broker-test")
 
     private fun request(
         task: String = "task-1",
@@ -166,15 +192,33 @@ class ExecutionAuthorizationBrokerTest {
         val req = request(capability = "test.sensitive")
         val challenge = (broker.requestAuthorization(req, null)
             as AuthorizationResult.RequiresUserConfirmation).challengeId
-        assertEquals(AuthorizationResult.Reason.USER_DECLINED,
-            (broker.confirm(challenge, false, null)
+        assertEquals(AuthorizationResult.Reason.APPROVAL_PROOF_INVALID,
+            (broker.confirm(challenge, invalidProof(), null)
                 as AuthorizationResult.Denied).reason)
-        assertTrue(broker.confirm(challenge, true, null) is AuthorizationResult.Denied)
+        assertTrue(broker.confirm(challenge, invalidProof(), null) is AuthorizationResult.Denied)
 
         val next = (broker.requestAuthorization(req, null)
             as AuthorizationResult.RequiresUserConfirmation).challengeId
-        assertTrue(broker.confirm(next, true, null) is AuthorizationResult.Granted)
-        assertTrue(broker.confirm(next, true, null) is AuthorizationResult.Denied)
+        assertTrue(confirmWithApproval(broker, next, req, null) is AuthorizationResult.Granted)
+        assertTrue(broker.confirm(next, invalidProof(), null) is AuthorizationResult.Denied)
+    }
+
+    @Test fun cancelledChallengeCannotBeConfirmedAndReleasesCapacity() {
+        val broker = broker(validator = ::sensitiveValidator)
+        val first = request(capability = "test.sensitive")
+        val challengeId = (broker.requestAuthorization(first, null)
+            as AuthorizationResult.RequiresUserConfirmation).challengeId
+
+        assertTrue(broker.cancelChallenge(challengeId))
+        assertTrue(!broker.cancelChallenge(challengeId))
+        assertTrue(broker.confirm(challengeId, invalidProof(), null) is AuthorizationResult.Denied)
+
+        repeat(128) { index ->
+            assertTrue(broker.requestAuthorization(
+                request(task = "after-cancel-$index", capability = "test.sensitive"),
+                null
+            ) is AuthorizationResult.RequiresUserConfirmation)
+        }
     }
 
     @Test fun expiredChallengesAreRejectedAtExactBoundary() {
@@ -184,7 +228,7 @@ class ExecutionAuthorizationBrokerTest {
             as AuthorizationResult.RequiresUserConfirmation).challengeId
         now += 10L
         assertEquals(AuthorizationResult.Reason.EXPIRED,
-            (broker.confirm(id, true, null) as AuthorizationResult.Denied).reason)
+            (broker.confirm(id, invalidProof(), null) as AuthorizationResult.Denied).reason)
     }
 
     @Test fun pendingChallengeCapacityRejectsWithoutEvictingLiveChallenges() {
@@ -229,7 +273,7 @@ class ExecutionAuthorizationBrokerTest {
         val result = broker.requestAuthorization(req, root())
         assertTrue(result is AuthorizationResult.RequiresUserConfirmation)
         val challengeId = (result as AuthorizationResult.RequiresUserConfirmation).challengeId
-        assertTrue(broker.confirm(challengeId, true, root()) is AuthorizationResult.Granted)
+        assertTrue(confirmWithApproval(broker, challengeId, req, root()) is AuthorizationResult.Granted)
     }
 
     private fun rootSensitiveValidator(request: CapabilityRequest): CapabilityValidation {
@@ -250,9 +294,11 @@ class ExecutionAuthorizationBrokerTest {
         val challenge = (broker.requestAuthorization(req, root())
             as AuthorizationResult.RequiresUserConfirmation).challengeId
 
-        assertTrue(broker.confirm(challenge, true, root(RootProbeStatus.NOT_ROOT))
+        val ticket = approvalRegistry.issue(req.capabilityId, req.arguments)!!
+        val proof = approvalRegistry.bind(ticket, challenge, req.taskId, req.stepId, req.capabilityId, req.arguments)!!
+        assertTrue(broker.confirm(challenge, proof, root(RootProbeStatus.NOT_ROOT))
             is AuthorizationResult.RootPermissionRequired)
-        assertTrue(broker.confirm(challenge, true, root())
+        assertTrue(broker.confirm(challenge, proof, root())
             is AuthorizationResult.Granted)
     }
 

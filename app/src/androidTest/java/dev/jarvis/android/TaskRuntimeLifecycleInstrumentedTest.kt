@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -126,6 +127,47 @@ class TaskRuntimeLifecycleInstrumentedTest {
         }
     }
 
+
+    @Test
+    fun recoveredTaskCannotBeReauthorizedAndTakeoverUsesFreshTaskIdentity() {
+        val (root, context) = isolatedRuntimeContext("restored-task-no-replay")
+        val firstRuntime = TaskRuntime(context)
+        var secondRuntime: TaskRuntime? = null
+        try {
+            val oldTask = firstRuntime.taskCoordinator.createForAuthorization("app.launch")
+            firstRuntime.taskCoordinator.beginAuthorizedExecution(oldTask.taskId)
+            assertEquals(TaskState.RUNNING, firstRuntime.snapshotRepository.get(oldTask.taskId)?.state)
+            firstRuntime.worker.shutdownNow()
+
+            val reopened = TaskRuntime(context)
+            secondRuntime = reopened
+            assertTrue(reopened.snapshotStorageReady)
+            assertEquals(TaskState.NEEDS_ATTENTION, reopened.snapshotRepository.get(oldTask.taskId)?.state)
+            assertEquals(null, reopened.taskCoordinator.get(oldTask.taskId))
+
+            val command = (CapabilityRegistry.validate(
+                CapabilityRequest("app.launch", mapOf("label" to "Settings"))
+            ) as CapabilityValidation.Accepted).let {
+                LocalTaskCommand.InvokeCapability(it.definition, it.arguments, intentConfidence = 95)
+            }
+            val replay = reopened.authorizedTaskCoordinator.authorizeExisting(
+                oldTask.taskId, command, null, null, null
+            ) as AuthorizedTaskStartResult.Rejected
+            assertEquals("UNKNOWN_TASK", replay.reason)
+
+            val takeoverTask = reopened.taskCoordinator.createForAuthorization("app.launch")
+            assertNotEquals(oldTask.taskId, takeoverTask.taskId)
+            val takeover = reopened.authorizedTaskCoordinator.authorizeExisting(
+                takeoverTask.taskId, command, null, null, null
+            ) as AuthorizedTaskStartResult.Authorized
+            assertEquals(takeoverTask.taskId, takeover.task.taskId)
+            assertEquals(TaskState.RUNNING, takeover.task.state)
+        } finally {
+            firstRuntime.worker.shutdownNow()
+            secondRuntime?.worker?.shutdownNow()
+            root.deleteRecursively()
+        }
+    }
 
     @Test
     fun terminalSnapshotKeepsItsPersistedReviewReferenceAcrossRuntimeRestart() {
@@ -253,6 +295,105 @@ class TaskRuntimeLifecycleInstrumentedTest {
         } finally {
             runtime.worker.shutdownNow()
             root.deleteRecursively()
+        }
+    }
+
+
+    @Test
+    fun recreatedActivityReportsPendingLaunchAsInterruptedWithoutReplayingIt() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationSetupPending = false
+                SettingsStore.appForegroundVerificationLaunchPending = true
+            }
+
+            scenario.recreate()
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+                val field = MainActivity::class.java.getDeclaredField("chatMessages")
+                field.isAccessible = true
+                @Suppress("UNCHECKED_CAST")
+                val messages = field.get(activity) as MutableList<Pair<Boolean, String>>
+                assertTrue(messages.any { (_, message) ->
+                    message.contains("上次") || message.contains("previous app-launch request")
+                })
+            }
+        } finally {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationSetupPending = false
+                SettingsStore.appForegroundVerificationLaunchPending = false
+            }
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun recreatedActivityReportsPendingFirstUsePromptAsInterruptedWithoutReplayingIt() {
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("jarvis_settings", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("app_foreground_verification_prompt_pending", false)
+            .commit()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationPromptPending = true
+            }
+
+            scenario.recreate()
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertFalse(SettingsStore.appForegroundVerificationPromptPending)
+                val field = MainActivity::class.java.getDeclaredField("chatMessages")
+                field.isAccessible = true
+                @Suppress("UNCHECKED_CAST")
+                val messages = field.get(activity) as MutableList<Pair<Boolean, String>>
+                assertTrue(messages.any { (_, message) ->
+                    message.contains("刚才的打开应用请求因应用界面重建") ||
+                        message.contains("previous app-launch request was interrupted")
+                })
+            }
+        } finally {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationPromptPending = false
+            }
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun settingsOnlyReturnDoesNotReportAnInterruptedAppLaunch() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationLaunchPending = false
+                SettingsStore.appForegroundVerificationSetupPending = true
+            }
+
+            scenario.recreate()
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertFalse(SettingsStore.appForegroundVerificationSetupPending)
+                assertFalse(SettingsStore.appForegroundVerificationLaunchPending)
+                val field = MainActivity::class.java.getDeclaredField("chatMessages")
+                field.isAccessible = true
+                @Suppress("UNCHECKED_CAST")
+                val messages = field.get(activity) as MutableList<Pair<Boolean, String>>
+                assertFalse(messages.any { (_, message) ->
+                    message.contains("上次") || message.contains("previous app-launch request")
+                })
+            }
+        } finally {
+            scenario.onActivity {
+                SettingsStore.appForegroundVerificationSetupPending = false
+                SettingsStore.appForegroundVerificationLaunchPending = false
+            }
+            scenario.close()
         }
     }
 

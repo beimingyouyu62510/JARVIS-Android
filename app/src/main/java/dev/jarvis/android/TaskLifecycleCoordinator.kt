@@ -1,5 +1,6 @@
 package dev.jarvis.android
 
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -30,7 +31,7 @@ internal class TaskLifecycleCoordinator(
     fun createForAuthorization(capabilityId: String): ManagedTask {
         require(capabilityId.isNotBlank()) { "Capability ID must not be blank" }
         require(CapabilityRegistry.find(capabilityId) != null) { "Unknown capability ID" }
-        val taskId = "task-${nowMillis()}-${sequence.incrementAndGet()}"
+        val taskId = "task-${nowMillis()}-${sequence.incrementAndGet()}-${UUID.randomUUID()}"
         persistInitial(taskId, capabilityId)
         orchestrator.create(taskId, capabilityId)
         try {

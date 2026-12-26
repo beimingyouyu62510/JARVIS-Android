@@ -106,3 +106,146 @@ class AiPlanValidatorTest {
         assertFalse(command.definition.requiresRoot)
     }
 }
+
+
+class AiProposalApprovalRegistryTest {
+    private val plan = (AiPlanValidator.validate(
+        AiCapabilityProposal("app.launch", mapOf("label" to "WeChat"))
+    ) as AiPlanValidationResult.Accepted).plan
+
+    @Test fun bindsExactProposalToFreshTaskStepAndConsumesProofOnce() {
+        var now = 1_000L
+        val registry = AiProposalApprovalRegistry("session-a", nowMillis = { now })
+        val ticket = registry.issue("request-1", plan)!!
+        val proof = registry.bind(
+            ticket, "request-1", "task-1", "step-1", "app.launch",
+            mapOf("label" to "WeChat")
+        )!!
+        assertTrue(registry.consume(
+            proof, "task-1", "step-1", "app.launch", mapOf("label" to "WeChat")
+        ))
+        assertFalse(registry.consume(
+            proof, "task-1", "step-1", "app.launch", mapOf("label" to "WeChat")
+        ))
+        assertEquals(0, registry.pendingProofCountForTest())
+    }
+
+    @Test fun bindingRejectsWrongRequestCapabilityOrArgumentsAndConsumesTicket() {
+        val registry = AiProposalApprovalRegistry("session-a")
+        val wrongRequest = registry.issue("request-1", plan)!!
+        assertEquals(null, registry.bind(
+            wrongRequest, "request-2", "task", "step", "app.launch", mapOf("label" to "WeChat")
+        ))
+        assertEquals(0, registry.pendingTicketCountForTest())
+
+        val wrongCapability = registry.issue("request-3", plan)!!
+        assertEquals(null, registry.bind(
+            wrongCapability, "request-3", "task", "step", "android.settings.open",
+            mapOf("label" to "WeChat")
+        ))
+        val changedArguments = registry.issue("request-4", plan)!!
+        assertEquals(null, registry.bind(
+            changedArguments, "request-4", "task", "step", "app.launch", mapOf("label" to "Other")
+        ))
+    }
+
+    @Test fun proofCannotBeUsedForAnotherTaskStepCapabilityOrArguments() {
+        val registry = AiProposalApprovalRegistry("session-a")
+        fun proof() = registry.bind(
+            registry.issue("request", plan)!!, "request", "task-a", "step-a",
+            "app.launch", mapOf("label" to "WeChat")
+        )!!
+        assertFalse(registry.consume(proof(), "task-b", "step-a", "app.launch", mapOf("label" to "WeChat")))
+        assertFalse(registry.consume(proof(), "task-a", "step-b", "app.launch", mapOf("label" to "WeChat")))
+        assertFalse(registry.consume(proof(), "task-a", "step-a", "android.settings.open", mapOf("label" to "WeChat")))
+        assertFalse(registry.consume(proof(), "task-a", "step-a", "app.launch", mapOf("label" to "Other")))
+    }
+
+    @Test fun expiresTicketsAndProofs() {
+        var now = 10L
+        val registry = AiProposalApprovalRegistry(
+            "session-a", nowMillis = { now }, ticketTtlMillis = 5L, proofTtlMillis = 7L
+        )
+        val expiredTicket = registry.issue("request", plan)!!
+        now = 15L
+        assertEquals(null, registry.bind(
+            expiredTicket, "request", "task", "step", "app.launch", mapOf("label" to "WeChat")
+        ))
+
+        now = 20L
+        val proof = registry.bind(
+            registry.issue("request", plan)!!, "request", "task", "step",
+            "app.launch", mapOf("label" to "WeChat")
+        )!!
+        now += 7L
+        assertFalse(registry.consume(proof, "task", "step", "app.launch", mapOf("label" to "WeChat")))
+    }
+
+    @Test fun revokeByRequestAndTaskInvalidatesOutstandingHandles() {
+        val registry = AiProposalApprovalRegistry("session-a")
+        val ticket = registry.issue("request", plan)!!
+        registry.revokeRequest("request")
+        assertEquals(null, registry.bind(
+            ticket, "request", "task", "step", "app.launch", mapOf("label" to "WeChat")
+        ))
+
+        val proof = registry.bind(
+            registry.issue("request-2", plan)!!, "request-2", "task-2", "step",
+            "app.launch", mapOf("label" to "WeChat")
+        )!!
+        registry.revokeTask("task-2")
+        assertFalse(registry.consume(proof, "task-2", "step", "app.launch", mapOf("label" to "WeChat")))
+    }
+
+    @Test fun capacityRejectsNewTicketsWithoutEvictingLiveApprovals() {
+        val registry = AiProposalApprovalRegistry("session-a", maxPendingTickets = 1)
+        val first = registry.issue("request-1", plan)!!
+        assertEquals(null, registry.issue("request-2", plan))
+        assertEquals(1, registry.pendingTicketCountForTest())
+        assertTrue(registry.bind(
+            first, "request-1", "task", "step", "app.launch", mapOf("label" to "WeChat")
+        ) != null)
+    }
+
+    @Test fun argumentDigestIsIndependentOfMapIterationOrder() {
+        val registry = AiProposalApprovalRegistry("session-a")
+        val multiArgumentPlan = ValidatedAiPlan(
+            plan.definition,
+            linkedMapOf("label" to "WeChat", "mode" to "normal")
+        )
+        val ticket = registry.issue("request", multiArgumentPlan)!!
+        assertTrue(registry.bind(
+            ticket, "request", "task", "step", "app.launch",
+            linkedMapOf("mode" to "normal", "label" to "WeChat")
+        ) != null)
+    }
+}
+
+
+class AiProposalApprovalProcessSessionTest {
+    private val plan = (AiPlanValidator.validate(
+        AiCapabilityProposal("app.launch", mapOf("label" to "WeChat"))
+    ) as AiPlanValidationResult.Accepted).plan
+
+    @Test fun handlesCannotCrossProcessSessionsEvenWhenTokensCollide() {
+        val firstTokens = listOf("deterministic-ticket", "deterministic-proof-ticket", "deterministic-proof")
+        var firstTokenIndex = 0
+        val firstProcess = AiProposalApprovalRegistry("session-a", tokenFactory = {
+            firstTokens[firstTokenIndex++]
+        })
+        val secondProcess = AiProposalApprovalRegistry("session-b", tokenFactory = {
+            "deterministic-ticket"
+        })
+        val ticket = firstProcess.issue("request", plan)!!
+        assertEquals(null, secondProcess.bind(
+            ticket, "request", "task", "step", "app.launch", mapOf("label" to "WeChat")
+        ))
+        val proof = firstProcess.bind(
+            firstProcess.issue("request-2", plan)!!, "request-2", "task", "step",
+            "app.launch", mapOf("label" to "WeChat")
+        )!!
+        assertFalse(secondProcess.consume(
+            proof, "task", "step", "app.launch", mapOf("label" to "WeChat")
+        ))
+    }
+}

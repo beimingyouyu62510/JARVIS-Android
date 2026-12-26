@@ -30,7 +30,7 @@ sealed class AuthorizationResult {
     data class Denied(val reason: Reason) : AuthorizationResult()
 
     enum class Reason {
-        INVALID_CONTEXT, UNKNOWN_OR_INVALID_CAPABILITY, USER_DECLINED,
+        INVALID_CONTEXT, UNKNOWN_OR_INVALID_CAPABILITY, USER_DECLINED, APPROVAL_PROOF_INVALID,
         EXPIRED, REPLAYED, CONTEXT_MISMATCH, CAPACITY_REACHED
     }
 }
@@ -43,7 +43,8 @@ internal class ExecutionAuthorizationBroker(
     private val nowMillis: () -> Long = SystemClock::elapsedRealtime,
     private val grantTtlMillis: Long = DEFAULT_GRANT_TTL_MILLIS,
     private val challengeTtlMillis: Long = DEFAULT_CHALLENGE_TTL_MILLIS,
-    private val validateCapability: (CapabilityRequest) -> CapabilityValidation = CapabilityRegistry::validate
+    private val validateCapability: (CapabilityRequest) -> CapabilityValidation = CapabilityRegistry::validate,
+    private val consumeSensitiveApproval: (BrokerChallengeApprovalProof, String, AuthorizationRequest) -> Boolean = { _, _, _ -> false }
 ) {
     private data class PendingChallenge(
         val request: AuthorizationRequest,
@@ -106,10 +107,15 @@ internal class ExecutionAuthorizationBroker(
         return AuthorizationResult.RequiresUserConfirmation(challengeId)
     }
 
+    /** Removes an abandoned confirmation challenge when its owning task is cancelled. */
+    @Synchronized
+    fun cancelChallenge(challengeId: String): Boolean =
+        pending.remove(challengeId) != null
+
     @Synchronized
     fun confirm(
         challengeId: String,
-        approved: Boolean,
+        approvalProof: BrokerChallengeApprovalProof,
         rootEvidence: RootAccessProbeResult?
     ): AuthorizationResult {
         val challenge = pending[challengeId]
@@ -118,14 +124,14 @@ internal class ExecutionAuthorizationBroker(
             pending.remove(challengeId)
             return AuthorizationResult.Denied(AuthorizationResult.Reason.EXPIRED)
         }
-        if (!approved) {
-            pending.remove(challengeId)
-            return AuthorizationResult.Denied(AuthorizationResult.Reason.USER_DECLINED)
-        }
         // A failed or stale Root preflight must not silently consume the user's
         // confirmation. Keep the challenge alive so the caller can retry with fresh evidence.
         if (challenge.requiresRoot && !hasFreshRootEvidence(rootEvidence)) {
             return AuthorizationResult.RootPermissionRequired
+        }
+        if (!consumeSensitiveApproval(approvalProof, challengeId, challenge.request)) {
+            pending.remove(challengeId)
+            return AuthorizationResult.Denied(AuthorizationResult.Reason.APPROVAL_PROOF_INVALID)
         }
         val accepted = validateCapability(
             CapabilityRequest(challenge.request.capabilityId, challenge.request.arguments)

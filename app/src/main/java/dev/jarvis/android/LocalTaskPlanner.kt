@@ -40,11 +40,14 @@ object LocalTaskPlanner {
         "如果", "假如", "假设", "要是", "万一", "如何", "怎么", "怎样", "教我",
         "what if", "suppose", "imagine", "how do i", "how to", "whether"
     )
-    private val unsafeAppTargetMarkers = listOf(
-        "并", "然后", "同时", "删除", "清除", "卸载", "安装", "修改", "发送", "发消息",
-        "and", "then", "delete", "remove", "uninstall", "install", "change", "send", "message"
-    )
     private val quoteMarkers = listOf('"', '\'', '“', '”', '‘', '’', '「', '」', '『', '』', '`')
+
+    // Detect compound actions as phrases, not arbitrary substrings in an app's display name.
+    // This permits legitimate names such as "Candy Crush" while rejecting "open WeChat and send a message".
+    private val unsafeCompoundAction = Regex(
+        "(?:并(?:且)?|然后|同时).*(?:删除|清除|卸载|安装|修改|发送|发消息)" +
+            "|\\b(?:and|then)\\b.*\\b(?:delete|remove|uninstall|install|change|send|message)\\b"
+    )
 
     fun plan(input: String): LocalTaskPlan {
         val text = normalize(input)
@@ -70,20 +73,39 @@ object LocalTaskPlanner {
         }
         if (action != LocalTaskAction.UNKNOWN) return LocalTaskPlan(action, action.name.lowercase(), routeConfidence = 95)
 
-        val appPrefix = listOf("打开", "启动", "open ")
-            .firstOrNull { command.startsWith(it) }
-        if (appPrefix != null) {
-            val rawTarget = command.removePrefix(appPrefix).trim()
-            val target = rawTarget.removeSuffix(" 应用").removeSuffix(" app")
-                .removeSuffix("应用").trim()
-            if (target.length in 2..32 && !target.any { it.isWhitespace() } &&
-                target !in setOf("设置", "电池", "电池设置", "系统设置", "手机设置") &&
-                unsafeAppTargetMarkers.none(target::contains)) {
-                return LocalTaskPlan(LocalTaskAction.OPEN_APP, "open_app", target, routeConfidence = 95)
-            }
+        // Extract the app label from the original input, not the globally normalized command.
+        // Command punctuation may be discarded at the edges, but punctuation inside a display
+        // name (for example "Foo.Bar" or "Foo, Bar") must survive exact PackageManager matching.
+        val target = extractAppTarget(input)
+        if (target != null && target.length in 2..48 &&
+            target !in setOf("设置", "电池", "电池设置", "系统设置", "手机设置") &&
+            !unsafeCompoundAction.containsMatchIn(target)) {
+            return LocalTaskPlan(LocalTaskAction.OPEN_APP, "open_app", target, routeConfidence = 95)
         }
         return unknown()
     }
+
+    private val trailingCommandPunctuation = setOf('，', '。', '！', '？', '、', ',', '.', '!', '?', ';', '；', ':', '：')
+
+    private fun extractAppTarget(input: String): String? {
+        var command = input.trim()
+        politePrefixes.firstOrNull { command.startsWith(it, ignoreCase = true) }
+            ?.let { command = command.substring(it.length).trim() }
+
+        val prefix = listOf("打开", "启动", "open ")
+            .firstOrNull { command.startsWith(it, ignoreCase = true) } ?: return null
+        var target = command.substring(prefix.length).trim()
+        target = target.trimEnd { it in trailingCommandPunctuation }.trim()
+        target = target.removeSuffixIgnoreCase(" 应用")
+            .removeSuffixIgnoreCase(" app")
+            .removeSuffixIgnoreCase("应用")
+            .trim()
+            .lowercase()
+        return target
+    }
+
+    private fun String.removeSuffixIgnoreCase(suffix: String): String =
+        if (endsWith(suffix, ignoreCase = true)) dropLast(suffix.length) else this
 
     private fun normalize(input: String): String = input.trim().lowercase()
         .replace(Regex("[\\t\\n\\r]+"), " ")
@@ -95,10 +117,25 @@ object LocalTaskPlanner {
         politePrefixes.firstOrNull { text.startsWith(it) }
             ?.let { text.removePrefix(it).trim() } ?: text
 
+    private fun containsQuoteDelimiter(text: String): Boolean =
+        quoteMarkers.filter { it.code != 39 }.any(text::contains) ||
+            text.indices.any { index ->
+                text[index].code == 39 && !(index > 0 && index < text.lastIndex &&
+                    text[index - 1].isLetterOrDigit() && text[index + 1].isLetterOrDigit())
+            }
+
     private fun containsUnsafeContext(text: String): Boolean =
-        quoteMarkers.any(text::contains) ||
-            negationMarkers.any { marker -> text.contains(marker) } ||
-            hypotheticalMarkers.any(text::contains)
+        containsQuoteDelimiter(text) ||
+            negationMarkers.any { marker ->
+                if (marker.all { it.isAscii() }) Regex("(?<![a-z])" + Regex.escape(marker) + "(?![a-z])").containsMatchIn(text)
+                else text.contains(marker)
+            } ||
+            hypotheticalMarkers.any { marker ->
+                if (marker.all { it.isAscii() }) Regex("(?<![a-z])" + Regex.escape(marker) + "(?![a-z])").containsMatchIn(text)
+                else text.contains(marker)
+            }
+
+    private fun Char.isAscii(): Boolean = code < 128
 
     private fun matchesAny(text: String, vararg phrases: String): Boolean =
         phrases.any { text == it }

@@ -20,18 +20,44 @@ internal sealed class AuthorizedTaskStartResult {
 
 internal class AuthorizedTaskCoordinator(
     private val lifecycle: TaskLifecycleCoordinator,
-    private val gate: AuthorizedCapabilityGate
+    private val gate: AuthorizedCapabilityGate,
+    private val approvalRegistry: AiProposalApprovalRegistry? = null,
+    private val sensitiveApprovalRegistry: SensitiveActionApprovalRegistry? = null
 ) {
     fun createAndAuthorize(
         command: LocalTaskCommand.InvokeCapability,
-        capabilityId: String
+        capabilityId: String,
+        aiProposalApproval: AiProposalApprovalContext? = null
     ): AuthorizedTaskStartResult {
         val task = try {
             lifecycle.createForAuthorization(capabilityId)
         } catch (e: Exception) {
+            aiProposalApproval?.let { approvalRegistry?.revoke(it.ticket) }
             return AuthorizedTaskStartResult.Rejected(null, e.javaClass.simpleName)
         }
-        return authorizeExisting(task.taskId, command, null, null, null, false)
+        val proof = if (aiProposalApproval == null) {
+            null
+        } else {
+            val registry = approvalRegistry
+            if (registry == null) {
+                lifecycle.cancel(task.taskId)
+                return AuthorizedTaskStartResult.Rejected(task.taskId, "AI_APPROVAL_REGISTRY_UNAVAILABLE")
+            }
+            registry.bind(
+                ticket = aiProposalApproval.ticket,
+                requestId = aiProposalApproval.requestId,
+                taskId = task.taskId,
+                stepId = "step-1",
+                capabilityId = command.definition.id,
+                arguments = command.arguments
+            ) ?: run {
+                lifecycle.cancel(task.taskId)
+                return AuthorizedTaskStartResult.Rejected(task.taskId, "AI_APPROVAL_INVALID")
+            }
+        }
+        return authorizeExisting(
+            task.taskId, command, null, null, null, approvalProof = proof
+        )
     }
 
     fun authorizeExisting(
@@ -40,14 +66,35 @@ internal class AuthorizedTaskCoordinator(
         requestEvidence: RootAccessProbeResult?,
         confirmationEvidence: RootAccessProbeResult?,
         consumeEvidence: RootAccessProbeResult?,
-        approveSensitiveAction: Boolean
+        approvalProof: TaskBoundApprovalProof? = null,
+        sensitiveActionTicket: SensitiveActionApprovalTicket? = null
     ): AuthorizedTaskStartResult {
+        val proposalApproved = if (approvalProof == null) {
+            false
+        } else {
+            approvalRegistry?.consume(
+                approvalProof,
+                taskId = taskId,
+                stepId = "step-1",
+                capabilityId = command.definition.id,
+                arguments = command.arguments
+            ) == true
+        }
+        if (approvalProof != null && !proposalApproved) {
+            sensitiveActionTicket?.let { sensitiveApprovalRegistry?.revoke(it) }
+            return reject(taskId, "AI_APPROVAL_INVALID")
+        }
         val task = lifecycle.get(taskId)
-            ?: return AuthorizedTaskStartResult.Rejected(taskId, "UNKNOWN_TASK")
+            ?: run {
+                sensitiveActionTicket?.let { sensitiveApprovalRegistry?.revoke(it) }
+                return AuthorizedTaskStartResult.Rejected(taskId, "UNKNOWN_TASK")
+            }
         if (task.state != TaskState.VALIDATING) {
+            sensitiveActionTicket?.let { sensitiveApprovalRegistry?.revoke(it) }
             return AuthorizedTaskStartResult.Rejected(taskId, "TASK_NOT_VALIDATING")
         }
         if (task.capabilityId != command.definition.id) {
+            sensitiveActionTicket?.let { sensitiveApprovalRegistry?.revoke(it) }
             return reject(taskId, "TASK_CAPABILITY_MISMATCH")
         }
         val context = CapabilityAuthorizationContext(
@@ -56,30 +103,70 @@ internal class AuthorizedTaskCoordinator(
             capabilityId = command.definition.id,
             arguments = command.arguments
         )
+        var sensitiveActionApproved = false
+        var activeChallengeId: String? = null
         try {
             val requested = gate.request(command, context, requestEvidence)
             val grant = when (requested) {
                 is CapabilityAuthorizationDecision.Ready -> requested.grant
                 is CapabilityAuthorizationDecision.RequiresConfirmation -> {
-                    if (!approveSensitiveAction) {
+                    activeChallengeId = requested.challengeId
+                    val registry = sensitiveApprovalRegistry
+                    val ticket = sensitiveActionTicket
+                    if (registry == null || ticket == null) {
+                        ticket?.let { registry?.revoke(it) }
+                        gate.cancelChallenge(requested.challengeId)
                         return reject(taskId, "EXPLICIT_CONFIRMATION_REQUIRED")
                     }
+                    val proof = registry.bind(
+                        ticket = ticket,
+                        challengeId = requested.challengeId,
+                        taskId = taskId,
+                        stepId = context.stepId,
+                        capabilityId = context.capabilityId,
+                        arguments = context.arguments
+                    )
+                    if (proof == null) {
+                        gate.cancelChallenge(requested.challengeId)
+                        registry.revokeChallenge(requested.challengeId)
+                        return reject(taskId, "SENSITIVE_ACTION_APPROVAL_INVALID")
+                    }
                     when (val confirmed = gate.confirm(
-                        requested.challengeId, true, confirmationEvidence
+                        requested.challengeId, proof, confirmationEvidence
                     )) {
-                        is AuthorizationResult.Granted -> confirmed.grant
-                        AuthorizationResult.RootPermissionRequired ->
+                        is AuthorizationResult.Granted -> {
+                            sensitiveActionApproved = true
+                            activeChallengeId = null
+                            confirmed.grant
+                        }
+                        AuthorizationResult.RootPermissionRequired -> {
+                            gate.cancelChallenge(requested.challengeId)
+                            activeChallengeId = null
+                            registry.revokeChallenge(requested.challengeId)
                             return reject(taskId, "ROOT_PERMISSION_REQUIRED")
-                        is AuthorizationResult.Denied ->
+                        }
+                        is AuthorizationResult.Denied -> {
+                            gate.cancelChallenge(requested.challengeId)
+                            activeChallengeId = null
+                            registry.revokeChallenge(requested.challengeId)
                             return reject(taskId, confirmed.reason.name)
-                        is AuthorizationResult.RequiresUserConfirmation ->
+                        }
+                        is AuthorizationResult.RequiresUserConfirmation -> {
+                            gate.cancelChallenge(requested.challengeId)
+                            activeChallengeId = null
+                            registry.revokeChallenge(requested.challengeId)
                             return reject(taskId, "UNEXPECTED_CONFIRMATION")
+                        }
                     }
                 }
-                is CapabilityAuthorizationDecision.RootPermissionRequired ->
+                is CapabilityAuthorizationDecision.RootPermissionRequired -> {
+                    sensitiveActionTicket?.let { sensitiveApprovalRegistry?.revoke(it) }
                     return reject(taskId, "ROOT_PERMISSION_REQUIRED")
-                is CapabilityAuthorizationDecision.Rejected ->
+                }
+                is CapabilityAuthorizationDecision.Rejected -> {
+                    sensitiveActionTicket?.let { sensitiveApprovalRegistry?.revoke(it) }
                     return reject(taskId, requested.reason)
+                }
             }
 
             val consumed = gate.consume(command, context, grant.grantId, consumeEvidence)
@@ -99,7 +186,7 @@ internal class AuthorizedTaskCoordinator(
                     confidence = command.intentConfidence,
                     capabilityAvailable = true,
                     permissionGranted = true,
-                    userApproved = approveSensitiveAction,
+                    userApproved = proposalApproved || sensitiveActionApproved,
                     destructiveActionsEnabled = false
                 )
             )
@@ -116,11 +203,17 @@ internal class AuthorizedTaskCoordinator(
             val invocation = AuthorizedExecutionHandle.issue(identity, canonicalDefinition.route)
             return AuthorizedTaskStartResult.Authorized(running, consumed.target, invocation)
         } catch (e: Exception) {
+            activeChallengeId?.let { challengeId ->
+                gate.cancelChallenge(challengeId)
+                sensitiveApprovalRegistry?.revokeChallenge(challengeId)
+            }
+            sensitiveActionTicket?.let { sensitiveApprovalRegistry?.revoke(it) }
             return reject(taskId, e.javaClass.simpleName)
         }
     }
 
     private fun reject(taskId: String, reason: String): AuthorizedTaskStartResult.Rejected {
+        sensitiveApprovalRegistry?.revokeTask(taskId)
         if (lifecycle.get(taskId)?.state == TaskState.VALIDATING) {
             lifecycle.cancel(taskId)
         }
