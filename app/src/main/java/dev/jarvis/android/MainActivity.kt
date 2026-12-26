@@ -1942,12 +1942,9 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
                     AlertDialog.Builder(this)
                         .setTitle(SettingsStore.text("尚未启用前台验证", "Foreground verification not enabled"))
                         .setMessage(SettingsStore.text(
-                            "目前仍未检测到 Usage Access。你可以先查看下面的系统设置指引，再返回 JARVIS；也可以不启用验证，继续打开应用（本次结果将无法自动确认）。",
-                            "Usage Access is still unavailable. You can review the Android settings guide below and return to JARVIS, or continue opening the app without verification (the outcome cannot be automatically confirmed)."
+                            "目前仍未检测到 Usage Access。如果 Android 显示“受限设置”提示，请手动打开系统设置 → 应用 → JARVIS 应用信息 → 右上角菜单（⋮）→“允许受限设置”（如果系统提供此选项），然后返回“特殊应用权限/使用情况访问权限”手动开启 JARVIS。不同厂商菜单可能不同。返回后 JARVIS 会重新检查实际权限。\n\n也可以不启用验证，继续打开应用（本次结果将无法自动确认）。JARVIS 不会用 Root 或命令行绕过授权。",
+                            "Usage Access is still unavailable. If Android shows a restricted-settings warning, manually open Settings → Apps → JARVIS App info → top-right menu (⋮) → “Allow restricted settings” if offered by your system. Then return to Special app access / Usage Access and enable JARVIS. Menus vary by manufacturer; JARVIS re-checks the actual permission when you return.\n\nYou can also continue opening the app without verification (the outcome cannot be automatically confirmed). JARVIS will not bypass consent using Root or shell commands."
                         ))
-                        .setNeutralButton(SettingsStore.text("查看系统设置指引", "View Android settings guide")) { _, _ ->
-                            showRestrictedSettingsGuidance()
-                        }
                         .setNegativeButton(SettingsStore.text("取消", "Cancel")) { _, _ ->
                             pendingForegroundSetupCommand = null
                             pendingForegroundSetupTarget = null
@@ -1991,22 +1988,6 @@ class MainActivity : Activity(), DiagnosticCompletionListener, AiPlanningComplet
             }
             if (currentTab == "settings") showSettings()
         }
-    }
-
-    /**
-     * Android/OEM versions differ in how restricted settings are exposed.
-     * Explain the supported manual route without claiming the app can detect
-     * the specific restriction or bypass it.
-     */
-    private fun showRestrictedSettingsGuidance() {
-        AlertDialog.Builder(this)
-            .setTitle(SettingsStore.text("允许 JARVIS 使用受限设置", "Allow JARVIS restricted settings"))
-            .setMessage(SettingsStore.text(
-                "如果 Android 提示“系统已拒绝向此应用授予权”或“受限设置”，请按系统支持的方式手动操作：\n\n1. 打开系统设置中的“应用”或“应用管理”。\n2. 进入 JARVIS 的应用信息页面。\n3. 点击右上角菜单（⋮），选择“允许受限设置”（如果系统提供此选项）。\n4. 返回“特殊应用权限”或“使用情况访问权限”，找到 JARVIS 并手动开启。\n5. 返回 JARVIS 后，系统会重新检查实际权限状态。\n\n不同 Android 版本和厂商界面可能略有不同。JARVIS 不会使用 Root、命令行或隐藏接口替你修改此权限。你也可以选择不启用验证，仍然使用安全范围内的应用打开功能。",
-                "If Android displays a restricted-settings warning, use the supported manual route:\n\n1. Open Android Settings and go to Apps or App management.\n2. Open JARVIS's App info page.\n3. Open the top-right menu (⋮) and choose “Allow restricted settings” if your system offers it.\n4. Return to Special app access or Usage Access, find JARVIS, and enable it manually.\n5. Return to JARVIS; it will re-check the actual permission state.\n\nMenus vary by Android version and manufacturer. JARVIS will not use Root, shell commands, or hidden APIs to change this permission for you. You may also continue using app launch without verification where safe."
-            ))
-            .setPositiveButton(SettingsStore.text("知道了", "Got it"), null)
-            .show()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
