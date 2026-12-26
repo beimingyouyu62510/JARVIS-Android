@@ -41,7 +41,7 @@ The current-head static recheck records five source-confirmed P2 issues and one 
 
 The sixth reviewed item concerns the limits of UsageEvents as causal evidence. Current UX wording is appropriately conservative; do not over-engineer it.
 
-See [G0 current-head recheck](docs/ai-collaboration/reviews/gpt/GPT_G0_CURRENT_HEAD_RECHECK_001.md) and [reliability fix plan](docs/ai-collaboration/reviews/gpt/GPT_RELIABILITY_FIX_PLAN_001.md). These are source-review/design findings, not claims of runtime reproduction. Production implementation remains gated on independent design review.
+See [G0 current-head recheck](https://github.com/beimingyouyu62510/JARVIS-Android/blob/ai-review/gpt-crosscheck-001/docs/ai-collaboration/reviews/gpt/GPT_G0_CURRENT_HEAD_RECHECK_001.md) and [reliability fix plan](https://github.com/beimingyouyu62510/JARVIS-Android/blob/ai-review/gpt-crosscheck-001/docs/ai-collaboration/reviews/gpt/GPT_RELIABILITY_FIX_PLAN_001.md). These are source-review/design findings, not claims of runtime reproduction. Production implementation remains gated on independent design review.
 
 ## Collaboration and review baselines
 
