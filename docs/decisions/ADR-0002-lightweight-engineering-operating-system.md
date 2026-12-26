@@ -47,3 +47,19 @@ Adopt the practices in [ENGINEERING_PLAYBOOK.md](../../ENGINEERING_PLAYBOOK.md):
 ## Review triggers
 
 Revisit this decision if the project gains multiple active human contributors, multiple independently maintained modules, a release cadence requiring parallel streams, or evidence that the current single-batch WIP limit is the dominant bottleneck.
+
+
+## Complexity governance addendum — 2026-12-26
+
+Treat accumulated complexity as an ongoing engineering risk, not merely a documentation-cleanup concern. New capabilities must justify their continuing maintenance, reliability, security, privacy, resource and user-experience costs.
+
+Apply the existing lightweight operating model across documentation/knowledge, code and architecture, tests/evidence, dependencies/technical debt, permissions and execution safety, logs/runtime data, AI collaboration, and product/operational scope.
+
+- Maintain one canonical home for each current fact; preserve historical decisions and evidence.
+- Prefer small deterministic checks in existing GitHub Actions. Use reports for subjective signals such as duplication or architectural drift; do not auto-delete or rewrite based on heuristics or age.
+- Turn confirmed recurring defects into regression tests, static invariants or concise preventive rules.
+- Require owner review for ADRs, security/permission policy, authorization, persistence, privacy, autonomous execution and historical-evidence deletion.
+- Establish a baseline before setting complexity metrics or thresholds. Every new governance gate must have a clear failure reason, bounded runtime and low maintenance cost.
+- Do not add a separate management layer or service when the current repository, CI and review workflow can do the job.
+
+The phased scope and automation boundaries are maintained in [the documentation and complexity audit](../audits/DOCUMENTATION_AUDIT_2026-12-26.md#long-term-complexity-governance). This extends the existing lightweight engineering system; it does not authorize broad process overhead or feature expansion.
