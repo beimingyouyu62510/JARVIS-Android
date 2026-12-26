@@ -304,13 +304,7 @@ This is a corrective learning record, not an additional engineering-efficiency r
 
 ## Lifecycle regression test isolation follow-up — 2026-12-25
 
-- Review found that the prompt-interruption ActivityScenario test set its pending marker after Activity launch. Although it passed, a stale preference from a prior abnormal test termination could contaminate the initial Activity state.
-- Test-only correction in commit `3c3f7ea03857eee1b05969faecc1c49aab44cd02`: clear `app_foreground_verification_prompt_pending` directly in test preferences before launching MainActivity; retain cleanup in `finally`.
-- Android CI #382 (run ID `51686434565`) passed for the exact SHA.
-- Android Instrumentation #66 (run ID `51686434548`) passed for the exact SHA on API 35 AOSP ATD. The uploaded report explicitly marks `recreatedActivityReportsPendingFirstUsePromptAsInterruptedWithoutReplayingIt` as passed; 31 instrumentation tests, zero failures, errors or skips.
-- **Disposition:** test isolation follow-up validated. Activity-recreation prevention remains `PREVENTION_CLOSED` on emulator only; real process-kill and OnePlus 9 Pro behavior remain pending.
-- PR #1 remains open, Draft and unmerged.
-
+**Process lesson:** clear persisted test state before launching the Activity under test; cleaning up only after the scenario does not protect setup from residue left by an interrupted prior test. The exact implementation and CI/emulator evidence are recorded once in [DEVELOPMENT_STATE.md](../../DEVELOPMENT_STATE.md) under the same heading.
 
 ## Usage Access settings-handoff durability correction — 2026-12-25
 
