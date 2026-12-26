@@ -1,3 +1,38 @@
+# Current continuation update — 2026-12-26
+
+**Purpose:** G0 exact-current-head recheck and AI collaboration role charter synchronization.
+
+## Current PR state (live GitHub metadata checked 2026-12-26)
+
+- PR #1 remains **open, Draft, unmerged**.
+- PR #1 source branch: `work/ai-transcript-process-recovery`.
+- Exact current PR #1 head: `7564244c6e3369510d211aa45e550d16e6e61434`.
+- Android CI run [51922255971](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51922255971): **success** on the exact current head. Shell/KernelSU checks, Lint, JVM unit tests, Debug build and APK/module uploads succeeded.
+- API 35 AOSP ATD Instrumentation run [51922255968](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51922255968): **success** on the same exact current head.
+- PR #3 remains **open, Draft, unmerged**. Its head is `ai-review/gpt-crosscheck-001` at `35cf131607ca57aff63f27a361ef19536326401e` after the latest G0 report/register documentation commits. PR #3's base is still the older source commit `7c4d09ace2aab20b3b7e71683b975952daee2124`; it is a documentation/review branch, not the production source branch.
+
+## G0 exact-head recheck
+
+- Report: [GPT_G0_CURRENT_HEAD_RECHECK_001.md](reviews/gpt/GPT_G0_CURRENT_HEAD_RECHECK_001.md).
+- Audited exact source SHA: `7564244c6e3369510d211aa45e550d16e6e61434`.
+- Findings 001, 002, 003, 004 and 006 remain source-confirmed.
+- Finding 005 remains an evidence-semantics limitation; current user-facing wording is already conservative and does not claim in-app completion. Add focused tests/documentation; do not add unnecessary observation architecture.
+- This is a static recheck. Passing CI and API 35 instrumentation do not dynamically close the six findings.
+- No production source code was changed during G0.
+
+## Next gate
+
+**G1 — independent design review.** Give Claude and Mistral the exact fix-plan document and ask them to review it independently under their canonical role prompts in `AI_ROLE_CHARTER.md`. Each task must pin source SHA `7564244...`, identify the design document SHA/branch, prohibit reading the other reviewer's conclusions before submitting, and permit only a reviewer-owned report/register update. Production implementation remains on hold until both reviews are reconciled.
+
+## Canonical team roles
+
+- GPT: sole global coordinator, architecture, integration and validation.
+- Claude: independent technical reviewer.
+- Mistral: independent Android reliability reviewer.
+- Full prompts and operating boundaries: [AI_ROLE_CHARTER.md](AI_ROLE_CHARTER.md).
+
+---
+
 # JARVIS-Android — AI Review Handoff Snapshot
 
 **Snapshot prepared:** 2026-12-26  
