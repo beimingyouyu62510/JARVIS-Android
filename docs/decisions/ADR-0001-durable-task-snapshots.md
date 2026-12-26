@@ -42,3 +42,17 @@ The snapshot repository previously checked revision monotonicity and stable task
 - Automatically replay RUNNING tasks after process death: rejected because Android actions and Root operations may have partially completed and are not generally idempotent.
 - Persist grants or pending approval challenges: rejected because process death must require fresh authorization.
 - Treat malformed UTF-8 as replacement characters: rejected because silent data repair can conceal corrupted metadata.
+
+
+## Implementation checkpoint — process-runtime integration (2026-12-26)
+
+The earlier Consequences statement that the repository was not yet wired into the live coordinator/process owner describes the pre-integration state and is no longer current.
+
+At source baseline `7564244c6e3369510d211aa45e550d16e6e61434`:
+
+- `JarvisApplication.onCreate()` creates the process-owned `TaskRuntime`.
+- `TaskRuntime` constructs `AtomicFileTaskSnapshotStore`, initializes `TaskSnapshotRepository`, and supplies that repository to `TaskLifecycleCoordinator`.
+- `MainActivity` obtains the shared runtime from the Application rather than constructing an Activity-owned task coordinator.
+- Home reads retained snapshots for read-only recent terminal history and unresolved recovery presentation.
+
+The decision's invariants remain in force. This checkpoint corrects implementation status only; it does not claim physical-device process-death validation or authorize replay. See the current handoff and exact-SHA validation record for verification boundaries.

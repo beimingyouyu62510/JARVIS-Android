@@ -81,3 +81,16 @@ A generic model-directed clicker is not acceptable. App content can contain prom
 - The verifier uses the receipt-bound expectation; it does not accept a caller-supplied expected-state spec. Observation must reference the same receipt object and cannot predate dispatch.
 - Exact-SHA CI #333 passed the original ticket-bound expectation batch; CI #334 passed claim-time timestamp hardening; CI #336 passed later Android verifier route/result binding.
 - This is a process-local code-owned boundary, not a cryptographic guarantee. Production catalog remains empty; ADR-0020 remains Proposed. Current-SHA API 35 full instrumentation and physical-device validation remain pending.
+
+
+## Current proposal boundary — 2026-12-26
+
+At source baseline `7564244c6e3369510d211aa45e550d16e6e61434`, preparatory session/ticket/postcondition code exists, but the production workflow catalog remains empty (`AccessibilityWorkflowRegistry.production()` returns an empty registry). The Android manifest contains no AccessibilityService declaration or Accessibility binding permission, and the source tree contains no production AccessibilityService implementation.
+
+Therefore this ADR remains **Proposed**. Existing scaffolding is not approval to:
+- add or enable an AccessibilityService;
+- request Accessibility permission from the user;
+- inspect screen content or interact with a target app;
+- register a production workflow or expose autonomous cross-app actions.
+
+The existing `PACKAGE_USAGE_STATS` declaration belongs to the separate, optional app-foreground observer in ADR-0019; it is not Accessibility authorization. Selecting a concrete, reversible, independently verifiable workflow and reviewing its privacy/security scope remain prerequisites. The earlier implementation checkpoints are historical progress notes, not a status change.

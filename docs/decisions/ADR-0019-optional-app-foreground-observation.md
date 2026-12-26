@@ -106,3 +106,14 @@ JARVIS may optionally verify the narrow postcondition that the exact application
 - Android CI #350 (`51668395541`) passed on `b9e1ce0dce79c94b0d40141b8fa071de84246510`; this covered lint, JVM tests, Debug build, AndroidTest compilation and generated artifacts.
 - API 35 instrumentation #35 (`51668594041`) ran 29 tests: 27 passed, 2 failed in `AndroidCapabilityAdapterInstrumentedTest`. Both were caused by the tests hard-coding `JARVIS Android` instead of reading the actual installed app label `JARVIS`; no product resolver behavior was changed.
 - The test fixture was corrected in candidate `50856fa3115ce3c3236ed451ad29bf716444575e` to use `activity.applicationInfo.loadLabel(activity.packageManager)`. This correction has not yet been rerun. OnePlus 9 Pro / crDroid Android 17 validation remains required.
+
+
+## Current validation correction — 2026-12-26
+
+The preceding “Latest exact-SHA validation” entry is a historical checkpoint, not the current status. Its two API 35 instrumentation failures and pending fixture correction refer to the earlier candidate `b9e1ce0...` / `50856fa...`.
+
+The later source baseline `7564244c6e3369510d211aa45e550d16e6e61434` has:
+- Android CI run `51922255971` — success.
+- API 35 AOSP ATD instrumentation run `51922255968` — success.
+
+These exact-SHA results supersede the old “latest validation” status for the current source baseline. They do not prove OnePlus 9 Pro / crDroid Android 17 OEM UsageEvents behavior, nor do they prove semantic completion inside a launched application. The observer's only positive claim remains that the exact target app foreground was observed.

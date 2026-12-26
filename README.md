@@ -229,18 +229,17 @@ app/build/outputs/apk/debug/app-debug.apk
 - Android 进程终止和输出读取线程清理。
 - Android 能力适配器行为。
 
-最新验证证据：
+最新已确认验证证据（均绑定精确代码 SHA）：
 
 | 验证项目 | 结果 |
 |---|---|
-| 最新快速 Android CI #336，代码 SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486` | 通过；Lint、JVM tests、Instrumentation 源码编译、Debug APK 与 KernelSU ZIP 构建及上传均成功 |
-| Android CI #335，代码 SHA `92a4ece` | 通过；修复前台观察期间的任务状态持久化顺序 |
-| 最近一次完整 API 35 AOSP ATD 模拟器测试 #33，代码 SHA `ec74b7df90438c347d8b88098beae03d6995f76d` | 26 项通过，0 失败、0 错误、0 跳过 |
-| 当前代码 SHA `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486` 的完整 API 35 模拟器测试 | 尚待手动触发；#33 早于后续 Accessibility ticket/receipt 与最新验证器改动 |
-| OnePlus 9 Pro / crDroid Android 17 / KernelSU Next 真机验证 | 待完成 |
+| Android CI run `51922255971`，SHA `7564244c6e3369510d211aa45e550d16e6e61434` | 通过：Shell / KernelSU 检查、Lint、JVM 单元测试、Debug 构建及 APK / 模块 Artifact 上传 |
+| API 35 AOSP ATD Instrumentation run `51922255968`，同一 SHA | 通过：Instrumentation 执行及报告上传成功 |
+| OnePlus 9 Pro / crDroid Android 17 / KernelSU Next | 真机验证仍待完成 |
 
-API 35 的 26 项结果来自旧代码 SHA `ec74b7df90438c347d8b88098beae03d6995f76d`，不能当作当前 SHA 的完整模拟器验证。当前快速 CI 通过也不等于真机兼容。
-打开 [Android CI](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-ci.yml) 查看快速构建；打开 [Android Instrumentation](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-instrumentation.yml) 手动启动完整模拟器测试。测试报告作为 Actions Artifact 保存 14 天。
+以上 CI 与模拟器结果只验证表中精确 SHA，不代表目标设备真机兼容，也不证明完整的真实用户旅程已在手机上端到端完成。不要把旧 SHA 的历史测试结果当作当前验证。
+
+打开 [Android CI](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-ci.yml) 查看快速构建；打开 [Android Instrumentation](https://github.com/beimingyouyu62510/JARVIS-Android/actions/workflows/android-instrumentation.yml) 查看模拟器测试。每项验证都必须以对应运行记录中的实际 head SHA 为准。
 
 ### 目标设备与兼容性
 
@@ -290,7 +289,7 @@ API 35 的 26 项结果来自旧代码 SHA `ec74b7df90438c347d8b88098beae03d6995
 - [工程效率与协作手册](ENGINEERING_PLAYBOOK.md)
 - [任务恢复设计](TASK_RECOVERY.md)
 - [设备档案](DEVICE_PROFILE.md)
-- [架构决策记录](docs/decisions/)
+- [架构决策记录](docs/decisions/README.md)
 
 ---
 
@@ -573,7 +572,7 @@ When reporting a problem, include the JARVIS version, device model, Android vers
 - [Engineering playbook](ENGINEERING_PLAYBOOK.md)
 - [Task recovery](TASK_RECOVERY.md)
 - [Device profile](DEVICE_PROFILE.md)
-- [Architecture decision records](docs/decisions/)
+- [Architecture decision records](docs/decisions/README.md)
 
 
 

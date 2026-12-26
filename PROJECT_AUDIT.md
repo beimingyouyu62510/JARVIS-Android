@@ -1,10 +1,17 @@
 # JARVIS Android — Project Audit
 
-> **Current status correction (2026-12-25):** Latest code-bearing SHA is `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`; exact-SHA Android CI #336 (run `51631074949`) passed. Full API 35 AOSP ATD run #33 passed 26 tests on older SHA `ec74b7df90438c347d8b88098beae03d6995f76d`; current-SHA emulator and OnePlus physical-device validation remain pending. Current implementation is an early assistant prototype with single-action OpenAI planning, bounded Root diagnostics, durable task/recovery foundations and optional API 35+ foreground observation. Accessibility remains preparatory only. See [the comprehensive audit](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md).
+> **Document role (clarified 2026-12-26):** This is the long-form chronological audit ledger. Its dated checkpoints preserve historical findings and evidence; they are not a live status dashboard. For the current operational baseline, exact active source SHA, current blockers and next actions, use [HANDOFF.md](HANDOFF.md). For the current documentation/complexity review, use [DOCUMENTATION_AUDIT_2026-12-26.md](docs/audits/DOCUMENTATION_AUDIT_2026-12-26.md). The [2026-12-25 comprehensive audit](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md) is a dated snapshot, not a newer status source.
+>
+> **Current source evidence at this audit handoff (2026-12-26):** PR #1 source baseline `7564244c6e3369510d211aa45e550d16e6e61434`; Android CI run `51922255971` and API 35 AOSP ATD instrumentation run `51922255968` both succeeded for that exact SHA. This does not establish OnePlus 9 Pro / crDroid Android 17 physical-device validation. PR #1 remains Draft and unmerged.
+>
+> The following dated blocks are retained as historical audit checkpoints. Their status statements apply to the source SHA and date named in each block; do not interpret them as the current repository state.
+
+
+> **Historical checkpoint (2026-12-25):** Latest code-bearing SHA is `c1ff14d14ae57a806dd3ee8a0bed98b137f8c486`; exact-SHA Android CI #336 (run `51631074949`) passed. Full API 35 AOSP ATD run #33 passed 26 tests on older SHA `ec74b7df90438c347d8b88098beae03d6995f76d`; current-SHA emulator and OnePlus physical-device validation remain pending. Current implementation is an early assistant prototype with single-action OpenAI planning, bounded Root diagnostics, durable task/recovery foundations and optional API 35+ foreground observation. Accessibility remains preparatory only. See [the comprehensive audit](docs/audits/COMPREHENSIVE_AUDIT_2026-12-25.md).
 
 > **Previous audit checkpoint:** Current `main` HEAD and latest code-bearing checkpoint are `05e09d05b3b68a2958ced6f2b706c623f55ffa5f`. Exact-SHA Android CI #51495461805 and API 35 instrumentation #51495461845 succeeded. Instrumentation used hardware acceleration, completed `connectedDebugAndroidTest` with `BUILD SUCCESSFUL`, and uploaded report artifact `17731816372`. Three Android adapter framework tests now cover exact app-label dispatch, unknown-app no-dispatch, and Settings Intent construction. Destination postcondition verification, physical-device testing and actual OS process-death testing remain pending.
 
-> **Still open:** OnePlus 9 Pro / Android 17 / KernelSU Next validation; actual Root authorization and module behavior; process-death recovery under device lifecycle pressure; end-to-end verification of Android destinations; remaining P2 release hardening. Do not treat emulator success as device certification.
+> **Open at that historical checkpoint:** OnePlus 9 Pro / Android 17 / KernelSU Next validation; actual Root authorization and module behavior; process-death recovery under device lifecycle pressure; end-to-end verification of Android destinations; remaining P2 release hardening. Do not treat emulator success as device certification.
 
 **Status: IN PROGRESS — first-pass architecture/product audit recorded; full audit not complete.**
 
@@ -545,14 +552,7 @@ The P1 process-runtime and live snapshot integration is now implemented in sourc
 
 ## Current checkpoint — review-store write failure injection (2026-12-24)
 
-- Main HEAD before this batch: `04824e9635478d1d5d0c872a5433d07dc3c26a9c`; exact-SHA Android CI #51582016474 completed successfully.
-- `TaskRuntime` now accepts an internal `RecoveryReviewStore` dependency, defaulting to the same app-private AtomicFile store. Production construction remains unchanged; tests can inject deterministic storage failures.
-- Replaced filesystem-directory manipulation in `failedReviewWriteLeavesAuthoritativeRecoverySnapshotUnchanged` with a store that loads from the real AtomicFile store and throws `IOException` on save. The test asserts review storage initializes, the write fails, the authoritative snapshot remains identical, and in-memory review state remains `NOT_REVIEWED`.
-- The primary-history parent directory is created before the secondary review bytes are written in `unavailablePrimaryHistoryDoesNotRewriteSecondaryReviewFile`; no directory-creation defect was found there.
-- The three runtime-level Android instrumentation cases are source changes only until a manual API 35 instrumentation workflow completes. No emulator or physical-device result is claimed.
-- Next: exact-SHA fast CI, then run the manual API 35 instrumentation suite. Do not expand recovery behavior until these failure boundaries pass.
-
-
+The recovery-store write-failure implementation and validation checkpoint is maintained in [TASK_RECOVERY.md](TASK_RECOVERY.md) under this heading. This broad audit ledger avoids copying the same recovery-specific evidence.
 ## Validation addendum — recovery review runtime fault isolation (2026-12-24)
 
 - Audited code checkpoint: `08b01a574e80db3771032f0938fa5a598ff7373e` (live `main` HEAD at verification).

@@ -76,7 +76,7 @@ Changes with material security, privacy, data-integrity, recurring-cost, release
 ## 6. Review cadence
 
 - **Every work session:** capture meaningful friction and update the active handoff only when the next action, blocker or evidence changes. Avoid status noise.
-- **Batch and periodic review:** follow the single review schedule in [Autonomous Evolution Operating Protocol §10](AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md). Do not maintain a second cadence here.
+- **Review procedure:** follow [Autonomous Evolution Operating Protocol §10](AUTONOMOUS_EVOLUTION_OPERATING_PROTOCOL.md). The actual 7-day / 14-day schedule is owned by [Project Health Review Cadence](PROJECT_HEALTH_REVIEW_CADENCE.md); do not maintain a second schedule here.
 - **At milestones:** review whether the process helped deliver the user outcome and whether its validation evidence was sufficient.
 - **Immediately:** investigate process failures that contributed to a P0/P1 security, data-integrity, authorization or release incident.
 
@@ -238,7 +238,7 @@ User-approved decision: complete **10 substantive dialogue/work rounds** focused
 - This phase is separate from the approximately five meaningful work-session code/CI batch cadence; the two counts do not replace one another.
 
 
-## 10. Lightweight priority decision gate
+## Lightweight priority decision gate
 
 Use this gate when selecting the next meaningful task. It complements the qualitative dimensions in §9.2; it is not a numeric scoring system.
 

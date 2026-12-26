@@ -4,6 +4,9 @@
 - Status: Active operating protocol; two-batch pilot is now in progress
 - Parent policy: [Engineering Efficiency Evolution](ENGINEERING_EFFICIENCY_EVOLUTION.md)
 - Product architecture reference: [Agent Architecture Blueprint](AGENT_ARCHITECTURE_BLUEPRINT.md)
+- Review schedule: [Project Health Review Cadence](PROJECT_HEALTH_REVIEW_CADENCE.md)
+- Process-learning ledger: [Autonomous Evolution Batch Log](../process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md)
+- Detailed code/validation history: [DEVELOPMENT_STATE.md](../../DEVELOPMENT_STATE.md)
 
 ## 1. Purpose and boundary
 
@@ -259,23 +262,11 @@ The live pilot evidence ledger is maintained in [Autonomous Evolution Batch Log]
 - The next product slice is defined in the current checkpoint of [DEVELOPMENT_STATE.md](../../DEVELOPMENT_STATE.md) and [HANDOFF.md](../../HANDOFF.md): a single explicitly authorized launch of a named installed app, independently verified only at the app-foreground level. Existing safety and evidence gates remain unchanged.
 
 
-## 13. User-approved 10-round foundation phase
+## 13. Foundation-phase closure reference
 
-The current priority is a bounded **10-round engineering-efficiency foundation phase**. Round 1 is the 2026-12-25 project-status assessment and phase decision. Count only substantive analysis, process experiments, useful revisions or consequential decisions—not short continuation messages.
-
-For each round, select one concrete efficiency question or friction point, inspect existing evidence and authoritative docs, then either make the smallest useful improvement or record why no change is warranted. The ten-round scope may cover strategy/prioritization, task decomposition, WIP, batch design, CI/validation, evidence quality, handoff, reusable knowledge, failure diagnosis, and automation/retrospective. Do not force ten new mechanisms: some rounds should simplify, test or reject ideas.
-
-At the end of Round 10, evaluate actual outcomes and process overhead, prune unused/duplicated mechanisms, then return to the product roadmap. The first product milestone is one real, reversible, independently verifiable daily-use task on the target phone. Existing safety gates and early-validation exceptions remain unchanged. This ten-dialogue phase does not change the separate approximately five-work-session code/CI batch cadence.
+The user-approved 10-round engineering-efficiency foundation phase is complete. Its decision and retrospective are recorded in [Engineering Efficiency Evolution §12](ENGINEERING_EFFICIENCY_EVOLUTION.md) and the dated entries in the [Autonomous Evolution Batch Log](../process/AUTONOMOUS_EVOLUTION_BATCH_LOG.md). This section intentionally does not repeat the phase plan or its round-by-round evidence. Do not reopen a broad process-improvement phase by default; return to product delivery and apply this protocol only when a real bottleneck or failure justifies it.
 
 
 ## 14. Batch sizing and validation timing
 
-The default approximately five-meaningful-work-session cadence is a soft planning guide, not a quota. A batch is defined by one coherent primary outcome and its integration boundary.
-
-- **Immediate focused checks:** run the narrowest relevant static check or targeted test after a localized change. This is feedback, not a substitute for full CI.
-- **Consolidated validation:** run full Android CI on the exact candidate SHA when the primary outcome is integrated, dependencies are stable, focused checks pass and the aggregate diff is reviewed. If the batch is ready earlier, validate earlier; do not wait just to reach five sessions.
-- **Risk-triggered validation:** permission/authorization, Root, Accessibility, task persistence/recovery, privacy/retention, signing/publication, destructive behavior, or a confidence-blocking failure must receive focused validation before dependent work continues. Do not defer it for cadence.
-- Do not combine unrelated work solely to share a build. Do not split an integrated or safety-critical change merely to meet the cadence.
-- At handoff, state whether the batch is ready, blocked or intentionally accumulating; include candidate SHA, focused checks, full-CI status and outstanding device-only evidence.
-
-No test depth is removed. Any efficiency claim requires comparable batch evidence.
+The authoritative batch-sizing, exact-SHA validation and risk-triggered validation rules are maintained in [Engineering Efficiency Evolution §15](ENGINEERING_EFFICIENCY_EVOLUTION.md#14-batch-sizing-and-validation-timing). This operating protocol applies those rules to each batch; it does not maintain a second, slightly different copy. No test depth may be removed to meet a cadence target.

@@ -154,6 +154,27 @@ Do not optimize CI time blindly. First measure where time is spent; parallelize 
 - Add an Architecture Decision Record (ADR) when a decision changes a durable interface, security model, persistence format, execution model, dependency direction or roadmap sequencing.
 - An ADR records context, decision, alternatives, consequences, migration and status. Supersede old decisions explicitly; do not silently rewrite history.
 - Avoid creating a new abstraction for a single call site unless it protects a meaningful invariant or enables independent testing.
+- Apply the long-term complexity-governance principle in [ADR-0002](docs/decisions/ADR-0002-lightweight-engineering-operating-system.md): continuously control accumulated complexity across docs/knowledge, code/architecture, tests, dependencies, permissions/execution safety, runtime data, AI collaboration and product scope. Keep one canonical home for current facts; preserve historical evidence; turn confirmed recurring failures into preventive tests or invariants.
+- Prefer deterministic checks in existing CI. Heuristic duplication/drift signals should report for review, not auto-delete or rewrite. Do not introduce a new management layer or automation service without evidence that its maintenance cost is lower than the complexity it prevents.
+
+### Capability contract onboarding gate / 能力契约准入规则
+
+The current implementation uses one code-owned `CapabilityRegistry` as the canonical definition source. The router revalidates that definition before dispatch, the authorization gate consumes a matching one-shot grant, and task recovery deliberately never replays a capability. Preserve these boundaries; do not replace them with a second registry or combine authorization, dispatch and verification into one component.
+
+A source review of code baseline `7564244c6e3369510d211aa45e550d16e6e61434` found that verification still contains capability-ID-specific result mapping outside the registry. This is a **bounded maintainability gap**, not evidence of a current authorization bypass: the presently registered capabilities are narrow, and invocation identity/route checks remain in place. Do not claim the contract is already fully unified.
+
+Before registering a new capability with a state-changing or externally visible side effect, its implementation and tests must explicitly identify:
+
+- data read, data written, and any data sent off-device;
+- required Android/Root permissions and the user-consent point;
+- argument schema and trusted preconditions;
+- risk and side-effect class, including idempotency and duplicate-dispatch behavior;
+- timeout, cancellation and concurrency behavior;
+- independent success evidence and the distinction between dispatched, verified and uncertain;
+- failure recovery or compensation (or an explicit statement that the effect cannot be reversed);
+- supported Android/API/ROM environment and required validation.
+
+Keep the initial registry small. Add contract fields only when a real capability needs them, then make authorization, adapter dispatch and verification consume the same canonical definition where practical. Add a contract test proving the definition, route, authorization requirement and verifier agree. Do not add speculative fields, a generic workflow engine, or a second abstraction for capabilities that have no real implementation yet.
 
 ## 10. Continuous improvement loop / 持续改进闭环
 
