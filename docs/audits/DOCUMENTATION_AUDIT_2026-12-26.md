@@ -15,7 +15,7 @@ Classifications:
 
 | ID | Severity | Status | Finding and action |
 |---|---|---|---|
-| D-01 | P1 | Confirmed | PR #1 source baseline still contains the older GPT/Grok collaboration protocol and lacks the newer role charter. PR #3 contains the GPT/Claude/Mistral charter and updated protocol. Synchronize one canonical protocol into the source branch after review; review assignments must pin code and policy-document refs separately. |
+| D-01 | P1 | Sync PR opened; pending review | PR #1 source baseline contains the legacy GPT/Grok protocol; PR #3 contains the canonical GPT/Claude/Mistral charter/protocol. Opened docs-only PR #5 from exact PR #1 head `7564244...`, copying only the two canonical policy files from PR #3's separate head. It remains Draft/unmerged; do not claim the source branch is synchronized until review and merge are authorized. Review assignments continue to pin code and policy refs separately. |
 | D-02 | P1 | Confirmed | README validation table was stale (CI #336 / SHA `c1ff14...`) while PR #1 had later exact-SHA CI and instrumentation successes. README has now been updated on this docs branch to cite runs `51922255971` and `51922255968` for SHA `7564244...`. |
 | D-03 | P1 | Needs verification | Earlier concern that TASK_RECOVERY.md described recovery UI integration as incomplete was not substantiated by the inspected current file. Do not treat as a confirmed defect; inspect all cross-references before closing. |
 | D-04 | P1 | Confirmed | Review materials use multiple legitimate baselines: original findings at `7c4d09...`, current-head recheck/task briefs at `7564244...`, and design artifact blob `275b42...`. Label these as discovery, current review, and design-artifact refs; do not conflate them. |
@@ -144,6 +144,6 @@ The exact source baseline `7564244c6e3369510d211aa45e550d16e6e61434` contains **
 2. Reconcile PRODUCT_GAPS with current source and validation evidence.
 3. Audit ARCHITECTURE, SECURITY, TASK_RECOVERY, strategy documents, and all historical status references.
 4. Synchronize the role charter/protocol from PR #3 into the canonical source branch through a reviewed change.
-5. Recover/archive Mistral's original report only if its source artifact is available; otherwise preserve the explicit missing-artifact note. Separately plan a reviewed synchronization of the canonical role charter/protocol from PR #3 into the source branch.
+5. Review PR #5's canonical role-charter/protocol sync; source-branch policy remains legacy until PR #5 is accepted and merged. Recover/archive Mistral's original report only if its source artifact is available; otherwise preserve the explicit missing-artifact note.
 6. Establish baseline complexity/health signals before adding broad automated gates; implement deterministic, low-noise checks incrementally.
 7. Finish the repository-wide link graph and verify all proposed consolidation candidates before removing anything. No ADR or audit evidence should be deleted solely to reduce file count.
