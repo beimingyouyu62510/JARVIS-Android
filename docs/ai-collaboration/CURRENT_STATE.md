@@ -9,7 +9,7 @@
 - Exact current PR #1 head: `7564244c6e3369510d211aa45e550d16e6e61434`.
 - Android CI run [51922255971](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51922255971): **success** on the exact current head. Shell/KernelSU checks, Lint, JVM unit tests, Debug build and APK/module uploads succeeded.
 - API 35 AOSP ATD Instrumentation run [51922255968](https://github.com/beimingyouyu62510/JARVIS-Android/actions/runs/51922255968): **success** on the same exact current head.
-- PR #3 remains **open, Draft, unmerged**. Its head is `ai-review/gpt-crosscheck-001` at `35cf131607ca57aff63f27a361ef19536326401e` after the latest G0 report/register documentation commits. PR #3's base is still the older source commit `7c4d09ace2aab20b3b7e71683b975952daee2124`; it is a documentation/review branch, not the production source branch.
+- PR #3 remains **open, Draft, unmerged**. Its head is `ai-review/gpt-crosscheck-001` at `1542af2b8b6cd02e3de6e155e10f6a9de0648f92` after the latest G0 report/register documentation commits. PR #3's base is still the older source commit `7c4d09ace2aab20b3b7e71683b975952daee2124`; it is a documentation/review branch, not the production source branch.
 
 ## G0 exact-head recheck
 
@@ -19,6 +19,13 @@
 - Finding 005 remains an evidence-semantics limitation; current user-facing wording is already conservative and does not claim in-app completion. Add focused tests/documentation; do not add unnecessary observation architecture.
 - This is a static recheck. Passing CI and API 35 instrumentation do not dynamically close the six findings.
 - No production source code was changed during G0.
+
+## Independent design review assignments prepared
+
+- Claude task: [CLAUDE_DESIGN_REVIEW_TASK_001.md](reviews/claude/CLAUDE_DESIGN_REVIEW_TASK_001.md), exact source SHA `7564244...`, read-only design review, dedicated report path and branch.
+- Mistral task: [MISTRAL_DESIGN_REVIEW_TASK_001.md](reviews/mistral/MISTRAL_DESIGN_REVIEW_TASK_001.md), same exact source SHA, Android-focused read-only design review, separate report path and branch.
+- The two tasks explicitly prohibit reading the other reviewer's report before submitting, prohibit production edits, and define evidence/test expectations.
+- These are prepared task briefs, not claims that Claude or Mistral have completed or accepted the assignments. The user must provide each AI its task brief and canonical role charter.
 
 ## Next gate
 
