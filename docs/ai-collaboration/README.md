@@ -4,6 +4,8 @@ This directory is the shared, version-controlled handoff point for every AI coll
 
 ## Source of truth
 
+- [REVIEW_ENTRY_INDEX.md](REVIEW_ENTRY_INDEX.md) — single reproducible map of code/policy/design refs, review artifacts, missing deliverables and G0/G1 status.
+
 1. Actual source and tests at an exact Git commit SHA.
 2. Exact-SHA CI, instrumentation, emulator and physical-device results.
 3. Current project records (`DEVELOPMENT_STATE.md`, `HANDOFF.md`, `PROJECT_AUDIT.md` when present, and architecture/security documents).
@@ -27,7 +29,8 @@ Claude and Mistral are independent reviewers, not additional project managers. T
 - [AI_ROLE_CHARTER.md](AI_ROLE_CHARTER.md) — canonical team structure, full role boundaries and ready-to-paste prompts for GPT, Claude and Mistral.
 - [CURRENT_STATE.md](CURRENT_STATE.md) — pinned handoff snapshot for the current review.
 - [CLAUDE_REVIEW_TASK_001.md](CLAUDE_REVIEW_TASK_001.md) — exact initial Claude assignment and acceptance criteria.
-- [REVIEW_REGISTER.md](REVIEW_REGISTER.md) — index of reports, findings and disposition.
+- [REVIEW_REGISTER.md](REVIEW_REGISTER.md) — finding-level register and disposition.
+- [REVIEW_ENTRY_INDEX.md](REVIEW_ENTRY_INDEX.md) — exact refs and one-page review entry point.
 - [Claude design review task 001](reviews/claude/CLAUDE_DESIGN_REVIEW_TASK_001.md) — independent technical review of GPT's reliability fix plan.
 - [Mistral design review task 001](reviews/mistral/MISTRAL_DESIGN_REVIEW_TASK_001.md) — independent Android reliability review of the same plan.
 - [reviews/claude/README.md](reviews/claude/README.md) — Claude report naming and evidence conventions.
